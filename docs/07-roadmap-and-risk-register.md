@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-07` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [PROJECT_STATE.md](PROJECT_STATE.md) · [qa-and-test-spec.md](specs/qa-and-test-spec.md) |
 

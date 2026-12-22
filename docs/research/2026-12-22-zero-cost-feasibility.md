@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `RES-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Ngày kiểm nguồn** | `2026-12-22` |
 | **Tài liệu liên quan** | [ADR-001](../adr/ADR-001-zero-cost-platform.md) · [ADR-003](../adr/ADR-003-payment-manual-first.md) · [06-tech-stack-and-deployment.md](../06-tech-stack-and-deployment.md) |
 

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `ADR-005` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [functional-spec.md](../specs/functional-spec.md) · [ADR-001](ADR-001-zero-cost-platform.md) |
 

@@ -28,6 +28,13 @@ CREATE TABLE devices (
   revoked_at   INTEGER
 );
 
+CREATE TABLE pairing_codes (              -- UC-08: dùng một lần, hạn 5 phút
+  code_hash  TEXT PRIMARY KEY,
+  created_by TEXT NOT NULL REFERENCES staff(id),
+  expires_at INTEGER NOT NULL,
+  used_at    INTEGER
+);
+
 CREATE TABLE dining_tables (
   id         TEXT PRIMARY KEY,
   name       TEXT NOT NULL,
@@ -139,6 +146,7 @@ CREATE TABLE payments (
   status         TEXT NOT NULL DEFAULT 'WAITING'
                  CHECK (status IN ('WAITING','PAID','EXPIRED','VOID','REVIEW')),
   confirmed_by   TEXT REFERENCES staff(id), -- NULL khi webhook xác nhận
+  note           TEXT,                    -- ghi chú khi xác nhận tay
   created_at     INTEGER NOT NULL,
   paid_at        INTEGER
 );

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [functional-spec.md](specs/functional-spec.md) · [02-operations-and-service-flow.md](02-operations-and-service-flow.md) · [RES-01](research/2026-12-22-zero-cost-feasibility.md) |
 

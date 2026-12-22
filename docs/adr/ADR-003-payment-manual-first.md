@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `ADR-003` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [interface-and-protocol-spec.md](../specs/interface-and-protocol-spec.md) · [RES-01](../research/2026-12-22-zero-cost-feasibility.md) |
 

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-03` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [ui-ux-spec.md](specs/ui-ux-spec.md) · [functional-spec.md](specs/functional-spec.md) |
 
@@ -37,6 +37,7 @@ Khách quét bằng **camera có sẵn của điện thoại**, nên không cầ
 └──────────────────────────┘   └──────────────────────────┘   └──────────────────────────┘
 ```
 
+- Màn giỏ hàng có ô tùy chọn "Ghi chú cho đơn" (200 ký tự) và "Biệt danh" (20 ký tự).
 - Số bàn luôn hiện, để khách phát hiện ngay nếu quét nhầm.
 - Giỏ hàng lưu trên máy theo mã bàn; tải lại trang không mất.
 - Nút "Gửi đơn" khóa khi đang gửi. Mạng chập chờn thì thử lại bằng cùng khóa, không tạo đơn đôi (`BR-06`).
@@ -58,6 +59,7 @@ Khách quét bằng **camera có sẵn của điện thoại**, nên không cầ
 └──────────────────┴──────────────────┴──────────────────┴───────────────┘
 ```
 
+- Có danh sách "Mang đi chưa trả" cho đơn mang đi đã giao mà chưa thu tiền.
 - Trên điện thoại, bốn cột thành bốn tab có số đếm.
 - Trình duyệt chặn âm thanh khi chưa có thao tác, nên mỗi lần mở màn phải chạm "Bật chuông". Chưa bật thì hiện dải cảnh báo.
 - Chuông lặp đến khi không còn đơn mới.

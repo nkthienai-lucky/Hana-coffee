@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-05` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [schema-v1.sql](specs/schema-v1.sql) · [functional-spec.md](specs/functional-spec.md) |
 

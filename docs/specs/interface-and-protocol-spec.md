@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `SPEC-API-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [functional-spec.md](functional-spec.md) · [error-codes-and-logging-spec.md](error-codes-and-logging-spec.md) · [ADR-003](../adr/ADR-003-payment-manual-first.md) |
 
@@ -30,7 +30,8 @@
 | `POST` | `/api/guest/orders` | Khách | Tạo đơn |
 | `GET` | `/api/guest/orders` | Khách | Đơn của chính máy này |
 | `POST` | `/api/guest/orders/:id/cancel` | Khách | Hủy khi còn `PENDING` |
-| `GET` | `/api/counter/board` | Nhân viên | Đơn đang xử lý và cờ cảnh báo |
+| `GET` | `/api/counter/board` | Nhân viên | Đơn đang xử lý |
+| `GET` | `/api/counter/orders?paymentStatus=UNPAID` | Nhân viên | Đơn đã giao chưa trả (mang đi) |
 | `POST` | `/api/counter/orders` | Nhân viên | Tạo đơn tại quầy |
 | `POST` | `/api/counter/orders/:id/transition` | Nhân viên | `{from, to, reason?}` |
 | `GET` | `/api/counter/tables` | Nhân viên | Bàn, phiên mở, số còn phải thu |
@@ -39,10 +40,20 @@
 | `POST` | `/api/counter/payments/:id/void` | Nhân viên | Hủy khoản đang chờ |
 | `POST` | `/api/counter/orders/:id/refunded` | Chủ quán | Ghi nhận đã hoàn |
 | `POST` | `/api/counter/sessions/:id/close` | Nhân viên | Đóng bàn |
-| `PATCH` | `/api/counter/items/:id/sold-out` | Nhân viên | Bật tắt tạm hết |
-| `*` | `/api/owner/menu`, `/tables`, `/staff`, `/devices`, `/settings` | Chủ quán | Quản lý |
+| `PATCH` | `/api/counter/items/:id/sold-out` | Nhân viên | `{soldOut}` |
+| `PATCH` | `/api/counter/options/:id/sold-out` | Nhân viên | `{soldOut}` (`BR-14`) |
+| `PATCH` | `/api/counter/accepting-orders` | Nhân viên | `{accepting}` → ghi `settings.accepting_orders`, phát `shop.changed` (`BR-23`) |
+| `GET` `POST` `PATCH` | `/api/owner/categories`, `/items`, `/option-groups`, `/options`, `/tables`, `/staff` (kèm `/:id`) | Chủ quán | Quản lý; xóa là `active=false` |
+| `POST` | `/api/owner/tables/:id/rotate-code` | Chủ quán | Đổi mã bàn (`BR-04`) |
+| `POST` | `/api/owner/staff/:id/unlock` | Chủ quán | Mở khóa PIN |
+| `GET` | `/api/owner/devices` | Chủ quán | Danh sách máy |
+| `POST` | `/api/owner/devices/pairing-codes` | Chủ quán | Mã ghép dùng một lần, hạn 5 phút |
+| `POST` | `/api/owner/devices/:id/revoke` | Chủ quán | Thu hồi máy |
+| `GET` `PATCH` | `/api/owner/settings` | Chủ quán | Cài đặt (khóa ở `DOC-05` §3) |
 | `GET` | `/api/owner/reports/daily?date=` | Chủ quán | Báo cáo; `&format=csv` để xuất |
-| `POST` | `/api/device/pair`, `/api/staff/pin` | Mã ghép, máy | Ghép máy, nhập PIN |
+| `POST` | `/api/device/pair` | Mã ghép | `{code, label}` → đặt `hc_device` |
+| `GET` | `/api/device/staff` | `hc_device` | `[{id, displayName}]` để chọn người trước khi nhập PIN |
+| `POST` | `/api/staff/pin` | `hc_device` | `{staffId, pin}` → đặt `hc_staff` |
 | `GET` | `/api/auth/google/start`, `/callback` | — | Đăng nhập chủ quán |
 | `GET` | `/api/health` | Công khai | Phiên bản và kết nối D1 |
 
@@ -56,12 +67,39 @@ Idempotency-Key: <uuid-v4>
   "items": [
     { "itemId": "itm_tradao", "optionIds": ["opt_size_l", "opt_duong_70"], "quantity": 1, "note": "ít đá" }
   ],
+  "note": "mang ra cùng lúc",
+  "nickname": "Na",
   "expectedTotal": 42000
 }
 ```
 
-- `201` khi tạo mới, `200` khi khóa đã dùng. Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
+- `note` (đơn) tối đa 200 ký tự, `note` (món) tối đa 100, `nickname` tối đa 20 (`BR-16`); cả ba tùy chọn.
+- Đơn khách luôn là `source = QR`, `service_type = DINE_IN`; client không gửi hai trường này.
+
+- `201` khi tạo mới, `200` khi khóa đã dùng bởi cùng máy khách (khác máy: `HC-ORD-308`; sau chốt ngày mã khách đã xóa nên cũng tính là khác máy). Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
 - `expectedTotal` chỉ để so sánh. Khác tổng server tính thì trả `409` `HC-ORD-304` kèm tổng mới; server không bao giờ dùng số này để thu tiền.
+
+`hc_owner` có mọi quyền của Nhân viên trên `/api/counter/*`, không cần ghép máy. Chuyển sang `CANCELLED` từ `PREPARING` hoặc `READY` chỉ `hc_owner`, người khác nhận `HC-AUTH-104`.
+
+### 2.2. Thân yêu cầu và phản hồi
+
+| Đường dẫn | Yêu cầu | Phản hồi |
+| :--- | :--- | :--- |
+| `guest/enter` | `{code}` | `{table: {id, name}}` |
+| `GET guest/orders` | — | `{orders: [{id, orderNo, status, paymentStatus, total, items}]}` |
+| `menu` | — | `{shop: {name}, acceptingOrders, categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
+| `counter/board` | — | `{acceptingOrders, orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
+| `counter/orders` | `{serviceType, tableId?, items, note?, nickname?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
+| `counter/orders/:id/transition` | `{from, to, reason?}` | `{order}` |
+| `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'GUEST_CANCELLED'` | `{order}` |
+| `counter/payments` | `{orderIds, method: "CASH" \| "BANK_MANUAL"}` | `201 {payment: {id, payCode, method, amount, status, vietQr}}`; `vietQr` là `null` khi tiền mặt |
+| `counter/payments/:id/confirm` | `{note?}` | `{payment}` |
+| `owner/reports/daily` | `date=YYYY-MM-DD` | `{date, cash, bank, refunded, net, orderCount, cancelledCount, reviewCount, topItems: [{name, quantity, amount}]}` |
+| `health` | — | `{version, db: "ok"}` |
+
+- `reason` khi quầy từ chối hoặc hủy: `OUT_OF_STOCK`, `NO_CUSTOMER`, `SHOP_CLOSED` hoặc `OTHER:<tối đa 200 ký tự>`.
+- `pay_code` sinh cho cả tiền mặt. Một đơn chỉ nằm trong một khoản `WAITING` hoặc `PAID`: chèn có điều kiện, vi phạm trả `HC-PAY-401`.
+- CSV: UTF-8 có BOM, cột `ngay,ma_don,cach_tra,so_tien,trang_thai,thoi_gian`.
 
 ## 3. WebSocket
 
@@ -72,6 +110,7 @@ Idempotency-Key: <uuid-v4>
 ```
 
 - `type`: `order.created`, `order.changed`, `payment.changed`, `menu.changed`, `shop.changed`.
+- `menu.changed` và `shop.changed` không có `orderId`; gửi cho cả khách và quầy.
 - Client gửi chuỗi `ping` mỗi 30 giây; `ShopHub` trả `pong` bằng auto-response để không bị đánh thức.
 - Mã đóng `4401`: hết quyền, phải đăng nhập lại. Các mã khác: nối lại theo `DOC-04`.
 

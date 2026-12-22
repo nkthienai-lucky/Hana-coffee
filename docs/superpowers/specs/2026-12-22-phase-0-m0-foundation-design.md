@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `SPEC-P0-M0` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [07-roadmap-and-risk-register.md](../../07-roadmap-and-risk-register.md) · [04-architecture-and-realtime.md](../../04-architecture-and-realtime.md) · [interface-and-protocol-spec.md](../../specs/interface-and-protocol-spec.md) |
 
@@ -19,11 +19,11 @@ Một đơn thật đi trọn đường **điện thoại → Worker → D1 → 
 | 2 | ESLint, Prettier, Vitest; thêm cổng `quality`, `unit`, `bundle` vào CI | CI xanh |
 | 3 | `migrations/0001_init.sql` chép từ `docs/specs/schema-v1.sql`; dữ liệu mẫu 8 món, 3 bàn | Chạy được cục bộ và staging |
 | 4 | `shared/`: máy trạng thái, tính giá, ngày kinh doanh, VietQR, `AppError` | Test đơn vị cho `TC-02` và chuỗi VietQR mẫu |
-| 5 | API `enter`, `menu`, tạo đơn, `board`, `transition` | Test `TC-01`, `TC-06`, `TC-12`, `TC-13` |
-| 6 | Màn quầy hỏi lại mỗi 5 giây, **sau đó** thêm `ShopHub` với Hibernation API | `TC-10` đạt |
+| 5 | API `enter`, `menu`, tạo đơn, `GET /api/guest/orders`, `board`, `transition`, `health` | Test `TC-01`, `TC-06`, `TC-12`, `TC-13` |
+| 6 | Màn quầy hỏi lại mỗi 5 giây, **sau đó** thêm `ShopHub` với Hibernation API và `GET /api/ws`; trang khách tối giản xem trạng thái đơn, hỏi lại mỗi 10 giây | `TC-10` đạt; thêm cổng `e2e` (chỉ `TC-10`) vào CI |
 | 7 | Deploy staging có bảo vệ | `/api/health` trả đúng phiên bản |
 
-Màn quầy ở `M0` chưa có đăng nhập đầy đủ. Các API của quầy trên staging phải yêu cầu một token tạm lưu bằng secret, và chỉ dùng dữ liệu giả.
+Màn quầy ở `M0` chưa có đăng nhập đầy đủ. Ở cục bộ và staging, `POST /api/dev/counter-login {token}` so với secret `COUNTER_DEV_TOKEN` rồi đặt cookie `hc_staff` (`HttpOnly`); REST và WebSocket dùng cookie này. `order_events.actor` là `system`. Chỉ dùng dữ liệu giả; gỡ đường dẫn này ở `M1`.
 
 ## 3. Ngoài phạm vi
 Google OAuth, ghép máy, PIN, quản lý thực đơn, thu tiền, báo cáo, PWA.
@@ -47,6 +47,6 @@ Ghi kết quả vào `docs/research/` kèm ngày, rồi cập nhật bảng quot
 - [ ] Mở link staging bằng 4G Viettel, VinaPhone, MobiFone.
 - [ ] In một QR bàn và quét bằng iPhone lẫn Android.
 - [ ] Quét VietQR bằng 3 app ngân hàng, kiểm đúng số tiền và nội dung. Không cần bấm chuyển.
-- [ ] Chốt `OD-01`, `OD-02`, `OD-04`.
+- [ ] QR in thử ở `M0` là tạm, bỏ sau khi thử. `OD-04` chốt trước khi in QR dùng thật; `OD-01`, `OD-02` chốt trước `M1`.
 
 **Dừng và xem lại kiến trúc nếu**: `workers.dev` không mở được ở một nhà mạng lớn, hoặc mỗi đơn ghi quá 150 dòng.

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `SPEC-FUNC-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [01-product-prd.md](../01-product-prd.md) · [interface-and-protocol-spec.md](interface-and-protocol-spec.md) · [qa-and-test-spec.md](qa-and-test-spec.md) |
 
@@ -17,7 +17,7 @@
 | **BR-03** | Đơn lưu bản chụp tên món, tùy chọn và giá lúc đặt. | Đổi thực đơn không đổi lịch sử |
 | **BR-04** | Mã bàn do server sinh ngẫu nhiên, ít nhất 60 bit, không chứa số bàn. Đổi mã thì mã cũ hết hiệu lực ngay. | Không đoán được |
 | **BR-05** | Đơn từ QR bắt đầu ở `PENDING`; quầy nhận rồi mới pha. Ngoại lệ: chế độ trả trước tự chuyển `CONFIRMED` khi đã trả đủ. | Chặn đơn phá |
-| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ. | Mạng yếu không tạo đơn đôi |
+| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng nhân viên với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
 | **BR-07** | Chỉ chuyển trạng thái theo §2, bằng cập nhật có điều kiện trên trạng thái cũ. | Hai người bấm cùng lúc |
 | **BR-08** | Trạng thái đơn và trạng thái tiền độc lập. | Dùng chung cho trả trước và trả sau |
 | **BR-09** | Khách chỉ hủy khi `PENDING` và chưa trả tiền. Nhân viên hủy đến hết `CONFIRMED`. Từ `PREPARING` chỉ chủ quán được hủy. Mọi lần hủy phải có lý do. | Giảm thất thoát |
@@ -81,10 +81,12 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 
 ### UC-05: Thu tiền và đóng bàn
 - **Luồng chính**: chọn bàn → chọn các đơn cần trả → tiền mặt hoặc VietQR → nhân viên xác nhận → các đơn thành `PAID` → đóng bàn.
+- **Mang đi**: không có phiên bàn; đơn chưa trả nằm ở danh sách "Mang đi chưa trả" đến khi trả xong hoặc bị hủy.
 - **Ngoại lệ**: khách đổi cách trả → hủy khoản đang chờ (`VOID`), tạo khoản mới. Một đơn chỉ nằm trong một khoản `WAITING` hoặc `PAID`.
 - **Quy tắc**: `BR-08`, `BR-10`, `BR-18`, `BR-24`.
 
 ### UC-06: Hủy đơn và hoàn tiền
+- **Lưu ý**: `order_events.reason` chỉ ghi mã lý do, không ghi chữ tự do.
 - **Luồng chính**: chọn đơn → chọn lý do → xác nhận. Đã trả → hiện việc cần hoàn → hoàn ngoài app → "Đã hoàn".
 - **Quy tắc**: `BR-09`, `BR-12`, `BR-19`.
 
@@ -100,7 +102,8 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 
 ### UC-09: Chốt ngày và báo cáo
 - **Luồng chính**: xem khoản cần đối soát → xem doanh thu theo tiền mặt và chuyển khoản → xuất CSV.
-- **Cách tính**: doanh thu ngày là tổng khoản `PAID` theo ngày thu, trừ khoản đã hoàn trong ngày.
+- **Cách tính**: thu trong ngày là tổng `payments.amount` đã `PAID`, xếp ngày theo `paid_at` và giờ chốt. Hoàn trong ngày là tổng `orders.total` của đơn có sự kiện `REFUND` sang `REFUNDED` trong ngày. Doanh thu = thu − hoàn.
+- **Chốt ngày**: Cron Trigger chạy mỗi giờ, chạy lại không đổi kết quả. Với mọi đơn thuộc ngày kinh doanh trước, kể cả đơn còn dở, xóa `nickname`, `note`, `guest_id`, ghi chú món, và phần chữ tự do sau `OTHER:` trong lý do hủy ở `orders`. Xóa `webhook_events` quá 180 ngày. `order_events` không bị sửa (`BR-19`).
 - **Quy tắc**: `BR-15`, `BR-16`.
 
 ### UC-10: Tự xác nhận chuyển khoản (`M2`)
