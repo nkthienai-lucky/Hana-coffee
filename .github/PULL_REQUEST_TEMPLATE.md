@@ -2,6 +2,7 @@
 <!-- Thay đổi gì, vì sao -->
 
 ## Truy vết
+- **Issue**: <!-- Closes #N hoặc Refs #N -->
 - **FR / UC / BR**: <!-- mã liên quan -->
 - **Cột mốc**: <!-- M0 / M1 / M2 / M3 -->
 - **Spec/ADR đã cập nhật**: <!-- đường dẫn, hoặc "Không đổi hành vi" -->

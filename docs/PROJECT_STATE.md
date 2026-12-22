@@ -53,5 +53,12 @@ Cột "Mặc định" là giá trị docs đang dùng. Nếu bạn không đổi
 | **OD-06** | Tên và thương hiệu | Hana Coffee, lấy theo tên repo (2026-12-22) | Xác nhận trước khi in QR |
 | **OD-07** | Giờ chốt ngày kinh doanh | 04:00 | Trước `M1` |
 
-## 6. Trạng thái tài liệu
+## 6. Số đo
+Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
+
+| Số đo | Mục tiêu | Kết quả | SHA |
+| :--- | :--- | :--- | :--- |
+| JS trang khách (gzip) | < 100 KB | TBD | TBD |
+
+## 7. Trạng thái tài liệu
 Toàn bộ `DOC-*`, `SPEC-*`, `ADR-*`, `RES-01` đang ở `DRAFT` phiên bản `v1.0`, chờ chủ dự án duyệt.
