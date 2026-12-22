@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-00` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [PROJECT_STATE.md](PROJECT_STATE.md) · [functional-spec.md](specs/functional-spec.md) · [qa-and-test-spec.md](specs/qa-and-test-spec.md) |
 
@@ -30,6 +30,7 @@ Khi hai tài liệu mâu thuẫn: đặc tả thắng tổng quan, ADR đã duy�
 | `ADR-xxx` | Quyết định kiến trúc | `docs/adr/` |
 | `R-xx` | Rủi ro | [DOC-07](07-roadmap-and-risk-register.md) |
 | `OD-xx` | Quyết định mở | [STATE-01](PROJECT_STATE.md) |
+| `DOC-xx`, `SPEC-…`, `STATE-xx`, `RES-xx` | Mã tài liệu (`Doc ID`) | Bảng đầu mỗi file trong `docs/` |
 
 `npm run validate:docs` báo lỗi khi một mã được nhắc mà chưa định nghĩa, khi một `BR` chưa có `TC`, hoặc khi một `FR` vắng mặt trong ma trận dưới đây.
 
@@ -65,18 +66,19 @@ Khi hai tài liệu mâu thuẫn: đặc tả thắng tổng quan, ADR đã duy�
 | :--- | :--- | :--- | :--- | :--- |
 | FR-01 | UC-07 | BR-01, BR-02, BR-14 | — | TC-01, TC-02, TC-07 |
 | FR-02 | UC-07 | BR-04, BR-22 | ADR-004 | TC-04, TC-05 |
-| FR-03 | UC-01, UC-02 | BR-01, BR-03, BR-05, BR-06, BR-13, BR-23 | ADR-004 | TC-01, TC-03, TC-06, TC-08, TC-09 |
+| FR-03 | UC-01, UC-02 | BR-01, BR-03, BR-05, BR-06, BR-13, BR-23 | ADR-004 | TC-01, TC-03, TC-06, TC-08, TC-09, TC-14 |
 | FR-04 | UC-02 | BR-17, BR-25 | ADR-002 | TC-10, TC-11 |
-| FR-05 | UC-03 | BR-07, BR-15, BR-17 | ADR-002 | TC-10, TC-12, TC-13 |
-| FR-06 | UC-04 | BR-01, BR-06, BR-15 | — | TC-14 |
-| FR-07 | UC-05 | BR-24 | ADR-004 | TC-15, TC-16 |
+| FR-05 | UC-03 | BR-07, BR-15, BR-17, BR-23 | ADR-002 | TC-10, TC-12, TC-13, TC-30 |
+| FR-06 | UC-04 | BR-01, BR-06, BR-15, BR-05 | — | TC-01, TC-06, TC-13, TC-14 |
+| FR-07 | UC-05 | BR-24, BR-25 | ADR-004 | TC-15, TC-16 |
 | FR-08 | UC-05 | BR-08, BR-10, BR-18 | ADR-003 | TC-17, TC-18, TC-19 |
-| FR-09 | UC-08 | BR-20 | ADR-005 | TC-20, TC-21 |
+| FR-09 | UC-08 | BR-20 | ADR-005 | TC-20, TC-21, TC-31 |
 | FR-10 | UC-06 | BR-09, BR-12, BR-19 | — | TC-22, TC-23 |
-| FR-11 | UC-09 | BR-15, BR-16 | — | TC-24, TC-25 |
-| FR-12 | UC-10 | BR-11 | ADR-003 | TC-26, TC-27, TC-28 |
+| FR-11 | UC-09 | BR-15, BR-16, BR-19 | — | TC-13, TC-24, TC-25 |
+| FR-12 | UC-10 | BR-11, BR-07 | ADR-003 | TC-26, TC-27, TC-28 |
 | FR-13 | UC-02 | BR-13 | ADR-002 | Viết ở `M2` |
 | FR-14 | UC-09 | BR-19 | — | Viết ở `M2` |
 | FR-15 | UC-03 | BR-17 | ADR-001 | Viết ở `M2` |
 | FR-16 | UC-05 | BR-18 | — | TC-19 |
 | FR-17, FR-18, FR-19, FR-20 | Viết ở `M3` | — | — | Viết ở `M3` |
+| NFR-01 | — | BR-21 | ADR-001 | TC-29 |

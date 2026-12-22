@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-04` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [ADR-001](adr/ADR-001-zero-cost-platform.md) · [ADR-002](adr/ADR-002-d1-source-of-truth-do-broadcast.md) · [interface-and-protocol-spec.md](specs/interface-and-protocol-spec.md) |
 
@@ -69,12 +69,13 @@ hana-coffee/
 ├── shared/         types, Zod schema, trạng thái đơn, tính giá, VietQR
 ├── migrations/     0001_init.sql …
 ├── tests/          unit/, worker/, e2e/
-├── docs/  scripts/  .github/  .agents/
+├── docs/  scripts/  .github/  .agents/  .claude/
 └── wrangler.jsonc
 ```
 
 ## 6. An toàn
 - Cookie `HttpOnly; Secure; SameSite=Lax`; mọi yêu cầu ghi kiểm tra `Origin`.
 - CSP chỉ cho `'self'`; ảnh món phục vụ cùng nguồn.
-- Secret (`SESSION_SECRET`, `PIN_PEPPER`, khóa payOS/SePay, Google OAuth) lưu bằng Worker secrets.
+- Secret (`SESSION_SECRET`, `PIN_PEPPER`, `OWNER_EMAILS`, khóa payOS/SePay, Google OAuth) lưu bằng Worker secrets.
+- Một Cron Trigger mỗi giờ chạy chốt ngày (`UC-09`).
 - Tên món và ghi chú luôn hiển thị như văn bản thường.

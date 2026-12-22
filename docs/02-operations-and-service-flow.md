@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-02` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [functional-spec.md](specs/functional-spec.md) · [03-ux-and-wireframes.md](03-ux-and-wireframes.md) · [RES-01](research/2026-12-22-zero-cost-feasibility.md) |
 
@@ -47,7 +47,7 @@ sequenceDiagram
 | Người ở nhà dùng ảnh QR để đặt phá | Đơn chờ quầy nhận nên chưa ai pha; từ chối, rồi đổi mã bàn nếu lặp lại |
 | Khách đổi bàn | Phục vụ và thu tiền theo bàn cũ; chuyển bàn chưa có ở `M1` |
 | Khách đưa ảnh "chuyển khoản thành công" | Chỉ xác nhận khi app ngân hàng của quán báo tiền vào (`BR-10`) |
-| Khách chuyển thiếu hoặc sai nội dung | Giữ chưa trả; thu phần thiếu hoặc tìm giao dịch rồi xác nhận tay kèm ghi chú |
+| Khách chuyển thiếu hoặc sai nội dung | Giữ chưa trả; thu phần thiếu hoặc tìm giao dịch, rồi xác nhận một khoản đủ số tiền kèm ghi chú cách thu |
 | Hủy đơn đã trả tiền | Đánh dấu cần hoàn, hoàn tiền ngoài app, bấm "Đã hoàn" |
 | Quán mất Internet | Máy quầy dùng 4G phát từ điện thoại; tệ hơn nữa thì ghi giấy và nhập lại sau |
 | Cloudflare lỗi hoặc hết quota | Bán bằng thực đơn giấy và mã VietQR tĩnh in sẵn |

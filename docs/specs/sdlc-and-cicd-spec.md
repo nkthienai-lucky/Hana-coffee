@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `SPEC-OPS-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [06-tech-stack-and-deployment.md](../06-tech-stack-and-deployment.md) · [end-to-end-playbook.md](end-to-end-playbook.md) |
 
@@ -28,7 +28,7 @@ SemVer, Conventional Commits. `0.1.0` là bản `M0`, `1.0.0` là ngày đầu b
 | `quality` | `M0` | ESLint, Prettier, `tsc`, `npm audit` mức cao |
 | `unit` | `M0` | Vitest cho `shared/` và Worker |
 | `bundle` | `M0` | JS trang khách dưới 100 KB gzip |
-| `e2e` | `M1` | Playwright Chromium và WebKit |
+| `e2e` | `M0` | `M0`: Playwright Chromium, chỉ `TC-10`; từ `M1`: mọi ca E2E trên Chromium và WebKit |
 | `deploy-staging` | `M0` | Migration, deploy, gọi `/api/health` |
 | `deploy-production` | `M1` | Chạy tay, có bước duyệt |
 
@@ -56,4 +56,4 @@ Token Cloudflare dùng cho CI chỉ có quyền Workers và D1 của dự án n�
 | Tỷ lệ lỗi 5xx | 1% trong 10 phút | Xem log, cân nhắc rollback |
 
 ## 8. Sự cố
-`P0`: không nhận được đơn hoặc sai tiền → bán bằng giấy, rollback, tìm nguyên nhân sau. `P1`: chậm, mất realtime. Mỗi sự cố `P0` phải để lại một `TC` mới.
+`SEV-1`: không nhận được đơn hoặc sai tiền → bán bằng giấy, rollback, tìm nguyên nhân sau. `SEV-2`: chậm, mất realtime. Mỗi sự cố `SEV-1` phải để lại một `TC` mới.

@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `DOC-06` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [ADR-001](adr/ADR-001-zero-cost-platform.md) · [RES-01](research/2026-12-22-zero-cost-feasibility.md) · [sdlc-and-cicd-spec.md](specs/sdlc-and-cicd-spec.md) |
 
@@ -27,7 +27,7 @@ Phiên bản chính xác được khóa bằng lockfile ở `M0`. Kiểm tra đ�
 | Dịch vụ | Dùng cho | Chi phí |
 | :--- | :--- | :--- |
 | Cloudflare Workers Free | Web, API, realtime, D1 | 0đ |
-| GitHub Free | Mã nguồn, CI | 0đ, repo riêng tư có hạn mức phút Actions hằng tháng |
+| GitHub Free | Mã nguồn, CI | 0đ (repo công khai) |
 | Google OAuth | Chủ quán đăng nhập | 0đ |
 | payOS hoặc SePay | Tự xác nhận tiền (`M2`, tùy chọn) | 0đ có điều kiện, xem `ADR-003` |
 
@@ -51,15 +51,18 @@ Quota làm mới lúc 00:00 UTC, tức **07:00 sáng giờ Việt Nam**. Nút th
 
 ```bash
 npx wrangler login
-npx wrangler d1 create hana-coffee            # chép database_id vào wrangler.jsonc
+npx wrangler d1 create hana-coffee --location apac   # chép database_id vào wrangler.jsonc
 npx wrangler d1 migrations apply hana-coffee --remote
 npx wrangler secret put SESSION_SECRET
 npx wrangler secret put PIN_PEPPER
+npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put OWNER_EMAILS
 npx wrangler deploy
 ```
 
-- Tạo thêm `hana-coffee-staging` với D1 riêng. Không thử nghiệm trên dữ liệu thật.
+- URI chuyển hướng Google: `https://<host>/api/auth/google/callback`.
+- Tạo thêm `hana-coffee-staging` với D1 (`--location apac`) và secret riêng. Không thử nghiệm trên dữ liệu thật.
 - Chọn vùng D1 gần Việt Nam (`--location apac`) khi tạo; không đổi được về sau.
 - Mở `*.workers.dev` bằng 4G của Viettel, VinaPhone, MobiFone trước khi in QR (`R-02`).
 

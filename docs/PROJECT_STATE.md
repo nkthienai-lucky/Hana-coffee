@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `STATE-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [README.md](../README.md) · [07-roadmap-and-risk-register.md](07-roadmap-and-risk-register.md) |
 
@@ -14,7 +14,7 @@
 | :--- | :--- |
 | Giai đoạn | Đặc tả; chưa có mã ứng dụng |
 | Cột mốc kế tiếp | `M0 — Nền móng` (`NOT_STARTED`) |
-| Việc chặn `M0` | Không có. `OD-01` và `OD-02` cần chốt trước `M1` |
+| Việc chặn `M0` | Không có ở tài liệu. Deploy staging cần tài khoản và token Cloudflare của chủ dự án. `OD-01` và `OD-02` cần chốt trước `M1` |
 | Kênh deploy | Chưa tạo |
 
 ## 2. Giá trị trạng thái hợp lệ
@@ -28,7 +28,7 @@
 | :--- | :--- | :--- |
 | `M0` Nền móng | `NOT_STARTED` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
 | `M1` Bán được thật | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
-| `M2` Tự động và tiện hơn | `NOT_STARTED` | SPEC-QA-01 §4 |
+| `M2` Tự động và tiện hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M3` Mở rộng | `NOT_STARTED` | Đặc tả riêng khi tới |
 
 ## 4. Trạng thái tính năng

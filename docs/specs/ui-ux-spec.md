@@ -4,7 +4,7 @@
 | :--- | :--- |
 | **Doc ID** | `SPEC-UX-01` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Trạng thái** | `DRAFT` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [03-ux-and-wireframes.md](../03-ux-and-wireframes.md) · [error-codes-and-logging-spec.md](error-codes-and-logging-spec.md) |
 
