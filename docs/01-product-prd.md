@@ -38,7 +38,7 @@ Thứ tự làm chia theo lát ở `DOC-07`. `P0` bắt buộc để bán thật
 | **FR-06** | Nhân viên tạo đơn tại quầy hoặc mang đi | `P0` | Tạo đơn 2 món trong 20 giây |
 | **FR-07** | Phiên bàn: gom nhiều đơn, xem tổng, đóng bàn | `P0` | Khách mới ngồi vào không thấy đơn của khách trước |
 | **FR-08** | Thu tiền mặt hoặc VietQR điền sẵn số tiền, nhân viên xác nhận | `P0` | App ngân hàng quét ra đúng số tiền và nội dung |
-| **FR-09** | Một admin đăng nhập Google; kích hoạt máy quầy; nhân viên dùng máy không đăng nhập; việc nhạy cảm cần mã admin | `P0` | Thu hồi máy bị mất và máy đó mất quyền ngay; sửa giá trên máy quầy bị hỏi mã |
+| **FR-09** | Một admin đăng nhập Google trên điện thoại; kích hoạt máy quầy bằng mã; nhân viên không đăng nhập; việc nhạy cảm cần mã admin | `P0` | Thu hồi máy bị mất và máy đó mất quyền ngay; sửa giá trên máy quầy bị hỏi mã |
 | **FR-10** | Hủy đơn có lý do, nhật ký thao tác | `P0` | Xem được ai hủy, lúc nào, vì sao |
 | **FR-11** | Báo cáo ngày: doanh thu theo cách trả, số đơn, món bán chạy, xuất CSV | `P0` | Tổng báo cáo bằng tổng các khoản đã thu, lệch 0đ |
 | **FR-12** | Tự xác nhận chuyển khoản qua payOS hoặc SePay | `P1` | Tiền đúng mã, đúng số thì đơn chuyển "đã trả" trong 10 giây |

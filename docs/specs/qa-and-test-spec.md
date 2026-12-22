@@ -59,7 +59,7 @@
 | **TC-36** | Cron báo cáo chạy hai lần; Zalo trả lỗi rồi chạy lại | Đúng một tin; gửi lại được; không có dữ liệu khách | BR-30 | Worker |
 | **TC-37** | In phiếu 58 và 80 mm trên máy quầy, in lại | Không tràn lề; số tiền khớp đơn | BR-31 | Tay |
 | **TC-38** | Bấm gọi nhân viên 5 lần | Một yêu cầu đang chờ | BR-32 | Worker |
-| **TC-39** | Kích hoạt máy bằng Google rồi gọi API admin không nhập mã | `HC-AUTH-104`; không còn `hc_owner` | BR-20 | Worker |
+| **TC-39** | Máy quầy gửi kèm `hc_owner` gọi API admin không nhập mã; dùng lại mã kích hoạt | `HC-AUTH-104`; `HC-AUTH-106` | BR-20 | Worker |
 
 ## 3. Kiểm trên máy thật
 

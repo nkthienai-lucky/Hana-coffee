@@ -23,7 +23,7 @@
 | **BR-09** | Khách chỉ hủy khi `PENDING` và chưa trả tiền. Máy quầy hủy đến hết `CONFIRMED`. Từ `PREPARING` cần quyền admin. Mọi lần hủy phải có lý do. | Giảm thất thoát |
 | **BR-10** | Chỉ xác nhận chuyển khoản khi ngân hàng của quán báo tiền vào. Ảnh từ khách không phải bằng chứng. Lưu máy và thời điểm xác nhận. | Ảnh giả rất phổ biến |
 | **BR-11** | Webhook: kiểm chữ ký trên nội dung gốc; chống trùng bằng khóa duy nhất trong DB; chỉ tự chuyển `PAID` khi đúng mã và **đúng số tiền**; còn lại vào `REVIEW`. | Không mất và không nhân đôi tiền |
-| **BR-12** | Đơn đã trả không sửa món. Hủy đơn đã trả chuyển tiền sang `REFUND_DUE`; hoàn ngoài app rồi ghi `REFUNDED`. | Sổ khớp |
+| **BR-12** | Đơn đã trả không sửa món. Hủy đơn đã trả tiền (tổng lớn hơn 0) chuyển sang `REFUND_DUE`; hoàn ngoài app rồi ghi `REFUNDED`. Đơn 0đ khi hủy giữ `PAID`, không cần hoàn. | Sổ khớp |
 | **BR-13** | Giới hạn đơn QR: tối đa 3 đơn `PENDING` mỗi bàn, 10 đơn mỗi bàn trong 10 phút, 20 dòng món mỗi đơn, 20 ly mỗi dòng. | Chống phá, bảo vệ quota |
 | **BR-14** | Server từ chối đơn có món hoặc tùy chọn tạm hết, và nêu rõ món nào. | Thực đơn trên máy khách có thể cũ |
 | **BR-15** | Số đơn tăng từ 1 theo ngày kinh doanh, cấp nguyên tử. Có thể có số bị bỏ trống, không bao giờ trùng. | Gọi số dễ |
@@ -31,7 +31,7 @@
 | **BR-17** | D1 là nguồn chân lý. Mất WebSocket thì máy tự hỏi lại định kỳ; không thao tác nào phụ thuộc WebSocket. | Không mất đơn |
 | **BR-18** | Mọi phiếu in và màn tính tiền ghi "Phiếu tạm tính — không phải hóa đơn". | Tránh hiểu nhầm về thuế |
 | **BR-19** | Mọi thay đổi trạng thái đơn, tiền, giảm giá và hủy thêm một dòng vào `order_events`; thay đổi giá, thực đơn, khuyến mãi, bàn, ca và liên kết Zalo thêm một dòng vào `audit_log`. App không có chức năng sửa hoặc xóa nhật ký. | Truy trách nhiệm |
-| **BR-20** | Mã admin 6 số lưu dạng HMAC với khóa bí mật của server, chỉ dùng trên máy quầy đã kích hoạt. Sai 5 lần khóa 15 phút. Nhập đúng mở quyền admin 5 phút. Kích hoạt máy xóa phiên Google trên máy đó; máy quầy không bao giờ nhận quyền từ phiên Google. Thu hồi máy có hiệu lực ngay. | Máy dùng chung, mã ngắn cần nhiều lớp |
+| **BR-20** | Mã admin 6 số lưu dạng HMAC với khóa bí mật của server, chỉ dùng trên máy quầy đã kích hoạt. Sai 5 lần khóa 15 phút. Nhập đúng mở quyền admin 5 phút. Máy quầy được kích hoạt bằng mã tạo trên điện thoại admin, không đăng nhập Google trên máy đó và không bao giờ nhận quyền từ phiên Google. Thu hồi máy có hiệu lực ngay. | Máy dùng chung, mã ngắn cần nhiều lớp |
 | **BR-21** | Không thêm dịch vụ tính phí hoặc đòi thẻ nếu chưa có ADR được duyệt. | Giữ 0đ |
 | **BR-22** | Đường dẫn QR `/t/<mã>` là vĩnh viễn. Đổi tên miền phải giữ chuyển hướng từ địa chỉ cũ. | QR đã in |
 | **BR-23** | Khi tắt nhận đơn, khách vẫn xem thực đơn nhưng không gửi được; quầy vẫn tạo được đơn. | Hết giờ, quá tải |
@@ -104,7 +104,7 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 
 ### UC-08: Đăng nhập và kích hoạt máy quầy
 - **Admin**: đăng nhập Google; chỉ tài khoản trong danh sách cho phép được vào.
-- **Máy quầy**: admin đăng nhập trên máy tính bảng → "Dùng máy này làm quầy" → đặt tên máy và mã admin. Nhân viên dùng ngay, không đăng nhập.
+- **Máy quầy**: admin tạo mã kích hoạt trên điện thoại của mình (dùng một lần, 5 phút) → nhập mã và tên máy trên máy tính bảng. Mã admin đặt từ điện thoại. Nhân viên dùng ngay, không đăng nhập.
 - **Việc nhạy cảm** (sửa thực đơn, giá, bàn, khuyến mãi, giảm tay, hủy đơn đã pha, hoàn tiền, xem doanh thu): nhập mã admin.
 - **Quy tắc**: `BR-20`.
 
@@ -129,7 +129,7 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 - **Quy tắc**: `BR-24`, `BR-28`.
 
 ### UC-13: Mở và chốt ca
-- **Luồng chính**: mở ca, nhập tiền đầu ca → bán → đếm két, chốt ca → hiện chênh lệch.
+- **Luồng chính**: mở ca, nhập tiền đầu ca → bán → đếm két, chốt ca; máy quầy không thấy số phải có, chỉ admin xem chênh lệch.
 - **Quy tắc**: `BR-29`.
 
 ### UC-14: Gọi nhân viên, xin tính tiền

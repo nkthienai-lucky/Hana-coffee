@@ -30,6 +30,7 @@ interface AppError {
 | **HC-AUTH-103** | 423 | Không | Khóa do sai 5 lần | Tạm khóa 15 phút. Admin mở khóa bằng Google. |
 | **HC-AUTH-104** | 403 | Không | Không đủ quyền | Thao tác này cần mã admin. |
 | **HC-AUTH-105** | 401 | Không | Máy đã bị thu hồi | Máy này không còn quyền. Kích hoạt lại bằng tài khoản admin. |
+| **HC-AUTH-106** | 410 | Không | Mã kích hoạt máy sai, hết hạn hoặc đã dùng | Mã không dùng được, tạo mã mới. |
 | **HC-AUTH-107** | 401 | Không | Phiên khách hết hạn hoặc thiếu | Quét lại mã QR trên bàn. |
 | **HC-TBL-201** | 410 | Không | Mã bàn sai hoặc đã đổi | Mã bàn không còn dùng, nhờ nhân viên hỗ trợ. |
 | **HC-TBL-202** | 409 | Không | Đóng bàn khi còn đơn hoặc tiền chưa xong | Bàn còn đơn chưa xong hoặc chưa thanh toán. |

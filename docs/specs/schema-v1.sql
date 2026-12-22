@@ -232,3 +232,10 @@ CREATE TABLE zalo_link_codes (            -- ADR-006: một lần, hạn 10 phú
   expires_at INTEGER NOT NULL,
   used_at    INTEGER
 );
+
+CREATE TABLE device_activation_codes (    -- UC-08: một lần, hạn 5 phút
+  code_hash  TEXT PRIMARY KEY,
+  created_by TEXT NOT NULL REFERENCES staff(id),
+  expires_at INTEGER NOT NULL,
+  used_at    INTEGER
+);

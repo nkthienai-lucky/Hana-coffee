@@ -48,7 +48,8 @@
 | `GET` `POST` `PATCH` | `/api/owner/promotions` (kèm `/:id`) | Admin | Khuyến mãi (`BR-26`) |
 | `PUT` | `/api/owner/admin-code` | `hc_owner` | Đặt mã admin, mở khóa |
 | `GET` | `/api/owner/shifts` | Admin | Các ca, tiền phải có và chênh lệch |
-| `POST` | `/api/owner/devices/activate` | `hc_owner` | `{label}` → đặt `hc_device` cho chính máy này và **xóa `hc_owner`** (`BR-20`) |
+| `POST` | `/api/owner/devices/activation-codes` | `hc_owner` | Mã kích hoạt một lần, hạn 5 phút; tạo trên điện thoại admin |
+| `POST` | `/api/device/activate` | Mã kích hoạt | `{code, label}` → đặt `hc_device` (`BR-20`) |
 | `GET` | `/api/owner/devices` | Admin | Danh sách máy |
 | `POST` | `/api/owner/devices/:id/revoke` | Admin | Thu hồi máy |
 | `GET` `PATCH` | `/api/owner/settings` | Admin | Cài đặt (khóa ở `DOC-05` §3) |
@@ -93,7 +94,7 @@ Idempotency-Key: <uuid-v4>
 - `201` khi tạo mới, `200` khi khóa đã dùng bởi cùng máy khách (khác máy: `HC-ORD-308`; sau chốt ngày mã khách đã xóa nên cũng tính là khác máy). Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
 - `expectedTotal` chỉ để so sánh. Khác tổng server tính thì trả `409` `HC-ORD-304` kèm tổng mới; server không bao giờ dùng số này để thu tiền.
 
-Trên yêu cầu có `hc_device`, server bỏ qua `hc_owner`, trừ `POST /api/owner/devices/activate`. Đăng nhập Google luôn yêu cầu chọn lại tài khoản (`prompt=login`).
+Không đăng nhập Google trên máy quầy. Trên yêu cầu có `hc_device`, server bỏ qua `hc_owner`; `POST /api/device/activate` xóa mọi `hc_owner` còn sót.
 
 Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; thiếu thì trả `HC-AUTH-104`. Admin có mọi quyền của Máy quầy. Chuyển sang `CANCELLED` từ `PREPARING` hoặc `READY` cần quyền Admin.
 
@@ -116,6 +117,8 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 - `reason` khi quầy từ chối hoặc hủy: `OUT_OF_STOCK`, `NO_CUSTOMER`, `SHOP_CLOSED` hoặc `OTHER:<tối đa 200 ký tự>`.
 - `pay_code` sinh cho cả tiền mặt. Một đơn chỉ nằm trong một khoản `WAITING` hoặc `PAID`: chèn có điều kiện, vi phạm trả `HC-PAY-401`.
 - CSV: UTF-8 có BOM, cột `ngay,ma_don,cach_tra,so_tien,trang_thai,thoi_gian`.
+
+`PATCH /api/owner/settings` không nhận khóa `zalo_chat_ids`; khóa này chỉ đổi qua các đường dẫn Zalo ở trên.
 
 ## 3. WebSocket
 

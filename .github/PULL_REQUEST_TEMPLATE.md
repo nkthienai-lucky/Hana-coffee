@@ -15,7 +15,7 @@
 
 ## Nếu đụng tới tiền, trạng thái đơn hoặc webhook
 - [ ] Có test cho gửi lặp, bấm đồng thời và số tiền lệch.
-- [ ] Mọi thao tác ghi vào `order_events`.
+- [ ] Mọi thao tác ghi vào `order_events` hoặc `audit_log` (`BR-19`).
 
 ## Nếu đụng tới giao diện khách hoặc quầy
 - [ ] Đã thử trên một máy Android và một iPhone thật, quét từ mã QR in giấy.
