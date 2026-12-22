@@ -15,7 +15,7 @@
 | `/t/<mã bàn>` | Khách | Thực đơn, giỏ hàng, đơn của tôi |
 | `/quay` | Máy quầy | Bảng đơn, yêu cầu gọi bàn, tạo đơn, bàn và thu tiền |
 | `/quay/kich-hoat` | Mã kích hoạt | Kích hoạt máy quầy |
-| `/chu` | Chủ quán | Thực đơn, bàn và QR, nhân viên và máy, báo cáo, cài đặt |
+| `/chu` | Chủ quán | Thực đơn, bàn và QR, máy quầy, báo cáo, cài đặt |
 
 Khách quét bằng **camera có sẵn của điện thoại**, nên không cần xây màn quét và không phải xin quyền camera.
 
