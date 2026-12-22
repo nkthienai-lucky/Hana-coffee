@@ -16,7 +16,7 @@ Một đơn thật đi trọn đường **điện thoại → Worker → D1 → 
 | # | Việc | Kết quả |
 | :--- | :--- | :--- |
 | 1 | Khung Vite, React, TypeScript chặt, Tailwind, Hono, `wrangler.jsonc` | `npm run dev` chạy web và API cùng lúc |
-| 2 | ESLint, Prettier, Vitest; thêm cổng `quality`, `unit`, `bundle` vào CI | CI xanh |
+| 2 | ESLint, Prettier, Vitest; thêm cổng `quality`, `unit`, `bundle`, `e2e` (chỉ `TC-10`) vào CI | CI xanh |
 | 3 | `migrations/0001_init.sql` chép từ `docs/specs/schema-v1.sql`; dữ liệu mẫu 8 món, 3 bàn | Chạy được cục bộ và staging |
 | 4 | `shared/`: máy trạng thái, tính giá, ngày kinh doanh, VietQR, `AppError` | Test đơn vị cho `TC-02` và chuỗi VietQR mẫu |
 | 5 | API `enter`, `menu`, tạo đơn, `GET /api/guest/orders`, `board`, `transition`, `health` | Test `TC-01`, `TC-06`, `TC-12`, `TC-13` |

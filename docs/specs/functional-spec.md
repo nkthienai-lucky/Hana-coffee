@@ -103,7 +103,7 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 ### UC-09: Chốt ngày và báo cáo
 - **Luồng chính**: xem khoản cần đối soát → xem doanh thu theo tiền mặt và chuyển khoản → xuất CSV.
 - **Cách tính**: thu trong ngày là tổng `payments.amount` đã `PAID`, xếp ngày theo `paid_at` và giờ chốt. Hoàn trong ngày là tổng `orders.total` của đơn có sự kiện `REFUND` sang `REFUNDED` trong ngày. Doanh thu = thu − hoàn.
-- **Chốt ngày**: Cron Trigger chạy mỗi giờ, chạy lại không đổi kết quả. Với đơn `SERVED` hoặc `CANCELLED` thuộc ngày kinh doanh trước, xóa `nickname`, `note`, `guest_id`, ghi chú món, và phần chữ tự do sau `OTHER:` trong lý do hủy ở `orders`. Xóa `webhook_events` quá 180 ngày. `order_events` không bị sửa (`BR-19`).
+- **Chốt ngày**: Cron Trigger chạy mỗi giờ, chạy lại không đổi kết quả. Với mọi đơn thuộc ngày kinh doanh trước, kể cả đơn còn dở, xóa `nickname`, `note`, `guest_id`, ghi chú món, và phần chữ tự do sau `OTHER:` trong lý do hủy ở `orders`. Xóa `webhook_events` quá 180 ngày. `order_events` không bị sửa (`BR-19`).
 - **Quy tắc**: `BR-15`, `BR-16`.
 
 ### UC-10: Tự xác nhận chuyển khoản (`M2`)

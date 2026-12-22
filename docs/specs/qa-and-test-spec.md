@@ -26,7 +26,7 @@
 | **TC-03** | Đặt đơn rồi đổi tên và giá món | Đơn cũ và báo cáo giữ nguyên | BR-03 | Worker |
 | **TC-04** | Đổi mã bàn rồi dùng mã cũ, kể cả từ phiên khách đã mở | `HC-TBL-201`, không tạo đơn | BR-04 | Worker |
 | **TC-05** | Mở `/t/<mã>` ở địa chỉ cũ sau khi đổi tên miền | Chuyển đến địa chỉ mới, giữ nguyên mã (thử bằng biến `LEGACY_HOSTS`) | BR-22 | E2E |
-| **TC-06** | Gửi 5 yêu cầu đồng thời cùng `Idempotency-Key` | Đúng 1 đơn, 5 phản hồi cùng mã đơn | BR-06 | Worker |
+| **TC-06** | Gửi 5 yêu cầu đồng thời cùng `Idempotency-Key` | Đúng 1 đơn, 5 phản hồi cùng mã đơn; máy khác dùng lại khóa nhận `HC-ORD-308` | BR-06 | Worker |
 | **TC-07** | Món hết sau khi khách đã bỏ vào giỏ | `HC-ORD-303` nêu tên món, giỏ còn nguyên | BR-14 | E2E |
 | **TC-08** | Gửi đơn `PENDING` thứ 4 của bàn; đơn có 21 dòng món; đơn thứ 11 của bàn trong 10 phút; số lượng 21 | `HC-ORD-306`; `HC-ORD-302`; `HC-ORD-306`; `HC-ORD-302` | BR-13 | Worker |
 | **TC-09** | Tắt nhận đơn | Khách xem được, không gửi được; quầy vẫn tạo được đơn | BR-23 | E2E |

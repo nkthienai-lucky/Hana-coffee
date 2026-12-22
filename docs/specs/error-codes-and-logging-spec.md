@@ -41,7 +41,7 @@ interface AppError {
 | **HC-ORD-305** | 409 | Không | Trạng thái đã bị người khác đổi | Đơn vừa được cập nhật ở máy khác. |
 | **HC-ORD-306** | 429 | Có | Vượt giới hạn đơn | Bàn đang có nhiều đơn chờ, đợi quán nhận nhé. |
 | **HC-ORD-307** | 404 | Không | Không có đơn hoặc không phải của máy này | Không tìm thấy đơn. |
-| **HC-ORD-308** | 409 | Không | `Idempotency-Key` đã dùng bởi máy khác hoặc ngày trước | Đơn chưa gửi được, hãy thử lại từ giỏ hàng. |
+| **HC-ORD-308** | 409 | Không | `Idempotency-Key` đã dùng bởi máy khác | Đơn chưa gửi được, hãy thử lại từ giỏ hàng. |
 | **HC-PAY-401** | 409 | Không | Đơn đã trả hoặc đang ở khoản khác | Đơn này đã có khoản thanh toán. |
 | **HC-PAY-402** | 409 | Không | Chưa cài tài khoản ngân hàng | Chưa cài tài khoản nhận tiền. |
 | **HC-PAY-403** | 401 | Không | Chữ ký webhook sai | Chỉ ghi log |

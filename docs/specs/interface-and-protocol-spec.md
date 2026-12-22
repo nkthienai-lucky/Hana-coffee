@@ -76,7 +76,7 @@ Idempotency-Key: <uuid-v4>
 - `note` (đơn) tối đa 200 ký tự, `note` (món) tối đa 100, `nickname` tối đa 20 (`BR-16`); cả ba tùy chọn.
 - Đơn khách luôn là `source = QR`, `service_type = DINE_IN`; client không gửi hai trường này.
 
-- `201` khi tạo mới, `200` khi khóa đã dùng bởi cùng máy khách (khác máy: `HC-ORD-308`). Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
+- `201` khi tạo mới, `200` khi khóa đã dùng bởi cùng máy khách (khác máy: `HC-ORD-308`; sau chốt ngày mã khách đã xóa nên cũng tính là khác máy). Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
 - `expectedTotal` chỉ để so sánh. Khác tổng server tính thì trả `409` `HC-ORD-304` kèm tổng mới; server không bao giờ dùng số này để thu tiền.
 
 `hc_owner` có mọi quyền của Nhân viên trên `/api/counter/*`, không cần ghép máy. Chuyển sang `CANCELLED` từ `PREPARING` hoặc `READY` chỉ `hc_owner`, người khác nhận `HC-AUTH-104`.
@@ -86,14 +86,15 @@ Idempotency-Key: <uuid-v4>
 | Đường dẫn | Yêu cầu | Phản hồi |
 | :--- | :--- | :--- |
 | `guest/enter` | `{code}` | `{table: {id, name}}` |
+| `GET guest/orders` | — | `{orders: [{id, orderNo, status, paymentStatus, total, items}]}` |
 | `menu` | — | `{shop: {name}, acceptingOrders, categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
 | `counter/board` | — | `{acceptingOrders, orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
 | `counter/orders` | `{serviceType, tableId?, items, note?, nickname?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
 | `counter/orders/:id/transition` | `{from, to, reason?}` | `{order}` |
-| `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'Khách tự hủy'` | `{order}` |
+| `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'GUEST_CANCELLED'` | `{order}` |
 | `counter/payments` | `{orderIds, method: "CASH" \| "BANK_MANUAL"}` | `201 {payment: {id, payCode, method, amount, status, vietQr}}`; `vietQr` là `null` khi tiền mặt |
 | `counter/payments/:id/confirm` | `{note?}` | `{payment}` |
-| `owner/reports/daily` | `date=YYYY-MM-DD` | `{date, cash, bank, refunded, net, orderCount, cancelledCount, reviewCount}` |
+| `owner/reports/daily` | `date=YYYY-MM-DD` | `{date, cash, bank, refunded, net, orderCount, cancelledCount, reviewCount, topItems: [{name, quantity, amount}]}` |
 | `health` | — | `{version, db: "ok"}` |
 
 - `reason` khi quầy từ chối hoặc hủy: `OUT_OF_STOCK`, `NO_CUSTOMER`, `SHOP_CLOSED` hoặc `OTHER:<tối đa 200 ký tự>`.
