@@ -16,11 +16,11 @@ Một đơn thật đi trọn đường **điện thoại → Worker → D1 → 
 | # | Việc | Kết quả |
 | :--- | :--- | :--- |
 | 1 | Khung Vite, React, TypeScript chặt, Tailwind, Hono, `wrangler.jsonc` | `npm run dev` chạy web và API cùng lúc |
-| 2 | ESLint, Prettier, Vitest; thêm cổng `quality`, `unit`, `bundle`, `e2e` (chỉ `TC-10`) vào CI | CI xanh |
+| 2 | ESLint, Prettier, Vitest; thêm cổng `quality`, `unit`, `bundle` vào CI | CI xanh |
 | 3 | `migrations/0001_init.sql` chép từ `docs/specs/schema-v1.sql`; dữ liệu mẫu 8 món, 3 bàn | Chạy được cục bộ và staging |
 | 4 | `shared/`: máy trạng thái, tính giá, ngày kinh doanh, VietQR, `AppError` | Test đơn vị cho `TC-02` và chuỗi VietQR mẫu |
 | 5 | API `enter`, `menu`, tạo đơn, `GET /api/guest/orders`, `board`, `transition`, `health` | Test `TC-01`, `TC-06`, `TC-12`, `TC-13` |
-| 6 | Màn quầy hỏi lại mỗi 5 giây, **sau đó** thêm `ShopHub` với Hibernation API và `GET /api/ws`; trang khách tối giản xem trạng thái đơn, hỏi lại mỗi 10 giây | `TC-10` đạt |
+| 6 | Màn quầy hỏi lại mỗi 5 giây, **sau đó** thêm `ShopHub` với Hibernation API và `GET /api/ws`; trang khách tối giản xem trạng thái đơn, hỏi lại mỗi 10 giây | `TC-10` đạt; thêm cổng `e2e` (chỉ `TC-10`) vào CI |
 | 7 | Deploy staging có bảo vệ | `/api/health` trả đúng phiên bản |
 
 Màn quầy ở `M0` chưa có đăng nhập đầy đủ. Ở cục bộ và staging, `POST /api/dev/counter-login {token}` so với secret `COUNTER_DEV_TOKEN` rồi đặt cookie `hc_staff` (`HttpOnly`); REST và WebSocket dùng cookie này. `order_events.actor` là `system`. Chỉ dùng dữ liệu giả; gỡ đường dẫn này ở `M1`.
