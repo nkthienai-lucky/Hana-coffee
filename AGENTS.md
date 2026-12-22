@@ -5,7 +5,8 @@ This repository builds **Hana Coffee**, a zero-running-cost ordering app for a s
 ## 1. Mandatory Orientation (Read First)
 1. Read `docs/PROJECT_STATE.md` (`STATE-01`): active milestone, `FR` status, open decisions.
 2. Follow `docs/specs/end-to-end-playbook.md` (`SPEC-FLOW-01`).
-3. Look up exact rules in the authoritative doc, never from memory:
+3. Read the matching file in `.agents/rules/` before changing code.
+4. Look up exact rules in the authoritative doc, never from memory:
    - Glossary & traceability: `docs/00-glossary-and-conventions.md` (`DOC-00`)
    - Business rules & use cases: `docs/specs/functional-spec.md` (`SPEC-FUNC-01`)
    - API, realtime, webhooks, VietQR: `docs/specs/interface-and-protocol-spec.md` (`SPEC-API-01`)
@@ -15,7 +16,7 @@ This repository builds **Hana Coffee**, a zero-running-cost ordering app for a s
    - Test cases & gates: `docs/specs/qa-and-test-spec.md` (`SPEC-QA-01`)
    - CI/CD, backup, rollback: `docs/specs/sdlc-and-cicd-spec.md` (`SPEC-OPS-01`)
 
-4. Work through the delivery skill `.claude/skills/project-delivery-workflow/SKILL.md`: issue, branch, PR, independent review, squash merge. Never push to `main`. Record incidents in `LESSONS.md`.
+5. Work through the delivery skill `.claude/skills/project-delivery-workflow/SKILL.md`: issue, branch, PR, independent review, squash merge. Never push to `main`. Record incidents in `LESSONS.md`.
 
 ## 2. Non-Negotiable Invariants
 1. **Zero cost (`BR-21`, `ADR-001`)**: no service that charges or needs a payment card without a new ADR. Never enable Workers Paid.
