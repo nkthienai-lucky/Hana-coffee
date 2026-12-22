@@ -50,7 +50,7 @@
 
 ```http
 POST /api/guest/orders
-Idempotency-Key: 0f0c3a52-6f0e-4c0e-9a55-3f0b1c1f7f11
+Idempotency-Key: <uuid-v4>
 
 {
   "items": [
