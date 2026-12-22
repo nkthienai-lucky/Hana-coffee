@@ -60,6 +60,7 @@ npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put OWNER_EMAILS
 npx wrangler secret put ZALO_BOT_TOKEN
+npx wrangler secret put ZALO_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 

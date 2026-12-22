@@ -13,7 +13,7 @@
 | Đường dẫn | Ai dùng | Màn hình |
 | :--- | :--- | :--- |
 | `/t/<mã bàn>` | Khách | Thực đơn, giỏ hàng, đơn của tôi |
-| `/quay` | Nhân viên | Bảng đơn, tạo đơn, bàn và thu tiền |
+| `/quay` | Máy quầy | Bảng đơn, yêu cầu gọi bàn, tạo đơn, bàn và thu tiền |
 | `/quay/kich-hoat` | Admin | Kích hoạt máy quầy |
 | `/chu` | Chủ quán | Thực đơn, bàn và QR, nhân viên và máy, báo cáo, cài đặt |
 

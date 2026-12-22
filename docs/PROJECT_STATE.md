@@ -28,7 +28,7 @@
 | :--- | :--- | :--- |
 | `M0` Nền móng | `NOT_STARTED` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
 | `M1` Bán được thật | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
-| `M2` Tự động và tiện hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
+| `M2` Tự động hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M3` Mở rộng | `NOT_STARTED` | Đặc tả riêng khi tới |
 
 ## 4. Trạng thái tính năng

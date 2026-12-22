@@ -17,7 +17,7 @@
 | **BR-03** | Đơn lưu bản chụp tên món, tùy chọn và giá lúc đặt. | Đổi thực đơn không đổi lịch sử |
 | **BR-04** | Mã bàn do server sinh ngẫu nhiên, ít nhất 60 bit, không chứa số bàn. Đổi mã thì mã cũ hết hiệu lực ngay. | Không đoán được |
 | **BR-05** | Đơn từ QR bắt đầu ở `PENDING`; quầy nhận rồi mới pha. Ngoại lệ: chế độ trả trước tự chuyển `CONFIRMED` khi đã trả đủ. | Chặn đơn phá |
-| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng nhân viên với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
+| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng máy quầy với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
 | **BR-07** | Chỉ chuyển trạng thái theo §2, bằng cập nhật có điều kiện trên trạng thái cũ. | Hai người bấm cùng lúc |
 | **BR-08** | Trạng thái đơn và trạng thái tiền độc lập. | Dùng chung cho trả trước và trả sau |
 | **BR-09** | Khách chỉ hủy khi `PENDING` và chưa trả tiền. Máy quầy hủy đến hết `CONFIRMED`. Từ `PREPARING` cần quyền admin. Mọi lần hủy phải có lý do. | Giảm thất thoát |
@@ -30,14 +30,14 @@
 | **BR-16** | Không thu tên thật hay số điện thoại khách. Biệt danh tùy chọn, tối đa 20 ký tự; biệt danh, ghi chú và mã khách bị xóa khi chốt ngày. | Ít dữ liệu, ít rủi ro |
 | **BR-17** | D1 là nguồn chân lý. Mất WebSocket thì máy tự hỏi lại định kỳ; không thao tác nào phụ thuộc WebSocket. | Không mất đơn |
 | **BR-18** | Mọi phiếu in và màn tính tiền ghi "Phiếu tạm tính — không phải hóa đơn". | Tránh hiểu nhầm về thuế |
-| **BR-19** | Mọi thay đổi trạng thái, tiền và hủy đều thêm một dòng vào `order_events`. App không có chức năng sửa hoặc xóa nhật ký. | Truy trách nhiệm |
-| **BR-20** | Mã admin 6 số lưu dạng HMAC với khóa bí mật của server, chỉ dùng trên máy quầy đã kích hoạt. Sai 5 lần khóa 15 phút. Nhập đúng mở quyền admin 5 phút. Thu hồi máy có hiệu lực ngay. | Máy dùng chung, mã ngắn cần nhiều lớp |
+| **BR-19** | Mọi thay đổi trạng thái đơn, tiền, giảm giá và hủy thêm một dòng vào `order_events`; thay đổi giá, thực đơn, khuyến mãi, bàn, ca và liên kết Zalo thêm một dòng vào `audit_log`. App không có chức năng sửa hoặc xóa nhật ký. | Truy trách nhiệm |
+| **BR-20** | Mã admin 6 số lưu dạng HMAC với khóa bí mật của server, chỉ dùng trên máy quầy đã kích hoạt. Sai 5 lần khóa 15 phút. Nhập đúng mở quyền admin 5 phút. Kích hoạt máy xóa phiên Google trên máy đó; máy quầy không bao giờ nhận quyền từ phiên Google. Thu hồi máy có hiệu lực ngay. | Máy dùng chung, mã ngắn cần nhiều lớp |
 | **BR-21** | Không thêm dịch vụ tính phí hoặc đòi thẻ nếu chưa có ADR được duyệt. | Giữ 0đ |
 | **BR-22** | Đường dẫn QR `/t/<mã>` là vĩnh viễn. Đổi tên miền phải giữ chuyển hướng từ địa chỉ cũ. | QR đã in |
 | **BR-23** | Khi tắt nhận đơn, khách vẫn xem thực đơn nhưng không gửi được; quầy vẫn tạo được đơn. | Hết giờ, quá tải |
 | **BR-24** | Mỗi bàn tối đa một phiên mở, tạo khi có đơn đầu tiên. Chỉ đóng được khi mọi đơn đã `SERVED` hoặc `CANCELLED` và không còn khoản chưa trả hay chờ hoàn. | Bill đúng lượt khách |
 | **BR-25** | Máy khách chỉ đọc được đơn do chính nó tạo. | Riêng tư giữa các khách |
-| **BR-26** | Server tính giảm giá. Mỗi đơn chỉ một khuyến mãi, lấy mức giảm lớn nhất trong khuyến mãi tự động và mã đã nhập; giảm không vượt tạm tính; đơn lưu bản chụp tên và số tiền giảm. | Không sai tiền, không cộng dồn ngoài ý muốn |
+| **BR-26** | Server tính giảm giá. Mỗi đơn chỉ một khuyến mãi, lấy mức giảm lớn nhất trong khuyến mãi tự động và mã đã nhập; giảm không vượt tạm tính; đơn có tổng 0đ được đánh dấu `PAID` ngay, không tạo khoản thanh toán; đơn lưu bản chụp tên và số tiền giảm. | Không sai tiền, không cộng dồn ngoài ý muốn |
 | **BR-27** | Giảm tay chỉ admin, có lý do, chỉ cho đơn `UNPAID` không nằm trong khoản `WAITING`; thay thế khuyến mãi đang áp. | Chống thất thoát |
 | **BR-28** | Chuyển bàn chỉ sang bàn không có phiên mở; gộp bàn chuyển mọi đơn sang phiên đích rồi đóng phiên nguồn. Cả hai bị từ chối khi phiên nguồn có khoản `WAITING`. | Bill không lẫn |
 | **BR-29** | Mỗi lúc tối đa một ca mở. Chốt ca ghi tiền đếm được; chênh lệch = tiền đếm − (tiền đầu ca + thu tiền mặt − hoàn tiền mặt trong ca). | Khớp két |
@@ -57,8 +57,8 @@ stateDiagram-v2
     READY --> SERVED
     PENDING --> CANCELLED: khách, quầy
     CONFIRMED --> CANCELLED: quầy
-    PREPARING --> CANCELLED: chủ quán
-    READY --> CANCELLED: chủ quán
+    PREPARING --> CANCELLED: admin
+    READY --> CANCELLED: admin
     SERVED --> [*]
     CANCELLED --> [*]
 ```

@@ -47,19 +47,24 @@
 | `POST` | `/api/owner/tables/:id/rotate-code` | Admin | Đổi mã bàn (`BR-04`) |
 | `GET` `POST` `PATCH` | `/api/owner/promotions` (kèm `/:id`) | Admin | Khuyến mãi (`BR-26`) |
 | `PUT` | `/api/owner/admin-code` | `hc_owner` | Đặt mã admin, mở khóa |
-| `POST` | `/api/owner/devices/activate` | `hc_owner` | `{label}` → đặt `hc_device` cho chính máy này |
+| `GET` | `/api/owner/shifts` | Admin | Các ca, tiền phải có và chênh lệch |
+| `POST` | `/api/owner/devices/activate` | `hc_owner` | `{label}` → đặt `hc_device` cho chính máy này và **xóa `hc_owner`** (`BR-20`) |
 | `GET` | `/api/owner/devices` | Admin | Danh sách máy |
 | `POST` | `/api/owner/devices/:id/revoke` | Admin | Thu hồi máy |
 | `GET` `PATCH` | `/api/owner/settings` | Admin | Cài đặt (khóa ở `DOC-05` §3) |
 | `GET` | `/api/owner/reports/daily?date=` | Admin | Báo cáo; `&format=csv` để xuất |
 | `POST` | `/api/admin/elevate` | `hc_device` | `{code}` → đặt `hc_admin` (`BR-20`) |
+| `POST` | `/api/admin/lock` | `hc_device` | Xóa `hc_admin` ngay |
+| `POST` | `/api/guest/quote`, `/api/counter/quote` | Khách, Máy quầy | `{items, promoCode?}` → `{subtotal, discount, promotionName, total}`; không ghi DB |
 | `POST` | `/api/counter/orders/:id/discount` | Admin | `{amount, reason}` (`BR-27`) |
 | `POST` | `/api/counter/sessions/:id/move` | Máy quầy | `{tableId}` chuyển hoặc gộp bàn (`BR-28`) |
-| `POST` | `/api/counter/shifts/open`, `/close` | Máy quầy | `{openingCash}`, `{countedCash}` (`BR-29`) |
+| `POST` | `/api/counter/shifts/open`, `/close` | Máy quầy | `{openingCash}`, `{countedCash}` → `{shift: {id, openedAt, closedAt}}`; không trả số phải có (`BR-29`) |
+| `GET` | `/api/counter/shifts/current` | Máy quầy | `{shift: {id, openedAt, openingCash} \| null}` |
 | `GET` | `/api/counter/print/orders/:id`, `/sessions/:id` | Máy quầy | Dữ liệu phiếu (`BR-31`) |
 | `POST` | `/api/guest/calls` | Khách | `{kind: "STAFF" \| "BILL"}` (`BR-32`) |
 | `POST` | `/api/counter/calls/:id/done` | Máy quầy | Đã xử lý |
-| `POST` | `/api/owner/zalo/link-code` | Admin | Mã một lần để liên kết Zalo (`ADR-006`) |
+| `POST` | `/api/owner/zalo/link-code` | `hc_owner` | Mã một lần, hạn 10 phút (`ADR-006`) |
+| `GET` `DELETE` | `/api/owner/zalo/links` (kèm `/:chatId`) | `hc_owner` | Xem, gỡ tài khoản nhận báo cáo |
 | `POST` | `/api/webhooks/zalo` | Token bí mật | Nhận tin liên kết từ admin (`ADR-006`) |
 | `GET` | `/api/auth/google/start`, `/callback` | — | Đăng nhập chủ quán |
 | `GET` | `/api/health` | Công khai | Phiên bản và kết nối D1 |
@@ -88,6 +93,8 @@ Idempotency-Key: <uuid-v4>
 - `201` khi tạo mới, `200` khi khóa đã dùng bởi cùng máy khách (khác máy: `HC-ORD-308`; sau chốt ngày mã khách đã xóa nên cũng tính là khác máy). Trả `{order: {id, orderNo, status, paymentStatus, total, items}}`.
 - `expectedTotal` chỉ để so sánh. Khác tổng server tính thì trả `409` `HC-ORD-304` kèm tổng mới; server không bao giờ dùng số này để thu tiền.
 
+Trên yêu cầu có `hc_device`, server bỏ qua `hc_owner`, trừ `POST /api/owner/devices/activate`. Đăng nhập Google luôn yêu cầu chọn lại tài khoản (`prompt=login`).
+
 Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; thiếu thì trả `HC-AUTH-104`. Admin có mọi quyền của Máy quầy. Chuyển sang `CANCELLED` từ `PREPARING` hoặc `READY` cần quyền Admin.
 
 ### 2.2. Thân yêu cầu và phản hồi
@@ -97,8 +104,8 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `guest/enter` | `{code}` | `{table: {id, name}}` |
 | `GET guest/orders` | — | `{orders: [{id, orderNo, status, paymentStatus, total, items}]}` |
 | `menu` | — | `{shop: {name}, acceptingOrders, categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
-| `counter/board` | — | `{acceptingOrders, orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
-| `counter/orders` | `{serviceType, tableId?, items, note?, nickname?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
+| `counter/board` | — | `{acceptingOrders, calls: [{id, tableName, kind, createdAt}], orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
+| `counter/orders` | `{serviceType, tableId?, items, note?, nickname?, promoCode?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
 | `counter/orders/:id/transition` | `{from, to, reason?}` | `{order}` |
 | `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'GUEST_CANCELLED'` | `{order}` |
 | `counter/payments` | `{orderIds, method: "CASH" \| "BANK_MANUAL"}` | `201 {payment: {id, payCode, method, amount, status, vietQr}}`; `vietQr` là `null` khi tiền mặt |
@@ -118,7 +125,7 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 { "v": 1, "type": "order.changed", "orderId": "ord_x", "version": 1766408520000 }
 ```
 
-- `type`: `order.created`, `order.changed`, `payment.changed`, `menu.changed`, `shop.changed`.
+- `type`: `order.created`, `order.changed`, `payment.changed`, `menu.changed`, `shop.changed`, `call.changed` (chỉ gửi máy quầy).
 - `menu.changed` và `shop.changed` không có `orderId`; gửi cho cả khách và quầy.
 - Client gửi chuỗi `ping` mỗi 30 giây; `ShopHub` trả `pong` bằng auto-response để không bị đánh thức.
 - Mã đóng `4401`: hết quyền, phải đăng nhập lại. Các mã khác: nối lại theo `DOC-04`.

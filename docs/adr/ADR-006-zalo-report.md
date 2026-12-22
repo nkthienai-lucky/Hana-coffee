@@ -19,7 +19,7 @@ Admin muốn nhận doanh thu qua Zalo, không tốn phí (`BR-21`).
 | **Zalo Bot Platform** | Có gói miễn phí; cần kiểm lại hạn mức ở `M0` |
 
 ## 3. Quyết định
-Cron của Worker gọi `sendMessage` của Zalo Bot sau giờ chốt ngày. Token là secret `ZALO_BOT_TOKEN`; `chat_id` của admin lưu trong `settings`, liên kết bằng mã một lần do admin tạo. Webhook kiểm token bí mật.
+Cron của Worker gọi `sendMessage` của Zalo Bot sau giờ chốt ngày. Token là secret `ZALO_BOT_TOKEN`; `chat_id` của admin lưu trong `settings`, liên kết bằng mã một lần do admin tạo. Webhook kiểm `ZALO_WEBHOOK_SECRET`. Mã liên kết lưu dạng băm, dùng một lần, hạn 10 phút; chỉ phiên Google của admin tạo mã và gỡ liên kết.
 
 ## 4. Hệ quả
 - Số tổng hợp đi qua máy chủ Zalo; không gửi dữ liệu khách (`BR-30`).

@@ -72,7 +72,7 @@ Khi hai tài liệu mâu thuẫn: đặc tả thắng tổng quan, ADR đã duy�
 | FR-06 | UC-04 | BR-01, BR-06, BR-15, BR-05 | — | TC-01, TC-06, TC-13, TC-14 |
 | FR-07 | UC-05 | BR-24, BR-25 | ADR-004 | TC-15, TC-16 |
 | FR-08 | UC-05 | BR-08, BR-10, BR-18 | ADR-003 | TC-17, TC-18, TC-19 |
-| FR-09 | UC-08 | BR-20 | ADR-007 | TC-20, TC-21, TC-31 |
+| FR-09 | UC-08 | BR-20 | ADR-007 | TC-20, TC-21, TC-31, TC-39 |
 | FR-10 | UC-06 | BR-09, BR-12, BR-19 | — | TC-22, TC-23 |
 | FR-11 | UC-09 | BR-15, BR-16, BR-19 | — | TC-13, TC-24, TC-25 |
 | FR-12 | UC-10 | BR-11, BR-07 | ADR-003 | TC-26, TC-27, TC-28 |

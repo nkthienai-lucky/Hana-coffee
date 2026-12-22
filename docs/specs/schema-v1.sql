@@ -184,7 +184,7 @@ CREATE TABLE webhook_events (
 CREATE TABLE order_events (               -- chỉ thêm, không sửa (BR-19)
   id         INTEGER PRIMARY KEY,
   order_id   TEXT NOT NULL REFERENCES orders(id),
-  type       TEXT NOT NULL,               -- STATUS | PAYMENT | CANCEL | REFUND
+  type       TEXT NOT NULL,               -- STATUS | PAYMENT | CANCEL | REFUND | DISCOUNT
   from_value TEXT,
   to_value   TEXT,
   actor      TEXT NOT NULL,               -- device:<id> | admin | guest | system
@@ -215,4 +215,20 @@ CREATE TABLE report_deliveries (          -- BR-30
   business_date TEXT PRIMARY KEY,
   attempts      INTEGER NOT NULL DEFAULT 0,
   sent_at       INTEGER
+);
+
+CREATE TABLE audit_log (                  -- chỉ thêm (BR-19)
+  id         INTEGER PRIMARY KEY,
+  actor      TEXT NOT NULL,               -- device:<id> | admin | system
+  action     TEXT NOT NULL,
+  entity     TEXT NOT NULL,
+  entity_id  TEXT,
+  detail     TEXT,                        -- JSON, không chứa dữ liệu khách
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE zalo_link_codes (            -- ADR-006: một lần, hạn 10 phút
+  code_hash  TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  used_at    INTEGER
 );

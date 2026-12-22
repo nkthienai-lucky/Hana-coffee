@@ -13,6 +13,7 @@ Quán chỉ có một người quản lý; nhân viên dùng chung một máy t�
 
 ## 2. Quyết định
 - Admin đăng nhập Google (danh sách `OWNER_EMAILS`) và kích hoạt máy quầy.
+- Kích hoạt xong thì phiên Google trên máy bị xóa; yêu cầu từ máy quầy không nhận quyền từ phiên Google.
 - Máy quầy giữ token 256 bit, DB chỉ lưu SHA-256. Bán hàng không cần đăng nhập.
 - Việc nhạy cảm cần mã admin 6 số, lưu HMAC với `PIN_PEPPER`, khóa sau 5 lần sai, quyền hết sau 5 phút.
 

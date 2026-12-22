@@ -9,7 +9,7 @@
 | **Tài liệu liên quan** | [interface-and-protocol-spec.md](interface-and-protocol-spec.md) · [ui-ux-spec.md](ui-ux-spec.md) |
 
 ## 1. Cấu trúc
-`HC-<MIỀN>-<NNN>`: `AUTH` 1xx · `TBL` 2xx · `ORD` 3xx · `PAY` 4xx · `PRM` 6xx · `NET` 5xx · `SYS` 9xx.
+`HC-<MIỀN>-<NNN>`: `AUTH` 1xx · `TBL` 2xx · `ORD` 3xx · `PAY` 4xx · `PRM` 6xx · `SHF` 7xx · `NET` 5xx · `SYS` 9xx.
 
 ```ts
 interface AppError {
@@ -33,6 +33,7 @@ interface AppError {
 | **HC-AUTH-107** | 401 | Không | Phiên khách hết hạn hoặc thiếu | Quét lại mã QR trên bàn. |
 | **HC-TBL-201** | 410 | Không | Mã bàn sai hoặc đã đổi | Mã bàn không còn dùng, nhờ nhân viên hỗ trợ. |
 | **HC-TBL-202** | 409 | Không | Đóng bàn khi còn đơn hoặc tiền chưa xong | Bàn còn đơn chưa xong hoặc chưa thanh toán. |
+| **HC-TBL-203** | 409 | Không | Bàn đích đang có khách, hoặc bàn nguồn có khoản đang chờ | Chưa chuyển được bàn. |
 | **HC-ORD-301** | 409 | Không | Quán tắt nhận đơn | Quán đang tạm ngừng nhận đơn. |
 | **HC-ORD-302** | 400 | Không | Dữ liệu sai, thiếu tùy chọn bắt buộc | Đơn chưa hợp lệ, kiểm tra lại lựa chọn. |
 | **HC-ORD-303** | 409 | Không | Món hoặc tùy chọn tạm hết | {món} vừa hết. Chọn món khác nhé. |
@@ -41,11 +42,14 @@ interface AppError {
 | **HC-ORD-306** | 429 | Có | Vượt giới hạn đơn | Bàn đang có nhiều đơn chờ, đợi quán nhận nhé. |
 | **HC-ORD-307** | 404 | Không | Không có đơn hoặc không phải của máy này | Không tìm thấy đơn. |
 | **HC-ORD-308** | 409 | Không | `Idempotency-Key` đã dùng bởi máy khác | Đơn chưa gửi được, hãy thử lại từ giỏ hàng. |
+| **HC-ORD-309** | 409 | Không | Giảm tay không hợp lệ (đã trả, có khoản đang chờ, vượt tạm tính) | Không giảm được đơn này. |
 | **HC-PAY-401** | 409 | Không | Đơn đã trả hoặc đang ở khoản khác | Đơn này đã có khoản thanh toán. |
 | **HC-PAY-402** | 409 | Không | Chưa cài tài khoản ngân hàng | Chưa cài tài khoản nhận tiền. |
 | **HC-PAY-403** | 401 | Không | Chữ ký webhook sai | Chỉ ghi log |
 | **HC-PAY-404** | — | Không | Tiền vào không khớp, chuyển `REVIEW` | Có giao dịch cần đối soát. |
 | **HC-PRM-601** | 409 | Không | Mã giảm giá sai, hết hạn hoặc chưa đủ điều kiện | Mã giảm giá không dùng được. |
+| **HC-SHF-701** | 409 | Không | Đã có ca đang mở | Đang có ca mở. |
+| **HC-SHF-702** | 409 | Không | Chưa có ca để chốt | Chưa mở ca. |
 | **HC-NET-501** | — | Có | Trình duyệt mất mạng | Mất mạng. Giỏ hàng vẫn được giữ. |
 | **HC-NET-502** | — | Có | WebSocket đứt, đang hỏi lại định kỳ | Kết nối chậm, đang tự cập nhật. |
 | **HC-SYS-901** | 500 | Có | Lỗi không lường trước | Có lỗi, vui lòng thử lại. |
