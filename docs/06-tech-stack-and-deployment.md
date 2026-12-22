@@ -1,0 +1,67 @@
+# 06 — Stack, quota và triển khai
+
+| Thuộc tính | Giá trị |
+| :--- | :--- |
+| **Doc ID** | `DOC-06` |
+| **Phiên bản** | `v1.0` |
+| **Trạng thái** | `Draft — Chờ duyệt` |
+| **Cập nhật lần cuối** | `2026-12-22` |
+| **Tài liệu liên quan** | [ADR-001](adr/ADR-001-zero-cost-platform.md) · [RES-01](research/2026-12-22-zero-cost-feasibility.md) · [sdlc-and-cicd-spec.md](specs/sdlc-and-cicd-spec.md) |
+
+## 1. Stack
+
+| Lớp | Chọn | Ghi chú |
+| :--- | :--- | :--- |
+| Giao diện | React 19, Vite, TypeScript, Tailwind CSS 4 | Cùng họ công nghệ với `lingo-live` |
+| API | Cloudflare Worker, Hono | Một Worker phục vụ cả tài nguyên tĩnh |
+| Dữ liệu | Cloudflare D1 | SQL thuần, không ORM |
+| Realtime | Durable Object SQLite, Hibernation API | Gói Free chỉ dùng được loại SQLite |
+| Kiểm dữ liệu | Zod | Dùng chung client và server |
+| Sinh QR | Thư viện nhẹ, tải khi cần | Chuỗi VietQR tự dựng trong `shared/` |
+| Kiểm thử | Vitest, Playwright | D1 và Durable Object chạy cục bộ |
+
+Phiên bản chính xác được khóa bằng lockfile ở `M0`. Kiểm tra độ tương thích giữa TypeScript, `typescript-eslint` và Vite trước khi chọn bản mới nhất.
+
+## 2. Danh sách dịch vụ và chi phí
+
+| Dịch vụ | Dùng cho | Chi phí |
+| :--- | :--- | :--- |
+| Cloudflare Workers Free | Web, API, realtime, D1 | 0đ |
+| GitHub Free | Mã nguồn, CI | 0đ, repo riêng tư có hạn mức phút Actions hằng tháng |
+| Google OAuth | Chủ quán đăng nhập | 0đ |
+| payOS hoặc SePay | Tự xác nhận tiền (`M2`, tùy chọn) | 0đ có điều kiện, xem `ADR-003` |
+
+Thêm dòng vào bảng này cần một ADR (`BR-21`).
+
+## 3. Ngân sách quota cho 300 đơn mỗi ngày
+
+Ước tính trước khi có code, **phải đo lại ở `M0`**. Giả định: mỗi đơn 3 dòng món, 2 máy quầy mở 14 giờ.
+
+| Quota mỗi ngày | Giới hạn Free | Ước tính | Tỷ lệ |
+| :--- | :--- | :--- | :--- |
+| Worker request | 100.000 | 300 × 25 = 7.500, cộng 2 máy × 840 lần tải lại = 9.180 | 9% |
+| — nếu realtime hỏng cả ngày | 100.000 | 2 máy × 14 giờ × 720 = 20.160, cộng khoảng 15.000 của khách và đơn | 35% |
+| D1 dòng ghi | 100.000 | 300 × 40 = 12.000 | 12% |
+| D1 dòng đọc | 5.000.000 | 600 lần thực đơn × 200, 20.160 lần bảng quầy × 60, cộng khác: khoảng 1,5 triệu | 30% |
+| Durable Object request | 100.000 | 300 × 10 = 3.000 | 3% |
+
+Quota làm mới lúc 00:00 UTC, tức **07:00 sáng giờ Việt Nam**. Nút thắt đầu tiên là dòng ghi D1: khoảng 100.000 ÷ 40 = 2.500 đơn mỗi ngày. Các quota này tính chung cho **cả tài khoản Cloudflare**, nên `lingo-live` nếu cùng tài khoản cũng dùng chung.
+
+## 4. Triển khai lần đầu (chạy ở `M0`)
+
+```bash
+npx wrangler login
+npx wrangler d1 create hana-coffee            # chép database_id vào wrangler.jsonc
+npx wrangler d1 migrations apply hana-coffee --remote
+npx wrangler secret put SESSION_SECRET
+npx wrangler secret put PIN_PEPPER
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler deploy
+```
+
+- Tạo thêm `hana-coffee-staging` với D1 riêng. Không thử nghiệm trên dữ liệu thật.
+- Chọn vùng D1 gần Việt Nam (`--location apac`) khi tạo; không đổi được về sau.
+- Mở `*.workers.dev` bằng 4G của Viettel, VinaPhone, MobiFone trước khi in QR (`R-02`).
+
+## 5. Khi quán lớn hơn
+Dấu hiệu cần xem lại: vượt 50% một quota trong 3 ngày liên tiếp. Thứ tự xử lý: thêm cache thực đơn, giảm index, giảm tần suất hỏi lại, rồi mới cân nhắc Workers Paid (tối thiểu 5 USD mỗi tháng).

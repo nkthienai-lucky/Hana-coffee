@@ -1,0 +1,14 @@
+{
+  "name": "hana-coffee",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "validate:docs": "node scripts/validate-docs.mjs",
+    "validate:spec": "node scripts/validate-spec.mjs",
+    "validate": "npm run validate:docs && npm run validate:spec"
+  }
+}

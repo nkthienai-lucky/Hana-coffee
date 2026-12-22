@@ -1,0 +1,24 @@
+# Bí mật và dữ liệu bán hàng: không bao giờ commit
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*.sqlite
+*.sqlite3
+backup-*.sql
+hana-coffee-export-*.csv
+
+# Build, test, công cụ
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vite/
+.wrangler/
+.worktrees/
+
+# Hệ điều hành và trình soạn thảo
+.DS_Store
+Thumbs.db

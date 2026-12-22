@@ -1,0 +1,4 @@
+title = "HanaCoffee Gitleaks Config"
+
+[extend]
+useDefault = true
