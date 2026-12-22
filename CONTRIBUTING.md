@@ -8,6 +8,8 @@
    - `feat(order): create order with idempotency key`
    - `fix(payment): send underpaid transfer to review`
 
+5. Mỗi thay đổi có issue, đi qua PR, được review độc lập rồi mới squash merge. Chi tiết: [skill quy trình](.claude/skills/project-delivery-workflow/SKILL.md). Sự cố ghi vào [LESSONS.md](LESSONS.md).
+
 ## 2. Trước khi mở PR
 - [ ] `npm run validate` xanh.
 - [ ] Từ M0: lint, typecheck, unit, e2e và cổng bundle xanh.
