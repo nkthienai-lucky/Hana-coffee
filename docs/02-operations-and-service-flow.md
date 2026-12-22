@@ -34,10 +34,10 @@ sequenceDiagram
 
 | Lúc | Người | Việc |
 | :--- | :--- | :--- |
-| Mở cửa | Nhân viên | Mở màn quầy, bấm "Bật chuông", đặt một đơn thử, bật nhận đơn |
+| Mở cửa | Nhân viên | Mở màn quầy, bấm "Bật chuông", mở ca và nhập tiền đầu ca, đặt một đơn thử, bật nhận đơn |
 | Trong ca | Quầy | Nhận hoặc từ chối đơn mới trong 2 phút; tắt món vừa hết |
 | Khách về | Quầy | Thu tiền, đóng bàn |
-| Đóng cửa | Chủ quán | Tắt nhận đơn, xử lý mục "Cần đối soát", xem báo cáo, xuất CSV |
+| Đóng cửa | Nhân viên, admin | Chốt ca, tắt nhận đơn, xử lý "Cần đối soát"; admin nhận báo cáo Zalo sau giờ chốt ngày |
 
 ## 3. Tình huống thực tế
 
@@ -45,7 +45,7 @@ sequenceDiagram
 | :--- | :--- |
 | Khách không có điện thoại hoặc hết pin | Nhân viên tạo đơn tại quầy (`FR-06`) |
 | Người ở nhà dùng ảnh QR để đặt phá | Đơn chờ quầy nhận nên chưa ai pha; từ chối, rồi đổi mã bàn nếu lặp lại |
-| Khách đổi bàn | Phục vụ và thu tiền theo bàn cũ; chuyển bàn chưa có ở `M1` |
+| Khách đổi bàn | Chuyển hoặc gộp bàn trên màn bàn (`BR-28`) |
 | Khách đưa ảnh "chuyển khoản thành công" | Chỉ xác nhận khi app ngân hàng của quán báo tiền vào (`BR-10`) |
 | Khách chuyển thiếu hoặc sai nội dung | Giữ chưa trả; thu phần thiếu hoặc tìm giao dịch, rồi xác nhận một khoản đủ số tiền kèm ghi chú cách thu |
 | Hủy đơn đã trả tiền | Đánh dấu cần hoàn, hoàn tiền ngoài app, bấm "Đã hoàn" |

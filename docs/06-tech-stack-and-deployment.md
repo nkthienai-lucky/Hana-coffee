@@ -29,6 +29,7 @@ Phiên bản chính xác được khóa bằng lockfile ở `M0`. Kiểm tra đ�
 | Cloudflare Workers Free | Web, API, realtime, D1 | 0đ |
 | GitHub Free | Mã nguồn, CI | 0đ (repo công khai) |
 | Google OAuth | Chủ quán đăng nhập | 0đ |
+| Zalo Bot Platform | Gửi báo cáo ngày cho admin | Gói miễn phí, xem `ADR-006` |
 | payOS hoặc SePay | Tự xác nhận tiền (`M2`, tùy chọn) | 0đ có điều kiện, xem `ADR-003` |
 
 Thêm dòng vào bảng này cần một ADR (`BR-21`).
@@ -58,6 +59,7 @@ npx wrangler secret put PIN_PEPPER
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put OWNER_EMAILS
+npx wrangler secret put ZALO_BOT_TOKEN
 npx wrangler deploy
 ```
 

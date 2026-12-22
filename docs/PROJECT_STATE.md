@@ -35,9 +35,9 @@
 
 | Mã | Tính năng | Cột mốc | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| FR-01 → FR-11 | Thực đơn, QR bàn, gọi món, theo dõi, quầy, tại quầy, gộp bill, thanh toán tay, đăng nhập, hủy đơn, báo cáo | `M1` | `SPEC_READY` |
-| FR-12 → FR-16 | Tự xác nhận tiền, gọi nhân viên, ca làm, PWA và thông báo, in phiếu | `M2` | `PLANNED` |
-| FR-17 → FR-20 | Khuyến mãi, tồn kho, quét QR đơn, nhiều quán | `M3` | `PLANNED` |
+| FR-01 → FR-11, FR-13 → FR-17, FR-21, FR-22 | Bộ chức năng quán: gọi món, quầy, bàn, thu tiền, khuyến mãi, in phiếu, ca, báo cáo, Zalo | `M1` | `SPEC_READY` |
+| FR-12, FR-18 | Tự xác nhận tiền, trừ nguyên liệu | `M2` | `PLANNED` |
+| FR-19, FR-20 | Quét QR đơn, nhiều quán | `M3` | `PLANNED` |
 
 ## 5. Quyết định mở
 
@@ -45,7 +45,7 @@ Cột "Mặc định" là giá trị docs đang dùng. Nếu bạn không đổi
 
 | Mã | Câu hỏi | Mặc định | Hạn chốt |
 | :--- | :--- | :--- | :--- |
-| **OD-01** | Mô hình có đúng là một quán có bàn, kèm mang đi? | Đúng | Trước `M1` |
+| **OD-01** | Mô hình có đúng là một quán có bàn, kèm mang đi? | Đã chốt 2026-12-22: khách gọi qua QR bàn và nhân viên nhập đơn tại quầy | Đã chốt |
 | **OD-02** | Khách trả trước hay trả sau? | Trả sau; bật trả trước được trong cài đặt | Trước `M1` |
 | **OD-03** | Ngân hàng nhận tiền và cách tự xác nhận? | Xác nhận tay ở `M1`; payOS nếu dùng được KienlongBank hoặc MSB | Trước `M2` |
 | **OD-04** | Dùng `*.workers.dev` hay tên miền riêng? | `*.workers.dev` | **Trước khi in QR** |

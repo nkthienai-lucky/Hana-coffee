@@ -9,7 +9,7 @@
 | **Tài liệu liên quan** | [interface-and-protocol-spec.md](interface-and-protocol-spec.md) · [ui-ux-spec.md](ui-ux-spec.md) |
 
 ## 1. Cấu trúc
-`HC-<MIỀN>-<NNN>`: `AUTH` 1xx · `TBL` 2xx · `ORD` 3xx · `PAY` 4xx · `NET` 5xx · `SYS` 9xx.
+`HC-<MIỀN>-<NNN>`: `AUTH` 1xx · `TBL` 2xx · `ORD` 3xx · `PAY` 4xx · `PRM` 6xx · `NET` 5xx · `SYS` 9xx.
 
 ```ts
 interface AppError {
@@ -26,11 +26,10 @@ interface AppError {
 | Mã | HTTP | Thử lại | Khi nào | Người dùng thấy |
 | :--- | :--- | :--- | :--- | :--- |
 | **HC-AUTH-101** | 401 | Không | Chưa đăng nhập hoặc phiên hết hạn | Phiên đã hết, vui lòng đăng nhập lại. |
-| **HC-AUTH-102** | 401 | Có | PIN sai | PIN chưa đúng. |
-| **HC-AUTH-103** | 423 | Không | Khóa do sai 5 lần | Tạm khóa 15 phút. Chủ quán có thể mở khóa. |
-| **HC-AUTH-104** | 403 | Không | Không đủ quyền | Thao tác này cần chủ quán. |
-| **HC-AUTH-105** | 401 | Không | Máy đã bị thu hồi | Máy này không còn quyền. Ghép lại với chủ quán. |
-| **HC-AUTH-106** | 410 | Không | Mã ghép hết hạn hoặc đã dùng | Mã ghép hết hạn, tạo mã mới. |
+| **HC-AUTH-102** | 401 | Có | Mã admin sai | Mã chưa đúng. |
+| **HC-AUTH-103** | 423 | Không | Khóa do sai 5 lần | Tạm khóa 15 phút. Admin mở khóa bằng Google. |
+| **HC-AUTH-104** | 403 | Không | Không đủ quyền | Thao tác này cần mã admin. |
+| **HC-AUTH-105** | 401 | Không | Máy đã bị thu hồi | Máy này không còn quyền. Kích hoạt lại bằng tài khoản admin. |
 | **HC-AUTH-107** | 401 | Không | Phiên khách hết hạn hoặc thiếu | Quét lại mã QR trên bàn. |
 | **HC-TBL-201** | 410 | Không | Mã bàn sai hoặc đã đổi | Mã bàn không còn dùng, nhờ nhân viên hỗ trợ. |
 | **HC-TBL-202** | 409 | Không | Đóng bàn khi còn đơn hoặc tiền chưa xong | Bàn còn đơn chưa xong hoặc chưa thanh toán. |
@@ -46,6 +45,7 @@ interface AppError {
 | **HC-PAY-402** | 409 | Không | Chưa cài tài khoản ngân hàng | Chưa cài tài khoản nhận tiền. |
 | **HC-PAY-403** | 401 | Không | Chữ ký webhook sai | Chỉ ghi log |
 | **HC-PAY-404** | — | Không | Tiền vào không khớp, chuyển `REVIEW` | Có giao dịch cần đối soát. |
+| **HC-PRM-601** | 409 | Không | Mã giảm giá sai, hết hạn hoặc chưa đủ điều kiện | Mã giảm giá không dùng được. |
 | **HC-NET-501** | — | Có | Trình duyệt mất mạng | Mất mạng. Giỏ hàng vẫn được giữ. |
 | **HC-NET-502** | — | Có | WebSocket đứt, đang hỏi lại định kỳ | Kết nối chậm, đang tự cập nhật. |
 | **HC-SYS-901** | 500 | Có | Lỗi không lường trước | Có lỗi, vui lòng thử lại. |
@@ -62,5 +62,5 @@ Nếu hết quota request của Worker, Cloudflare tự trả trang lỗi 1027 v
 
 ## 3. Logging
 - Một dòng JSON cho mỗi yêu cầu lỗi: `ts`, `requestId`, `route`, `code`, `status`, `durationMs`.
-- **Cấm ghi**: cookie, token, PIN, mã bàn, số tài khoản, nội dung webhook, ghi chú và biệt danh của khách.
+- **Cấm ghi**: cookie, token, mã admin, mã bàn, số tài khoản, nội dung webhook, ghi chú và biệt danh của khách.
 - Lỗi 5xx kèm `requestId` trên màn hình để tra log.

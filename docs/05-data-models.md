@@ -23,7 +23,9 @@ erDiagram
     ORDERS ||--o{ ORDER_EVENTS : "ghi"
     PAYMENTS }o--|{ ORDERS : "trả cho"
     PAYMENTS ||--o{ WEBHOOK_EVENTS : "khớp"
-    STAFF ||--o{ DEVICES : "ghép"
+    STAFF ||--o{ DEVICES : "kích hoạt"
+    PROMOTIONS ||--o{ ORDERS : "giảm"
+    DINING_TABLES ||--o{ TABLE_CALLS : "gọi"
 ```
 
 ## 2. Quyết định đáng chú ý
@@ -48,6 +50,7 @@ erDiagram
 | `pay_mode` | `"POSTPAY"` | Hoặc `"PREPAY"` (`OD-02`) |
 | `day_cutoff` | `"04:00"` | Giờ chốt ngày (`OD-07`) |
 | `bank` | `null` | `{bin, accountNumber, accountName}` |
+| `zalo_chat_ids` | `[]` | Admin đã liên kết nhận báo cáo (`BR-30`) |
 
 ## 4. Lưu giữ
 

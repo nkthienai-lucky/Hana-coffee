@@ -4,9 +4,11 @@
 | :--- | :--- |
 | **Doc ID** | `ADR-005` |
 | **Phiên bản** | `v1.0` |
-| **Trạng thái** | `DRAFT` |
+| **Trạng thái** | `DEPRECATED` |
 | **Cập nhật lần cuối** | `2026-12-22` |
 | **Tài liệu liên quan** | [functional-spec.md](../specs/functional-spec.md) · [ADR-001](ADR-001-zero-cost-platform.md) |
+
+> Được thay bằng [ADR-007](ADR-007-single-admin.md).
 
 ## 1. Bối cảnh
 Máy quầy dùng chung, nhân viên thay đổi thường xuyên, cần biết ai hủy đơn. Gói Free chỉ cho 10 ms CPU mỗi request, không đủ để băm mật khẩu đúng chuẩn.

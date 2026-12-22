@@ -23,7 +23,7 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 | :--- | :--- | :--- |
 | `STATE-01` | [PROJECT_STATE.md](docs/PROJECT_STATE.md) | Nguồn duy nhất về tiến độ, trạng thái `FR`, quyết định mở |
 | `DOC-00` | [00-glossary-and-conventions.md](docs/00-glossary-and-conventions.md) | Thuật ngữ, quy ước mã, ma trận truy vết |
-| `DOC-01` | [01-product-prd.md](docs/01-product-prd.md) | Tầm nhìn, người dùng, 20 yêu cầu chức năng, NFR |
+| `DOC-01` | [01-product-prd.md](docs/01-product-prd.md) | Tầm nhìn, người dùng, 22 yêu cầu chức năng, NFR |
 | `DOC-02` | [02-operations-and-service-flow.md](docs/02-operations-and-service-flow.md) | Quy trình vận hành ở quán, sự cố, hóa đơn và dữ liệu cá nhân |
 | `DOC-03` | [03-ux-and-wireframes.md](docs/03-ux-and-wireframes.md) | Màn hình và wireframe khách, quầy, chủ quán |
 | `DOC-04` | [04-architecture-and-realtime.md](docs/04-architecture-and-realtime.md) | Kiến trúc, luồng đơn, realtime và dự phòng |
@@ -35,7 +35,7 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 
 | Mã | Tài liệu | Nội dung |
 | :--- | :--- | :--- |
-| `SPEC-FUNC-01` | [functional-spec.md](docs/specs/functional-spec.md) | 25 quy tắc nghiệp vụ, máy trạng thái, 10 ca sử dụng |
+| `SPEC-FUNC-01` | [functional-spec.md](docs/specs/functional-spec.md) | 32 quy tắc nghiệp vụ, máy trạng thái, 16 ca sử dụng |
 | `SPEC-API-01` | [interface-and-protocol-spec.md](docs/specs/interface-and-protocol-spec.md) | REST, WebSocket, webhook, chuỗi VietQR |
 | `SPEC-ERR-01` | [error-codes-and-logging-spec.md](docs/specs/error-codes-and-logging-spec.md) | Mã lỗi `HC-*`, quy tắc log |
 | `SPEC-UX-01` | [ui-ux-spec.md](docs/specs/ui-ux-spec.md) | Token giao diện, trạng thái, tiếp cận |
@@ -52,7 +52,9 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 | [ADR-002](docs/adr/ADR-002-d1-source-of-truth-do-broadcast.md) | D1 là nguồn chân lý, Durable Object chỉ phát tin |
 | [ADR-003](docs/adr/ADR-003-payment-manual-first.md) | Xác nhận tay trước, tự động hóa sau một interface |
 | [ADR-004](docs/adr/ADR-004-table-qr-and-guest-identity.md) | QR tĩnh theo bàn, khách ẩn danh, quầy duyệt đơn |
-| [ADR-005](docs/adr/ADR-005-staff-auth.md) | Chủ quán dùng Google, nhân viên ghép máy bằng QR và PIN |
+| [ADR-005](docs/adr/ADR-005-staff-auth.md) | (Đã thay) ghép máy và PIN cho nhân viên |
+| [ADR-006](docs/adr/ADR-006-zalo-report.md) | Báo cáo doanh thu qua Zalo Bot |
+| [ADR-007](docs/adr/ADR-007-single-admin.md) | Một admin, máy quầy không đăng nhập |
 
 Quy tắc cho người và agent: [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
 

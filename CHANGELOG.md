@@ -5,6 +5,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 ## [Unreleased]
 
 ### Changed
+- Phạm vi `M1` gồm khuyến mãi, quản lý bàn, ca, in phiếu, gọi nhân viên, báo cáo Zalo; một admin và máy quầy không đăng nhập (`ADR-006`, `ADR-007`).
 - Chuẩn hoá tài liệu: trạng thái `DRAFT`, hợp đồng API và schema (`pairing_codes`, `payments.note`), mã lỗi mới, `TC-30`, `TC-31`, chốt ngày bằng cron, cổng `e2e` từ `M0`.
 
 ### Added

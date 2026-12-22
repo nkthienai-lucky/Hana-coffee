@@ -21,12 +21,12 @@ Một quán nước nhỏ có hệ thống gọi món bằng QR của riêng mì
 | Người dùng | Bối cảnh | Cần nhất |
 | :--- | :--- | :--- |
 | **Khách tại bàn** | Điện thoại cá nhân, 4G hoặc Wi-Fi quán, có thể không rành công nghệ | Quét là thấy thực đơn; biết đơn đã được nhận |
-| **Nhân viên quầy, pha chế** | Tay ướt, ồn, một máy tính bảng hoặc điện thoại dùng chung | Nghe chuông, nhìn đơn từ xa, chạm nút lớn |
-| **Chủ quán** | Hay ở ngoài quán, tự quản lý thực đơn | Tắt món hết hàng ngay, xem doanh thu, biết ai hủy đơn |
+| **Nhân viên quầy, pha chế** | Tay ướt, ồn, một máy tính bảng Android dùng chung đặt tại quán, không đăng nhập | Nghe chuông, nhìn đơn từ xa, chạm nút lớn |
+| **Admin (chủ quán, chỉ một người)** | Hay ở ngoài quán, tự quản lý thực đơn | Quản lý món, bàn, khuyến mãi; nhận doanh thu qua Zalo; biết đơn nào bị hủy |
 
 ## 3. Yêu cầu chức năng
 
-`P0` bắt buộc để bán thật (`M1`) · `P1` làm sau khi quán đã chạy (`M2`) · `P2` khi có nhu cầu rõ (`M3`).
+Thứ tự làm chia theo lát ở `DOC-07`. `P0` bắt buộc để bán thật (`M1`) · `P1` làm sau khi quán đã chạy (`M2`) · `P2` khi có nhu cầu rõ (`M3`).
 
 | Mã | Tính năng | Ưu tiên | Tiêu chí nghiệm thu |
 | :--- | :--- | :--- | :--- |
@@ -38,18 +38,20 @@ Một quán nước nhỏ có hệ thống gọi món bằng QR của riêng mì
 | **FR-06** | Nhân viên tạo đơn tại quầy hoặc mang đi | `P0` | Tạo đơn 2 món trong 20 giây |
 | **FR-07** | Phiên bàn: gom nhiều đơn, xem tổng, đóng bàn | `P0` | Khách mới ngồi vào không thấy đơn của khách trước |
 | **FR-08** | Thu tiền mặt hoặc VietQR điền sẵn số tiền, nhân viên xác nhận | `P0` | App ngân hàng quét ra đúng số tiền và nội dung |
-| **FR-09** | Chủ quán đăng nhập Google; máy quầy ghép bằng QR, nhân viên dùng PIN | `P0` | Chủ quán thu hồi máy bị mất và máy đó mất quyền ngay |
+| **FR-09** | Một admin đăng nhập Google; kích hoạt máy quầy; nhân viên dùng máy không đăng nhập; việc nhạy cảm cần mã admin | `P0` | Thu hồi máy bị mất và máy đó mất quyền ngay; sửa giá trên máy quầy bị hỏi mã |
 | **FR-10** | Hủy đơn có lý do, nhật ký thao tác | `P0` | Xem được ai hủy, lúc nào, vì sao |
 | **FR-11** | Báo cáo ngày: doanh thu theo cách trả, số đơn, món bán chạy, xuất CSV | `P0` | Tổng báo cáo bằng tổng các khoản đã thu, lệch 0đ |
 | **FR-12** | Tự xác nhận chuyển khoản qua payOS hoặc SePay | `P1` | Tiền đúng mã, đúng số thì đơn chuyển "đã trả" trong 10 giây |
-| **FR-13** | Khách bấm gọi nhân viên hoặc xin tính tiền | `P1` | Quầy thấy số bàn; bấm liên tục chỉ tạo một yêu cầu |
-| **FR-14** | Mở ca, chốt két, so tiền mặt thực tế | `P1` | Hiện chênh lệch giữa sổ và két |
-| **FR-15** | Cài lên màn hình chính, thông báo đẩy cho máy quầy | `P1` | Máy khóa màn hình vẫn báo đơn mới |
-| **FR-16** | In phiếu pha chế và phiếu tạm tính khổ 58/80 mm qua hộp thoại in | `P1` | Phiếu không tràn lề, có dòng "không phải hóa đơn" |
-| **FR-17** | Mã giảm giá, giờ vàng | `P2` | Viết khi tới `M3` |
-| **FR-18** | Trừ nguyên liệu theo định lượng | `P2` | Viết khi tới `M3` |
+| **FR-13** | Khách bấm gọi nhân viên hoặc xin tính tiền | `P0` | Quầy thấy số bàn; bấm liên tục chỉ tạo một yêu cầu |
+| **FR-14** | Mở ca, chốt két, so tiền mặt thực tế | `P0` | Hiện chênh lệch giữa sổ và két |
+| **FR-15** | Cài app lên máy tính bảng ở quầy, báo đơn mới | `P0` | Mở từ màn hình chính, toàn màn hình, đơn mới có chuông |
+| **FR-16** | In phiếu pha chế và phiếu tạm tính khổ 58/80 mm qua hộp thoại in | `P0` | Phiếu không tràn lề, có dòng "không phải hóa đơn" |
+| **FR-17** | Khuyến mãi: giảm theo % hoặc số tiền, đơn tối thiểu, giờ vàng, mã giảm giá | `P0` | Đơn trong giờ vàng được giảm đúng số, phiếu in ghi rõ tiền giảm |
+| **FR-18** | Trừ nguyên liệu theo định lượng | `P1` | Viết khi tới `M2` |
 | **FR-19** | Quét QR trên đơn để giao đúng khách | `P2` | Viết khi tới `M3` |
 | **FR-20** | Nhiều quán hoặc chi nhánh | `P2` | Viết khi tới `M3` |
+| **FR-21** | Gửi báo cáo doanh thu ngày cho admin qua Zalo | `P0` | Sau giờ chốt ngày admin nhận đúng một tin có tổng khớp báo cáo |
+| **FR-22** | Quản lý bàn: sơ đồ trạng thái, chuyển bàn, gộp bàn | `P0` | Chuyển bàn thì đơn và số phải thu đi theo |
 
 ## 4. Yêu cầu phi chức năng
 

@@ -7,16 +7,16 @@ CREATE TABLE settings (
   updated_at INTEGER NOT NULL
 );
 
-CREATE TABLE staff (
-  id           TEXT PRIMARY KEY,
-  display_name TEXT NOT NULL,
-  role         TEXT NOT NULL CHECK (role IN ('OWNER','STAFF')),
-  google_sub   TEXT UNIQUE,               -- chỉ OWNER
-  pin_hmac     TEXT,                      -- chỉ STAFF (BR-20)
-  failed_count INTEGER NOT NULL DEFAULT 0,
-  locked_until INTEGER,
-  active       INTEGER NOT NULL DEFAULT 1,
-  created_at   INTEGER NOT NULL
+CREATE TABLE staff (                      -- chỉ có một admin
+  id              TEXT PRIMARY KEY,
+  display_name    TEXT NOT NULL,
+  role            TEXT NOT NULL DEFAULT 'OWNER' CHECK (role = 'OWNER'),
+  google_sub      TEXT UNIQUE,
+  admin_code_hmac TEXT,                   -- BR-20
+  failed_count    INTEGER NOT NULL DEFAULT 0,
+  locked_until    INTEGER,
+  active          INTEGER NOT NULL DEFAULT 1,
+  created_at      INTEGER NOT NULL
 );
 
 CREATE TABLE devices (
@@ -26,13 +26,6 @@ CREATE TABLE devices (
   paired_by    TEXT NOT NULL REFERENCES staff(id),
   created_at   INTEGER NOT NULL,
   revoked_at   INTEGER
-);
-
-CREATE TABLE pairing_codes (              -- UC-08: dùng một lần, hạn 5 phút
-  code_hash  TEXT PRIMARY KEY,
-  created_by TEXT NOT NULL REFERENCES staff(id),
-  expires_at INTEGER NOT NULL,
-  used_at    INTEGER
 );
 
 CREATE TABLE dining_tables (
@@ -100,6 +93,22 @@ CREATE TABLE counters (
   last_no       INTEGER NOT NULL
 );
 
+CREATE TABLE promotions (                 -- BR-26
+  id          TEXT PRIMARY KEY,
+  name        TEXT NOT NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('PERCENT','AMOUNT')),
+  value       INTEGER NOT NULL CHECK (value > 0),
+  min_total   INTEGER NOT NULL DEFAULT 0,
+  code        TEXT UNIQUE,                -- NULL = tự áp
+  starts_at   INTEGER,
+  ends_at     INTEGER,
+  days_mask   INTEGER NOT NULL DEFAULT 127, -- bit 0 = thứ Hai
+  from_minute INTEGER,                    -- giờ vàng, phút trong ngày
+  to_minute   INTEGER,
+  active      INTEGER NOT NULL DEFAULT 1,
+  CHECK (kind <> 'PERCENT' OR value <= 100)
+);
+
 CREATE TABLE orders (
   id              TEXT PRIMARY KEY,
   business_date   TEXT NOT NULL,
@@ -114,6 +123,10 @@ CREATE TABLE orders (
                   CHECK (status IN ('PENDING','CONFIRMED','PREPARING','READY','SERVED','CANCELLED')),
   payment_status  TEXT NOT NULL DEFAULT 'UNPAID'
                   CHECK (payment_status IN ('UNPAID','PAID','REFUND_DUE','REFUNDED')),
+  subtotal        INTEGER NOT NULL DEFAULT 0 CHECK (subtotal >= 0),
+  discount        INTEGER NOT NULL DEFAULT 0 CHECK (discount >= 0),
+  promotion_id    TEXT REFERENCES promotions(id),
+  promotion_name  TEXT,                   -- bản chụp (BR-26)
   total           INTEGER NOT NULL CHECK (total >= 0),
   cancel_reason   TEXT,
   idempotency_key TEXT NOT NULL UNIQUE,   -- BR-06
@@ -145,7 +158,7 @@ CREATE TABLE payments (
   amount         INTEGER NOT NULL CHECK (amount > 0),
   status         TEXT NOT NULL DEFAULT 'WAITING'
                  CHECK (status IN ('WAITING','PAID','EXPIRED','VOID','REVIEW')),
-  confirmed_by   TEXT REFERENCES staff(id), -- NULL khi webhook xác nhận
+  confirmed_device TEXT REFERENCES devices(id), -- NULL khi webhook xác nhận
   note           TEXT,                    -- ghi chú khi xác nhận tay
   created_at     INTEGER NOT NULL,
   paid_at        INTEGER
@@ -174,8 +187,32 @@ CREATE TABLE order_events (               -- chỉ thêm, không sửa (BR-19)
   type       TEXT NOT NULL,               -- STATUS | PAYMENT | CANCEL | REFUND
   from_value TEXT,
   to_value   TEXT,
-  actor      TEXT NOT NULL,               -- staff:<id> | guest | system
+  actor      TEXT NOT NULL,               -- device:<id> | admin | guest | system
   reason     TEXT,
   created_at INTEGER NOT NULL
 );
 CREATE INDEX ix_order_events_order ON order_events(order_id);
+
+CREATE TABLE shifts (                     -- BR-29
+  id           TEXT PRIMARY KEY,
+  opened_at    INTEGER NOT NULL,
+  opening_cash INTEGER NOT NULL CHECK (opening_cash >= 0),
+  closed_at    INTEGER,
+  counted_cash INTEGER CHECK (counted_cash >= 0)
+);
+CREATE UNIQUE INDEX ux_shift_open ON shifts((closed_at IS NULL)) WHERE closed_at IS NULL;
+
+CREATE TABLE table_calls (                -- BR-32
+  id         TEXT PRIMARY KEY,
+  table_id   TEXT NOT NULL REFERENCES dining_tables(id),
+  kind       TEXT NOT NULL CHECK (kind IN ('STAFF','BILL')),
+  created_at INTEGER NOT NULL,
+  done_at    INTEGER
+);
+CREATE UNIQUE INDEX ux_call_open ON table_calls(table_id, kind) WHERE done_at IS NULL;
+
+CREATE TABLE report_deliveries (          -- BR-30
+  business_date TEXT PRIMARY KEY,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  sent_at       INTEGER
+);

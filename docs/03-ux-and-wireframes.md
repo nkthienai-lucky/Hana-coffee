@@ -14,7 +14,7 @@
 | :--- | :--- | :--- |
 | `/t/<mã bàn>` | Khách | Thực đơn, giỏ hàng, đơn của tôi |
 | `/quay` | Nhân viên | Bảng đơn, tạo đơn, bàn và thu tiền |
-| `/quay/ghep` | Nhân viên | Ghép máy mới |
+| `/quay/kich-hoat` | Admin | Kích hoạt máy quầy |
 | `/chu` | Chủ quán | Thực đơn, bàn và QR, nhân viên và máy, báo cáo, cài đặt |
 
 Khách quét bằng **camera có sẵn của điện thoại**, nên không cần xây màn quét và không phải xin quyền camera.
@@ -82,6 +82,9 @@ Khách quét bằng **camera có sẵn của điện thoại**, nên không cầ
 
 ## 5. Chủ quán
 Ưu tiên điện thoại. Trang đầu là doanh thu hôm nay, số đơn, mục cần đối soát. Bật tắt "tạm hết" ngay trong danh sách món, không phải mở form. Trang in QR xếp nhiều thẻ trên A4, mỗi thẻ có tên quán, tên bàn, QR và dòng "Mở camera, quét để gọi món".
+
+- Trên máy quầy, mục quản lý mở bằng mã admin, tự khóa sau 5 phút.
+- Có các màn: sơ đồ bàn (chuyển, gộp), khuyến mãi, mở và chốt ca, liên kết Zalo, nút in phiếu. Trang khách có ô mã giảm giá, nút "Gọi nhân viên" và "Tính tiền".
 
 ## 6. Trạng thái bắt buộc của mỗi màn
 Đang tải, rỗng, lỗi có nút thử lại, mất mạng, hết quyền. Chi tiết ở [SPEC-UX-01](specs/ui-ux-spec.md).
