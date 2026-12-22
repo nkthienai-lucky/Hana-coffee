@@ -92,7 +92,7 @@ Khi mục này khác với phần chung ở trên, làm theo mục này.
 3. **PR:** điền đủ template, ghi `Closes #N` hoặc `Refs #N`.
 4. **Review:** một subagent mới (không kế thừa ngữ cảnh người viết) đọc diff, spec liên quan và issue. Ghi kết quả thành comment trong PR.
 5. **Sửa:** hết Critical/Major. Minor chưa sửa thì mở issue mới.
-6. **Merge:** tự squash merge khi CI của commit cuối xanh, **đúng head SHA đó** đã được review sạch và mọi review thread đã xử lý (`gh api repos/{owner}/{repo}/pulls/{n}/ccr/review_threads`). Push thêm commit thì review lại. Merge kèm `-f sha=<head>`, rồi xóa nhánh.
+6. **Merge:** tự squash merge khi CI của commit cuối xanh, **đúng head SHA đó** đã được review sạch và mọi review thread đã xử lý (`gh api repos/{owner}/{repo}/pulls/{n}/ccr/review_threads`). Push thêm commit thì review lại. Merge bằng `gh api -X PUT repos/{owner}/{repo}/pulls/{n}/merge -f merge_method=squash -f sha=<head>`, rồi xóa nhánh.
 7. **Đóng:** kiểm lại issue đã đóng, cập nhật `PROJECT_STATE.md`, `LESSONS.md` nếu có sự cố.
 
 `gh issue list` và `gh pr create` có thể bị chặn GraphQL trong phiên cloud; khi đó dùng `gh api repos/{owner}/{repo}/...`.
@@ -102,7 +102,7 @@ Khi mục này khác với phần chung ở trên, làm theo mục này.
 - Deploy production, đổi đường dẫn QR `/t/<code>` (`BR-22`).
 - Xóa dữ liệu, migration không tương thích ngược, đổi cài đặt repo.
 - Chốt quyết định mở `OD-*`.
-- Sửa rào chắn: `.github/workflows/`, `scripts/validate-*`, `.gitleaks*`, skill này, `AGENTS.md`.
+- Sửa rào chắn: `.github/workflows/`, `scripts/validate-*`, `.gitleaks*`, `package.json` (lệnh `validate*`), `.agents/rules/`, skill này, `AGENTS.md`, `CLAUDE.md`.
 - Thêm hoặc duyệt ADR, chuyển tài liệu từ `DRAFT` sang `APPROVED`.
 
 Giới hạn 30 dòng và luật "xóa lời dặn" ở phần chung không áp dụng cho các bất biến ở `AGENTS.md` mục 2: không được cắt.
