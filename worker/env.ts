@@ -17,5 +17,9 @@ export interface Env {
   /** Zalo Bot (ADR-006); chưa cài thì báo cáo chỉ xem trong app. */
   ZALO_BOT_TOKEN?: string;
   ZALO_WEBHOOK_SECRET?: string;
+  ASSETS: Fetcher;
+  /** Khi đổi tên miền: các host cũ (cách nhau bằng dấu phẩy) và địa chỉ mới (BR-22). */
+  LEGACY_HOSTS?: string;
+  APP_ORIGIN?: string;
   VERSION: string;
 }
