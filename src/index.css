@@ -33,6 +33,9 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
+  header :focus-visible {
+    outline-color: var(--color-cream);
+  }
 }
 
 /* Nút viền có nền trắng để nổi trên nền kem. */

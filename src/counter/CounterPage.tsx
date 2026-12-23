@@ -142,6 +142,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
               aria-current={tab === id ? 'page' : undefined}
               onClick={() => {
                 setTab(id);
+                setPanel(false);
               }}
             >
               {label}
@@ -218,8 +219,11 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
           }}
         />
       )}
-      {!panel && tab === 'new' && <NewOrder version={version} />}
-      {!panel && tab === 'checkout' && <CheckoutPanel version={version} />}
+      {/* Mở bảng thực đơn chỉ ẩn đi, để không mất giỏ đang nhập hay phiếu đang thu. */}
+      <div className={panel ? 'hidden' : ''}>
+        {tab === 'new' && <NewOrder version={version} />}
+        {tab === 'checkout' && <CheckoutPanel version={version} />}
+      </div>
       {!panel && tab === 'orders' && board.data && (
         <ScanDelivery orders={board.data.orders} onServe={(o) => void move(o, 'SERVED')} />
       )}
