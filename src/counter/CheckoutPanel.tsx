@@ -1,7 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { useCallback, useEffect, useState } from 'react';
 import type { Checkout, Order, Payment } from '../../shared/api';
-import { api, ApiError, errorText, money } from '../api';
+import { api, errorText, money } from '../api';
 
 type Table = Checkout['tables'][number];
 const TAKEAWAY = 'takeaway';
@@ -10,6 +10,15 @@ const due = (orders: Order[]) =>
   orders
     .filter((o) => o.status !== 'CANCELLED' && o.paymentStatus === 'UNPAID')
     .reduce((sum, o) => sum + o.total, 0);
+
+const owed = (orders: Order[]) =>
+  orders.filter((o) => o.paymentStatus === 'REFUND_DUE').reduce((sum, o) => sum + o.total, 0);
+
+function tableState(table: Table): string {
+  if (!table.session) return 'Trống';
+  if (owed(table.orders)) return `Cần hoàn ${money(owed(table.orders))}`;
+  return due(table.orders) ? money(due(table.orders)) : 'Đã trả';
+}
 
 const PAY_LABEL: Record<Order['paymentStatus'], string> = {
   UNPAID: 'Chưa trả',
@@ -47,11 +56,23 @@ export default function CheckoutPanel({ version }: { version: number }) {
       await api(`/counter/${path}`, { method: 'POST', json });
     } catch (error) {
       setMessage(errorText(error));
-      if (error instanceof ApiError && error.code === 'HC-AUTH-104') setCode('');
     } finally {
       load();
       setBusy(false);
     }
+  };
+
+  const refund = async (order: Order) => {
+    setMessage(null);
+    try {
+      await api('/admin/elevate', { json: { code } });
+    } catch (error) {
+      setMessage(errorText(error));
+      return;
+    }
+    setCode('');
+    await run(`orders/${order.id}/refunded`);
+    await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
   };
 
   if (!data) return <p>{message ?? 'Đang tải…'}</p>;
@@ -71,7 +92,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
               }}
             >
               <span>{t.name}</span>
-              <span>{!t.session ? 'Trống' : due(t.orders) ? money(due(t.orders)) : 'Đã trả'}</span>
+              <span>{tableState(t)}</span>
             </button>
           </li>
         ))}
@@ -83,7 +104,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
               setMessage(null);
             }}
           >
-            <span>Mang đi chưa trả</span>
+            <span>Mang đi cần xử lý</span>
             <span>{data.takeaway.length}</span>
           </button>
         </li>
@@ -95,7 +116,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
         {selected !== null && (
           <Bill
             key={selected}
-            title={table?.name ?? 'Mang đi chưa trả'}
+            title={table?.name ?? 'Mang đi cần xử lý'}
             orders={orders}
             payments={data.payments.filter((p) =>
               p.orderIds.some((id) => orders.some((o) => o.id === id)),
@@ -105,40 +126,33 @@ export default function CheckoutPanel({ version }: { version: number }) {
           />
         )}
         {table?.session && <TableActions table={table} tables={data.tables} run={run} />}
-        {orders.some((o) => o.paymentStatus === 'REFUND_DUE') && (
-          <form
-            className="flex gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void api('/admin/elevate', { json: { code } }).then(
-                async () => {
-                  setCode('');
-                  for (const o of orders.filter((x) => x.paymentStatus === 'REFUND_DUE')) {
-                    await run(`orders/${o.id}/refunded`);
-                  }
-                  await api('/admin/lock', { method: 'POST' });
-                },
-                (error: unknown) => {
-                  setMessage(errorText(error));
-                },
-              );
-            }}
-          >
+        {owed(orders) > 0 && (
+          <div className="space-y-2 rounded border border-red-600 p-3">
+            <p>Hoàn tiền cho khách ngoài app, rồi nhập mã admin và ghi từng đơn.</p>
             <input
               className="rounded border p-2"
               aria-label="Mã admin để ghi đã hoàn"
               placeholder="Mã admin"
               type="password"
               inputMode="numeric"
-              pattern="\d{6}"
-              required
               value={code}
               onChange={(e) => {
                 setCode(e.target.value);
               }}
             />
-            <button className="rounded border px-4 py-2">Đã hoàn tiền</button>
-          </form>
+            {orders
+              .filter((o) => o.paymentStatus === 'REFUND_DUE')
+              .map((o) => (
+                <button
+                  key={o.id}
+                  className="block rounded border px-4 py-2"
+                  disabled={busy || !/^\d{6}$/.test(code)}
+                  onClick={() => void refund(o)}
+                >
+                  Đã hoàn {money(o.total)} cho đơn #{o.orderNo}
+                </button>
+              ))}
+          </div>
         )}
       </div>
     </section>

@@ -16,6 +16,10 @@ export const ERRORS = {
   'HC-TBL-203': { status: 409, message: 'Chưa chuyển được bàn.' },
   'HC-PAY-401': { status: 409, message: 'Đơn này đã có khoản thanh toán.' },
   'HC-PAY-402': { status: 409, message: 'Chưa cài tài khoản nhận tiền.' },
+  'HC-PAY-405': {
+    status: 409,
+    message: 'Khoản thu này đã bị hủy hoặc đã xử lý, chưa ghi nhận thêm. Kiểm tra lại phiếu.',
+  },
   'HC-ORD-301': { status: 409, message: 'Quán đang tạm ngừng nhận đơn.' },
   'HC-ORD-302': { status: 400, message: 'Đơn chưa hợp lệ, kiểm tra lại lựa chọn.' },
   'HC-ORD-303': { status: 409, message: 'Có món vừa hết. Chọn món khác nhé.' },

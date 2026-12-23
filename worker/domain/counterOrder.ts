@@ -13,11 +13,18 @@ async function findByKey(db: D1Database, key: string, actor: string): Promise<Or
     .prepare(
       `SELECT o.id, EXISTS (SELECT 1 FROM order_events e WHERE e.order_id = o.id
          AND e.actor = ?2 AND e.to_value = 'CONFIRMED') AS mine
-       FROM orders o WHERE o.idempotency_key = ?1`,
+       FROM orders o WHERE o.idempotency_key = ?1 AND o.source = 'COUNTER'`,
     )
     .bind(key, actor)
     .first<{ id: string; mine: number }>();
-  if (!row) return null;
+  if (!row) {
+    const used = await db
+      .prepare('SELECT 1 FROM orders WHERE idempotency_key = ?')
+      .bind(key)
+      .first();
+    if (used) throw new AppError('HC-ORD-308');
+    return null;
+  }
   if (!row.mine) throw new AppError('HC-ORD-308');
   const [order] = await selectOrders(db, 'o.id = ?', row.id);
   return order ?? null;

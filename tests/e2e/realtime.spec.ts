@@ -100,7 +100,7 @@ test('TC-18, TC-19: quầy tạo đơn mang đi và thu tiền mặt', async ({ 
   const orderNo = /#(\d+)/.exec(created)?.[1] ?? '';
 
   await page.getByRole('button', { name: 'Bàn và thu tiền' }).click();
-  await page.getByRole('button', { name: /Mang đi chưa trả/ }).click();
+  await page.getByRole('button', { name: /Mang đi cần xử lý/ }).click();
   await expect(page.getByText('Phiếu tạm tính — không phải hóa đơn')).toBeVisible();
   const bill = page.getByRole('region', { name: 'Bàn và thu tiền' });
   // Chỉ để đơn vừa tạo được chọn, các đơn mang đi khác bỏ qua.

@@ -34,7 +34,16 @@ export async function transitionOrder(
          WHERE id = ?4 AND status = ?5`,
       )
       .bind(to, cancelling ? reason : null, now, orderId, from),
-    // Khoản đang chờ có đơn vừa hủy không còn đúng số tiền.
+    // Khoản đang chờ có đơn vừa hủy không còn đúng số tiền. Ghi nhật ký trước rồi mới bỏ.
+    db
+      .prepare(
+        `INSERT INTO audit_log (actor, action, entity, entity_id, created_at)
+         SELECT ?2, 'VOID', 'payment', p.id, ?3 FROM payments p
+         JOIN payment_orders po ON po.payment_id = p.id
+         WHERE po.order_id = ?1 AND p.status = 'WAITING'
+           AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'CANCELLED')`,
+      )
+      .bind(orderId, actor.id, now),
     db
       .prepare(
         `UPDATE payments SET status = 'VOID' WHERE status = 'WAITING'

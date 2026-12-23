@@ -50,7 +50,7 @@ checkout.post('/payments/:id/confirm', async (c) => {
   const { note } = await body(c, confirmSchema);
   const id = c.req.param('id');
   const done = await repo.confirmPayment(c.env.DB, id, c.get('deviceId'), note ?? null, Date.now());
-  if (!done) throw new AppError('HC-PAY-401');
+  if (!done) throw new AppError('HC-PAY-405');
   const payment = await repo.findPayment(c.env.DB, id);
   await changed(c, payment?.orderIds ?? []);
   return c.json({ payment });
@@ -58,7 +58,9 @@ checkout.post('/payments/:id/confirm', async (c) => {
 
 checkout.post('/payments/:id/void', async (c) => {
   const id = c.req.param('id');
-  if (!(await repo.voidPayment(c.env.DB, id))) throw new AppError('HC-PAY-401');
+  if (!(await repo.voidPayment(c.env.DB, id, actor(c), Date.now()))) {
+    throw new AppError('HC-PAY-405');
+  }
   const payment = await repo.findPayment(c.env.DB, id);
   await changed(c, payment?.orderIds ?? []);
   return c.json({ payment });

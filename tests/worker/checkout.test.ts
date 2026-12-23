@@ -150,7 +150,7 @@ describe('thu tiền và đóng bàn', () => {
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     const first = results.find((r) => r.status === 201)?.body.payment as Payment;
     expect((await call('POST', `/counter/payments/${first.id}/void`)).status).toBe(200);
-    expect((await confirm(first.id)).body.error?.code).toBe('HC-PAY-401');
+    expect((await confirm(first.id)).body.error?.code).toBe('HC-PAY-405');
     expect((await pay([order])).status).toBe(201);
   });
 
@@ -187,6 +187,27 @@ describe('thu tiền và đóng bàn', () => {
     expect((await call('POST', `/counter/orders/${b.id}/refunded`)).body.error?.code).toBe(
       'HC-AUTH-104',
     );
+  });
+});
+
+describe('hoàn tiền và khoản đã hủy', () => {
+  it('đơn mang đi đã trả rồi hủy vẫn hiện để hoàn; bỏ khoản có nhật ký', async () => {
+    const order = (await call('POST', '/counter/orders', { serviceType: 'TAKEAWAY', items })).body
+      .order as Order;
+    const first = (await pay([order])).body.payment as Payment;
+    await call('POST', `/counter/payments/${first.id}/void`);
+    expect((await confirm(first.id)).body.error?.code).toBe('HC-PAY-405');
+    await confirm(((await pay([order])).body.payment as Payment).id);
+    await call('POST', `/counter/orders/${order.id}/transition`, {
+      from: 'CONFIRMED',
+      to: 'CANCELLED',
+      reason: 'OUT_OF_STOCK',
+    });
+    expect((await state()).takeaway).toMatchObject([{ paymentStatus: 'REFUND_DUE' }]);
+    const voids = await testEnv.DB.prepare(
+      "SELECT count(*) AS n FROM audit_log WHERE action = 'VOID'",
+    ).first('n');
+    expect(voids).toBe(1);
   });
 });
 

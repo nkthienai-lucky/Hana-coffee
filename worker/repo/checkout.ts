@@ -116,12 +116,22 @@ export async function confirmPayment(
   return Boolean(updated?.meta.changes);
 }
 
-export async function voidPayment(db: D1Database, id: string): Promise<boolean> {
-  const result = await db
-    .prepare("UPDATE payments SET status = 'VOID' WHERE id = ? AND status = 'WAITING'")
-    .bind(id)
-    .run();
-  return result.meta.changes > 0;
+export async function voidPayment(
+  db: D1Database,
+  id: string,
+  actor: string,
+  now: number,
+): Promise<boolean> {
+  const [updated] = await db.batch([
+    db.prepare("UPDATE payments SET status = 'VOID' WHERE id = ? AND status = 'WAITING'").bind(id),
+    db
+      .prepare(
+        `INSERT INTO audit_log (actor, action, entity, entity_id, created_at)
+         SELECT ?, 'VOID', 'payment', ?, ? WHERE changes() > 0`,
+      )
+      .bind(actor, id, now),
+  ]);
+  return Boolean(updated?.meta.changes);
 }
 
 /** Ghi nhận đã hoàn tiền ngoài app (BR-12). */
@@ -162,7 +172,9 @@ export async function checkout(db: D1Database): Promise<Checkout> {
     selectOrders(db, 's.closed_at IS NULL AND s.id IS NOT NULL ORDER BY o.created_at'),
     selectOrders(
       db,
-      `o.service_type = 'TAKEAWAY' AND o.status <> 'CANCELLED' AND o.payment_status = 'UNPAID'
+      // Đơn mang đi không có phiên bàn: còn nợ hoặc còn phải hoàn thì phải luôn thấy được.
+      `o.service_type = 'TAKEAWAY' AND (o.payment_status = 'REFUND_DUE'
+         OR (o.status <> 'CANCELLED' AND o.payment_status = 'UNPAID'))
        ORDER BY o.created_at`,
     ),
   ]);
