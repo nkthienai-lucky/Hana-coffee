@@ -127,3 +127,42 @@ test('không đè bản đang chạy bằng tag cũ hơn', () => {
   requireNotOlderThanLive('0.2.0', 'abc1234def', '0.2.0+abc1234'); // chạy lại đúng commit
   requireNotOlderThanLive('0.10.0', 'abc1234def', '0.9.0+999');
 });
+
+function releaseTarget(input, { tagged = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'hc-'));
+  const git = (...args) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    }).stdout.trim();
+  git('init', '-q');
+  writeFileSync(join(dir, 'package.json'), '{"version":"0.2.0"}');
+  git('add', '-A');
+  git('commit', '-qm', 'a');
+  const first = git('rev-parse', 'HEAD');
+  if (tagged) git('tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
+  git('commit', '-qm', 'b', '--allow-empty');
+  const head = git('rev-parse', 'HEAD');
+  const run = spawnSync('bash', [resolve('scripts/release-target.sh'), input], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  rmSync(dir, { recursive: true, force: true });
+  return { run, first, head };
+}
+
+test('bỏ trống tag thì lấy phiên bản trong package.json ở commit đang chạy', () => {
+  const { run, head } = releaseTarget('');
+  assert.equal(run.stdout, `tag=v0.2.0\nsha=${head}\n`);
+});
+
+test('tag đã có thì dùng đúng commit của tag', () => {
+  const { run, first } = releaseTarget('', { tagged: true });
+  assert.equal(run.stdout, `tag=v0.2.0\nsha=${first}\n`);
+});
+
+test('tag sai dạng thì dừng, không in gì ra output', () => {
+  const { run } = releaseTarget('v1\nsha=abc');
+  assert.notEqual(run.status, 0);
+  assert.equal(run.stdout, '');
+});

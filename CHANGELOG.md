@@ -5,6 +5,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 ## [Unreleased]
 
 - Gỡ cron của staging để nhường chỗ cho production.
+- Workflow `Release` tự lấy số phiên bản và tạo tag sau khi deploy.
 
 ## [0.1.0] - 2026-12-23
 
