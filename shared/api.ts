@@ -86,8 +86,21 @@ export interface AdminMenu {
     active: boolean;
     groupIds: string[];
   }[];
-  optionGroups: { id: string; name: string; minSelect: number; maxSelect: number }[];
-  options: { id: string; groupId: string; name: string; priceDelta: number; soldOut: boolean }[];
+  optionGroups: {
+    id: string;
+    name: string;
+    minSelect: number;
+    maxSelect: number;
+    active: boolean;
+  }[];
+  options: {
+    id: string;
+    groupId: string;
+    name: string;
+    priceDelta: number;
+    soldOut: boolean;
+    active: boolean;
+  }[];
 }
 
 export interface DiningTable {

@@ -287,6 +287,17 @@ describe('quản lý thực đơn', () => {
     expect(black?.optionGroups.map((g) => g.id)).toEqual(['grp_size', 'grp_top']);
     expect(black?.optionGroups[0]?.options.find((o) => o.id === 'opt_size_l')?.soldOut).toBe(true);
     await patch('/counter/options/opt_size_l/sold-out', admin, { soldOut: false });
+
+    // #43: ẩn tùy chọn hoặc cả nhóm thì khách không còn thấy.
+    const groups = async () =>
+      ((await call('/menu')).body as unknown as Menu).categories
+        .flatMap((c) => c.items)
+        .find((i) => i.id === 'itm_den')?.optionGroups;
+    expect(await patch('/owner/options/opt_size_l', admin, { active: false })).toBe(200);
+    expect((await groups())?.[0]?.options.map((o) => o.id)).not.toContain('opt_size_l');
+    const groupId = (await groups())?.[0]?.id ?? '';
+    expect(await patch(`/owner/option-groups/${groupId}`, admin, { active: false })).toBe(200);
+    expect((await groups())?.map((g) => g.id)).not.toContain(groupId);
     await patch('/owner/items/itm_sua', admin, { active: true });
   });
 });

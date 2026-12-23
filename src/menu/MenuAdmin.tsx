@@ -116,8 +116,17 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               {group.name}
               <span className="font-normal">
                 {' '}
-                (chọn {group.minSelect}–{group.maxSelect})
+                (chọn {group.minSelect}–{group.maxSelect}){group.active ? '' : ' · đang ẩn'}
               </span>
+              <button
+                className="float-right font-normal underline"
+                aria-label={`${group.active ? 'Ẩn' : 'Hiện'} nhóm ${group.name}`}
+                onClick={() => {
+                  void save(`option-groups/${group.id}`, 'PATCH', { active: !group.active });
+                }}
+              >
+                {group.active ? 'Ẩn nhóm' : 'Hiện nhóm'}
+              </button>
             </p>
             <ul>
               {menu.options
@@ -126,7 +135,17 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
                   <li key={o.id} className="flex justify-between">
                     <span>
                       {o.name} +{money(o.priceDelta)}
+                      {o.active ? '' : ' · đang ẩn'}
                     </span>
+                    <button
+                      className="ml-auto mr-3 underline"
+                      aria-label={`${o.active ? 'Ẩn' : 'Hiện'} ${o.name}`}
+                      onClick={() => {
+                        void save(`options/${o.id}`, 'PATCH', { active: !o.active });
+                      }}
+                    >
+                      {o.active ? 'Ẩn' : 'Hiện'}
+                    </button>
                     <button
                       className="underline"
                       aria-label={`Đổi giá ${o.name}`}

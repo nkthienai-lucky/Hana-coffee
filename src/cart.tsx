@@ -1,6 +1,9 @@
 import type { MenuItem } from '../shared/api';
 import { unitPrice } from '../shared/price';
 import { money } from './api';
+import { defaultOptions, syncCart } from '../shared/cart';
+
+export { defaultOptions, syncCart };
 
 export interface CartLine {
   item: MenuItem;
@@ -17,15 +20,6 @@ export const priced = (line: CartLine) => ({
     .map((o) => o.priceDelta),
   quantity: line.quantity,
 });
-
-export const defaultOptions = (item: MenuItem) =>
-  item.optionGroups.flatMap((group) => {
-    const usable = group.options.filter((o) => !o.soldOut);
-    const preset = usable.filter((o) => o.isDefault);
-    return (preset.length >= group.minSelect ? preset : usable.slice(0, group.minSelect)).map(
-      (o) => o.id,
-    );
-  });
 
 export function CartLines({
   cart,

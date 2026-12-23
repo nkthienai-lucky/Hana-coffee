@@ -27,7 +27,7 @@ const RESOURCES = {
     table: 'option_groups',
     prefix: 'grp',
     entity: 'option_group',
-    columns: { name: 'name', minSelect: 'min_select', maxSelect: 'max_select' },
+    columns: { name: 'name', minSelect: 'min_select', maxSelect: 'max_select', active: 'active' },
   },
   options: {
     table: 'options',
@@ -40,6 +40,7 @@ const RESOURCES = {
       isDefault: 'is_default',
       soldOut: 'sold_out',
       sortOrder: 'sort_order',
+      active: 'active',
     },
   },
   promotions: {
@@ -203,10 +204,10 @@ export async function adminMenu(db: D1Database): Promise<AdminMenu> {
     ),
     db.prepare('SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id'),
     db.prepare(
-      'SELECT id, name, min_select AS minSelect, max_select AS maxSelect FROM option_groups',
+      'SELECT id, name, min_select AS minSelect, max_select AS maxSelect, active FROM option_groups',
     ),
     db.prepare(
-      `SELECT id, group_id AS groupId, name, price_delta AS priceDelta, sold_out AS soldOut
+      `SELECT id, group_id AS groupId, name, price_delta AS priceDelta, sold_out AS soldOut, active
        FROM options ORDER BY sort_order, id`,
     ),
   ]);
@@ -223,7 +224,7 @@ export async function adminMenu(db: D1Database): Promise<AdminMenu> {
         .filter((l) => l['item_id'] === item['id'])
         .map((l) => l['group_id']),
     })),
-    optionGroups: groups?.results ?? [],
+    optionGroups: (groups?.results ?? []).map(flags),
     options: (options?.results ?? []).map(flags),
   } as AdminMenu;
 }
