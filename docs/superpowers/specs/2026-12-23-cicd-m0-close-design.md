@@ -38,7 +38,7 @@ Ngoài phạm vi: tính năng `M1`, issue #9, #10, #17. Không tạo tài nguyê
 
 ### PR 3: CPU (issue #19)
 - Đo theo từng route trên staging trước, rồi mới sửa chỗ số đo chỉ ra. Nghi phạm chưa kiểm: `getMenu`.
-- Đạt khi p99 dưới 8 ms. Không đạt thì viết ADR nêu số đo và phương án, chủ dự án quyết.
+- Đạt khi p99 dưới 8 ms. Không đạt thì viết ADR nêu số đo và phương án, chủ dự án quyết. *(2026-12-23: ngưỡng đã đổi thành p90 dưới 8 ms, xem ADR-008.)*
 - Ghi số đo vào `docs/research/` và `PROJECT_STATE.md`.
 
 ## 4. Đổi cài đặt repo (duyệt tài liệu này là đồng ý)

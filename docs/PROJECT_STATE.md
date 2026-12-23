@@ -14,7 +14,7 @@
 | :--- | :--- |
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
 | Cột mốc hiện tại | `M0 — Nền móng` (`IN_PROGRESS`) |
-| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), ngưỡng CPU (`ADR-008`), đo trễ đơn đến quầy trên 4G (§4). `OD-02` cần chốt trước `M1` |
+| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `OD-02` cần chốt trước `M1` |
 | Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
 
 ## 2. Giá trị trạng thái hợp lệ
@@ -60,7 +60,7 @@ Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
 | :--- | :--- | :--- | :--- |
 | JS trang khách (gzip) | < 100 KB | 69,0 KB (`npm run check:bundle`, cục bộ) | PR của `M0` |
 | Dòng ghi D1 mỗi đơn | < 60 | 34,5 ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `9fe3728` |
-| CPU p99 mỗi request | < 8 ms | 12,5 và 13,6 ms — chưa đạt (`ADR-008`) | `d064fc1` |
+| CPU p90 mỗi request | < 8 ms, không request bị cắt | 5,9 và 6,1 ms, 0 lỗi — đạt (`ADR-008`) | `d064fc1` |
 | `ShopHub` để yên 31 phút, 3 kết nối | Gần như không tăng | hoạt động 34 ms — đạt ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `d064fc1` |
 
 ## 7. Trạng thái tài liệu
