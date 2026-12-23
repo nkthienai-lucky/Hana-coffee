@@ -161,7 +161,7 @@ function Ordering({ tableName }: { tableName: string }) {
           <span className="block text-xl font-bold">{menu.shop.name}</span>
           {menu.shop.address && <span className="block text-xs">{menu.shop.address}</span>}
         </span>
-        <span className="rounded-full bg-cream px-3 py-1 font-semibold text-brand">
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-cream px-3 py-1 font-semibold text-brand">
           {tableName}
         </span>
       </header>
