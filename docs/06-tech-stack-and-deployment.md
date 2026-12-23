@@ -84,6 +84,7 @@ Dấu hiệu cần xem lại: vượt 50% một quota trong 3 ngày liên tiếp
 
 ## Cron và Zalo Bot
 
+- Staging không đặt cron (gói Free giới hạn 5 cron mỗi tài khoản).
 - Worker có cron `7 * * * *`: chốt ngày (`BR-16`) rồi gửi báo cáo ngày vừa chốt (`BR-30`).
 - Zalo: tạo bot ở Zalo Bot Platform, đặt secret `ZALO_BOT_TOKEN` cho Worker (`npx wrangler secret put ZALO_BOT_TOKEN`). `ZALO_WEBHOOK_SECRET` do script deploy tự sinh.
 - Sau đó admin vào `/chu` → "Báo cáo qua Zalo" → tạo mã và nhắn mã cho bot. App tự đăng ký webhook.
