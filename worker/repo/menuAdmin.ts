@@ -199,7 +199,7 @@ export async function adminMenu(db: D1Database): Promise<AdminMenu> {
     ),
     db.prepare(
       `SELECT id, category_id AS categoryId, name, base_price AS basePrice,
-         sort_order AS sortOrder, sold_out AS soldOut, active
+         sort_order AS sortOrder, sold_out AS soldOut, active, image_path AS imagePath
        FROM items ORDER BY sort_order, id`,
     ),
     db.prepare('SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id'),

@@ -184,3 +184,10 @@ export const shopSchema = z.strictObject({
   address: z.string().trim().max(200).optional(),
   phone: z.string().trim().max(20).optional(),
 });
+
+export const imageSchema = z.strictObject({
+  data: z
+    .string()
+    .max(280_000)
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
+});

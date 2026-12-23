@@ -1,7 +1,7 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Board, Inventory, Order } from '../../shared/api';
+import type { Board, Inventory, Menu, Order } from '../../shared/api';
 import { sign } from '../../worker/session';
 
 const ORIGIN = 'https://hana.test';
@@ -37,6 +37,7 @@ async function call<T = Record<string, unknown>>(
 beforeEach(async () => {
   await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS);
   for (const table of [
+    'item_images',
     'stock_moves',
     'recipe_lines',
     'ingredients',
@@ -163,5 +164,28 @@ describe('thông tin quán', () => {
     expect((await call('PUT', '/owner/shop', { name: '' })).status).toBe(400);
     expect((await call('PUT', '/owner/shop', shop)).status).toBe(200);
     expect((await call<{ shop: unknown }>('GET', '/menu')).body.shop).toEqual(shop);
+  });
+});
+
+describe('ảnh món', () => {
+  it('TC-43: chỉ admin tải được ảnh thật; khách xem rồi mất khi gỡ', async () => {
+    const jpeg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5));
+    const path = '/owner/items/itm_den/image';
+    expect((await call('PUT', path, { data: jpeg }, device)).status).toBe(403);
+    expect((await call('PUT', path, { data: btoa('<svg onload=x>') })).status).toBe(400);
+    expect((await call('PUT', '/owner/items/khong-co/image', { data: jpeg })).status).toBe(404);
+    expect((await call('PUT', path, { data: jpeg })).status).toBe(200);
+    const image = async () => {
+      const menu = (await call<Menu>('GET', '/menu')).body;
+      return menu.categories.flatMap((c) => c.items).find((i) => i.id === 'itm_den')?.imagePath;
+    };
+    const url = (await image()) ?? '';
+    const worker = (exports as unknown as { default: Fetcher }).default;
+    const served = await worker.fetch(`${ORIGIN}${url}`);
+    expect(served.headers.get('Content-Type')).toBe('image/jpeg');
+    expect(new Uint8Array(await served.arrayBuffer())).toHaveLength(9);
+    await call('DELETE', path);
+    expect(await image()).toBeNull();
+    expect((await worker.fetch(`${ORIGIN}${url}`)).status).toBe(404);
   });
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AdminMenu } from '../../shared/api';
 import { parseMoney } from '../../shared/price';
 import { api, errorText, money } from '../api';
+import PhotoField from './PhotoField';
 
 type Item = AdminMenu['items'][number];
 
@@ -85,7 +86,10 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
           <ItemForm
             key={editing === 'new' ? 'new' : editing.id}
             menu={menu}
-            item={editing === 'new' ? null : editing}
+            item={
+              editing === 'new' ? null : (menu.items.find((i) => i.id === editing.id) ?? editing)
+            }
+            onPhoto={load}
             onClose={() => {
               setEditing(null);
             }}
@@ -187,11 +191,13 @@ function ItemForm({
   item,
   onSave,
   onClose,
+  onPhoto,
 }: {
   menu: AdminMenu;
   item: Item | null;
   onSave: (fields: Record<string, unknown>) => Promise<void>;
   onClose: () => void;
+  onPhoto: () => void;
 }) {
   const [name, setName] = useState(item?.name ?? '');
   const [price, setPrice] = useState(String(item?.basePrice ?? ''));
@@ -277,6 +283,11 @@ function ItemForm({
         />{' '}
         Đang bán
       </label>
+      {item ? (
+        <PhotoField itemId={item.id} imagePath={item.imagePath} onSaved={onPhoto} />
+      ) : (
+        <p className="text-sm">Lưu món trước, rồi bấm Sửa để thêm ảnh.</p>
+      )}
       <div className="flex gap-2">
         <button className={primary}>Lưu món</button>
         <button type="button" className="rounded-xl border px-4 py-2" onClick={onClose}>

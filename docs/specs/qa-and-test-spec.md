@@ -63,6 +63,7 @@
 | **TC-40** | Bắt đầu pha đơn có định lượng theo món và tùy chọn; bấm lại; hủy sau đó | Trừ đúng một lần; không cộng lại | BR-33 | Worker |
 | **TC-41** | Đếm lại kho; pha khi kho không đủ; máy quầy không có mã admin | Số tồn đúng số đếm; vẫn pha được và có cảnh báo; bị từ chối | BR-34 | Worker |
 | **TC-42** | Khách mở mã nhận món; quầy quét đơn chờ giao | Hiện đúng đơn; chỉ sang `SERVED` khi nhân viên bấm | BR-35 | E2E |
+| **TC-43** | Máy quầy không có mã admin tải ảnh; gửi tệp không phải ảnh; admin tải, xem rồi gỡ | Bị từ chối hai lần đầu; khách thấy ảnh rồi mất ảnh | BR-36 | Worker |
 
 ## 3. Kiểm trên máy thật
 

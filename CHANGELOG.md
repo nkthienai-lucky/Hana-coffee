@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Ảnh món: admin tải lên từ màn quản lý, khách thấy trong thực đơn (migration `0004`).
+
 - Giao diện theo logo và màu của quán; mục quản lý ở quầy chia tab; admin sửa tên, địa chỉ, số điện thoại (in trên phiếu tạm tính).
 
 - `M3` `FR-19`: khách hiện mã nhận món, quầy quét để giao đúng đơn.

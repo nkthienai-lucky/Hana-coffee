@@ -47,6 +47,7 @@
 | **BR-33** | Kho trừ theo định lượng của món và tùy chọn đúng một lần khi đơn chuyển sang `PREPARING`; hủy sau đó không cộng lại (nguyên liệu đã dùng), admin đếm lại nếu cần. | Số tồn sát thực tế |
 | **BR-34** | Kho không bao giờ chặn bán hàng, số tồn được phép âm; tới ngưỡng báo thì quầy hiện cảnh báo. Chỉ admin sửa nguyên liệu, định lượng và nhập kho; mọi thay đổi ghi `audit_log` hoặc `stock_moves`. | Sai số kho không làm mất khách |
 | **BR-35** | QR nhận món chỉ chứa mã đơn. Quét không đổi trạng thái hay tiền; nhân viên phải bấm xác nhận giao, và chỉ đơn `READY` mới giao được. | Không giao nhầm, không tin máy khách |
+| **BR-36** | Ảnh món chỉ admin tải lên; server kiểm nội dung là JPEG hoặc WebP, tối đa khoảng 200 KB, lưu trong D1. | Không phát tệp lạ, giữ 0đ |
 
 ## 2. Máy trạng thái
 
