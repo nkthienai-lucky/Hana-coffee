@@ -26,7 +26,7 @@
         {
           "binding": "DB",
           "database_name": "hana-coffee-staging",
-          "database_id": "9d8ee2c4-f08f-43cb-9e92-84f18668c82a",
+          "database_id": "b38a88fb-ac24-488c-ad32-3da8078c2519",
           "migrations_dir": "migrations",
         },
       ],

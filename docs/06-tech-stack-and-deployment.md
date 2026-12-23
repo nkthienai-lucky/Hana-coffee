@@ -48,6 +48,8 @@ Thêm dòng vào bảng này cần một ADR (`BR-21`).
 
 Quota làm mới lúc 00:00 UTC, tức **07:00 sáng giờ Việt Nam**. Nút thắt đầu tiên là dòng ghi D1: khoảng 100.000 ÷ 40 = 2.500 đơn mỗi ngày. Các quota này tính chung cho **cả tài khoản Cloudflare**, nên `lingo-live` nếu cùng tài khoản cũng dùng chung.
 
+Số đo thật đầu tiên: [RES-03](research/2026-12-23-m0-staging-measurements.md). Dòng ghi mỗi đơn khớp ước tính; CPU vượt ngưỡng (#19).
+
 ## 4. Triển khai lần đầu (chạy ở `M0`)
 
 ```bash
