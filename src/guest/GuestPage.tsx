@@ -218,6 +218,14 @@ function Ordering({ tableName }: { tableName: string }) {
                 key={item.id}
                 className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3 shadow-sm"
               >
+                {item.imagePath && (
+                  <img
+                    src={item.imagePath}
+                    alt=""
+                    loading="lazy"
+                    className="size-20 shrink-0 rounded-xl object-cover"
+                  />
+                )}
                 <span className="grow font-semibold">
                   {item.name}
                   <span className="block font-normal text-brand">{money(item.basePrice)}</span>

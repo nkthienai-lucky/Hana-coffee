@@ -87,6 +87,7 @@ export interface AdminMenu {
     sortOrder: number;
     soldOut: boolean;
     active: boolean;
+    imagePath: string | null;
     groupIds: string[];
   }[];
   optionGroups: {
