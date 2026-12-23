@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . && prettier --check src worker shared tests *.ts *.js",
-    "format": "prettier --write src worker shared tests *.ts *.js",
+    "lint": "eslint . && prettier --check src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs *.ts *.js",
+    "format": "prettier --write src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs *.ts *.js",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
     "e2e": "playwright test",
