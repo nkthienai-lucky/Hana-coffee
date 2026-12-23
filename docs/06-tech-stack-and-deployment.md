@@ -90,4 +90,4 @@ Dấu hiệu cần xem lại: vượt 50% một quota trong 3 ngày liên tiếp
 
 ## Đổi tên miền
 
-QR đã in trỏ địa chỉ cũ nên phải giữ địa chỉ đó chạy (`BR-22`). Sau khi gắn tên miền mới, đặt 2 biến cho Worker: `APP_ORIGIN` (địa chỉ mới, dạng `https://…`) và `LEGACY_HOSTS` (host cũ, cách nhau bằng dấu phẩy) trong `vars` của `wrangler.jsonc`.
+QR đã in trỏ địa chỉ cũ nên phải giữ địa chỉ đó chạy (`BR-22`). Sau khi gắn tên miền mới, đặt 2 biến cho Worker: `APP_ORIGIN` (địa chỉ mới, dạng `https://…`) và `LEGACY_HOSTS` (host cũ, cách nhau bằng dấu phẩy) trong `vars` của `wrangler.jsonc` (staging đặt riêng ở `env.staging.vars`, Wrangler không kế thừa `vars`).

@@ -77,7 +77,8 @@ describe('cổng nghiệm thu M1', () => {
   it('TC-08: đơn chờ thứ 4 và đơn thứ 11 trong 10 phút của bàn bị từ chối', async () => {
     const cookie = await guest();
     for (let i = 0; i < 3; i++) expect((await order(cookie)).status).toBe(201);
-    expect((await order(cookie)).body.error?.code).toBe('HC-ORD-306');
+    // Giới hạn theo bàn, không theo máy: máy thứ hai cùng bàn cũng bị chặn.
+    expect((await order(await guest())).body.error?.code).toBe('HC-ORD-306');
     const accept = () =>
       testEnv.DB.prepare("UPDATE orders SET status = 'CONFIRMED' WHERE status = 'PENDING'").run();
     for (let i = 3; i < 10; i++) {
@@ -109,7 +110,10 @@ describe('cổng nghiệm thu M1', () => {
     await settle();
     expect(events.join()).toContain('shop.changed');
     expect((await order(cookie)).body.error?.code).toBe('HC-ORD-301');
+    events.length = 0;
     await call('/counter/accepting-orders', staff, { accepting: true }, 'PATCH');
+    await settle();
+    expect(events.join()).toContain('shop.changed');
     expect((await order(cookie)).status).toBe(201);
   });
 });
