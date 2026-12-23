@@ -159,3 +159,22 @@ export const callSchema = z.strictObject({ kind: z.enum(['STAFF', 'BILL']) });
 
 export const openShiftSchema = z.strictObject({ openingCash: z.int().min(0).max(1_000_000_000) });
 export const closeShiftSchema = z.strictObject({ countedCash: z.int().min(0).max(1_000_000_000) });
+
+const amount = z.int().min(0).max(1_000_000_000);
+export const ingredientSchema = z.strictObject({
+  name,
+  unit: z.string().trim().min(1).max(10),
+  lowThreshold: amount,
+});
+export const ingredientPatchSchema = z.strictObject({
+  name: name.optional(),
+  lowThreshold: amount.optional(),
+  active: z.boolean().optional(),
+});
+export const stockMoveSchema = z.strictObject({
+  type: z.enum(['RECEIVE', 'COUNT']),
+  quantity: amount,
+});
+export const recipeSchema = z.strictObject({
+  lines: z.array(z.strictObject({ ingredientId: id, quantity: amount.min(1) })).max(20),
+});

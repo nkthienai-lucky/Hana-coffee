@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- `M2` `FR-18`: kho nguyên liệu, định lượng theo món và tùy chọn, tự trừ khi bắt đầu pha, cảnh báo sắp hết (migration `0003`).
+
 - Hướng dẫn nhân viên (`DOC-08`); workflow `Release` chặn thêm tag cũ hơn bản đang chạy (biến `PRODUCTION_URL`).
 
 ### Added (M0)

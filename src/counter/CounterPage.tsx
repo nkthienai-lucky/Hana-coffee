@@ -174,6 +174,9 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       {board.data && !board.data.acceptingOrders && (
         <p className="rounded bg-amber-100 p-2">Đang ngừng nhận đơn QR.</p>
       )}
+      {board.data && board.data.lowStock.length > 0 && (
+        <p className="rounded bg-amber-100 p-2">Sắp hết: {board.data.lowStock.join(', ')}.</p>
+      )}
       {panel && board.data && (
         <ShopPanel accepting={board.data.acceptingOrders} version={menuVersion} />
       )}

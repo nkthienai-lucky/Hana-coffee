@@ -47,7 +47,7 @@ Thứ tự làm chia theo lát ở `DOC-07`. `P0` bắt buộc để bán thật
 | **FR-15** | Cài app lên máy tính bảng ở quầy, báo đơn mới | `P0` | Mở từ màn hình chính, toàn màn hình, đơn mới có chuông |
 | **FR-16** | In phiếu pha chế và phiếu tạm tính khổ 58/80 mm qua hộp thoại in | `P0` | Phiếu không tràn lề, có dòng "không phải hóa đơn" |
 | **FR-17** | Khuyến mãi: giảm theo % hoặc số tiền, đơn tối thiểu, giờ vàng, mã giảm giá | `P0` | Đơn trong giờ vàng được giảm đúng số, phiếu in ghi rõ tiền giảm |
-| **FR-18** | Trừ nguyên liệu theo định lượng | `P1` | Viết khi tới `M2` |
+| **FR-18** | Trừ nguyên liệu theo định lượng | `P1` | `BR-33`, `BR-34` |
 | **FR-19** | Quét QR trên đơn để giao đúng khách | `P2` | Viết khi tới `M3` |
 | **FR-20** | Nhiều quán hoặc chi nhánh | `P2` | Viết khi tới `M3` |
 | **FR-21** | Gửi báo cáo doanh thu ngày cho admin qua Zalo | `P0` | Sau giờ chốt ngày admin nhận đúng một tin có tổng khớp báo cáo |

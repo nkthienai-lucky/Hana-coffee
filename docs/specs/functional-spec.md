@@ -44,6 +44,8 @@
 | **BR-30** | Mỗi ngày kinh doanh gửi một báo cáo Zalo sau giờ chốt, chỉ tới admin đã liên kết, chỉ có số tổng hợp. Lỗi thì lần cron sau gửi lại; không bao giờ chặn bán hàng. | Riêng tư, không phụ thuộc Zalo |
 | **BR-31** | Phiếu in lấy số tiền từ đơn đã lưu trên server; in lại không đổi số và không đổi trạng thái tiền. | Phiếu khớp sổ |
 | **BR-32** | Mỗi bàn tối đa một yêu cầu đang chờ cho mỗi loại (gọi nhân viên, tính tiền). | Chống bấm liên tục |
+| **BR-33** | Kho trừ theo định lượng của món và tùy chọn đúng một lần khi đơn chuyển sang `PREPARING`; hủy sau đó không cộng lại (nguyên liệu đã dùng), admin đếm lại nếu cần. | Số tồn sát thực tế |
+| **BR-34** | Kho không bao giờ chặn bán hàng, số tồn được phép âm; tới ngưỡng báo thì quầy hiện cảnh báo. Chỉ admin sửa nguyên liệu, định lượng và nhập kho; mọi thay đổi ghi `audit_log` hoặc `stock_moves`. | Sai số kho không làm mất khách |
 
 ## 2. Máy trạng thái
 
@@ -143,3 +145,7 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 ### UC-16: In phiếu
 - **Luồng chính**: chọn đơn hoặc bàn → in phiếu pha chế hoặc phiếu tạm tính 58/80 mm qua hộp thoại in của Android.
 - **Quy tắc**: `BR-18`, `BR-31`.
+
+### UC-17: Quản lý kho nguyên liệu (`M2`)
+- **Luồng chính**: admin khai nguyên liệu và định lượng mỗi ly → nhập kho → đơn bắt đầu pha thì kho tự trừ → quầy thấy cảnh báo sắp hết → cuối kỳ admin đếm và nhập số thực.
+- **Quy tắc**: `BR-33`, `BR-34`.

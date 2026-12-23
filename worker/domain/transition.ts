@@ -1,6 +1,7 @@
 import type { Order } from '../../shared/api';
 import { AppError } from '../../shared/errors';
 import { isTransition, mayTransition, type OrderStatus } from '../../shared/order';
+import { consumeForOrder } from '../repo/inventory';
 import { selectOrders } from '../repo/orders';
 
 export async function transitionOrder(
@@ -53,6 +54,7 @@ export async function transitionOrder(
          AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'CANCELLED')`,
       )
       .bind(orderId),
+    ...(to === 'PREPARING' ? [consumeForOrder(db, orderId, actor.id, now)] : []),
   ]);
   const guest = await db
     .prepare('SELECT guest_id FROM orders WHERE id = ?')

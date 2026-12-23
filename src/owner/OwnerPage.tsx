@@ -3,6 +3,7 @@ import { api, ApiError, errorText } from '../api';
 import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
+import InventoryAdmin from '../menu/InventoryAdmin';
 import ReportsAdmin from '../menu/ReportsAdmin';
 import ZaloLinks from './ZaloLinks';
 import TablesAdmin from '../menu/TablesAdmin';
@@ -130,6 +131,13 @@ export default function OwnerPage() {
         <summary className="font-semibold">Doanh thu và ca</summary>
         <div className="pt-3">
           <ReportsAdmin />
+        </div>
+      </details>
+
+      <details>
+        <summary className="font-semibold">Kho nguyên liệu</summary>
+        <div className="pt-3">
+          <InventoryAdmin />
         </div>
       </details>
 
