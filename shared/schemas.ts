@@ -72,6 +72,7 @@ export const optionGroupSchema = z.strictObject({
   name,
   minSelect: z.int().min(0).max(10),
   maxSelect: z.int().min(1).max(10),
+  active: z.boolean().optional(),
 });
 
 export const optionSchema = z.strictObject({
@@ -81,6 +82,7 @@ export const optionSchema = z.strictObject({
   isDefault: z.boolean().optional(),
   soldOut: z.boolean().optional(),
   sortOrder: order.optional(),
+  active: z.boolean().optional(),
 });
 
 export const soldOutSchema = z.strictObject({ soldOut: z.boolean() });

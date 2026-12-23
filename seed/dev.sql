@@ -15,7 +15,7 @@ INSERT OR IGNORE INTO items (id, category_id, name, base_price, sort_order) VALU
   ('itm_sua', 'cat_cf', 'Cà phê sữa', 25000, 2),
   ('itm_bacxiu', 'cat_cf', 'Bạc xỉu', 28000, 3),
   ('itm_muoi', 'cat_cf', 'Cà phê muối', 30000, 4);
-INSERT OR IGNORE INTO option_groups VALUES ('grp_size', 'Size', 1, 1), ('grp_top', 'Topping', 0, 2);
+INSERT OR IGNORE INTO option_groups (id, name, min_select, max_select) VALUES ('grp_size', 'Size', 1, 1), ('grp_top', 'Topping', 0, 2);
 INSERT OR IGNORE INTO options (id, group_id, name, price_delta, is_default, sort_order) VALUES
   ('opt_size_m', 'grp_size', 'M', 0, 1, 1),
   ('opt_size_l', 'grp_size', 'L', 7000, 0, 2),

@@ -28,10 +28,10 @@ export const MENU_JSON = `json_object(
   'links', (SELECT json_group_array(json_object('item_id', item_id, 'group_id', group_id)) FROM
     (SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id)),
   'groups', (SELECT json_group_array(json_object('id', id, 'name', name,
-      'min_select', min_select, 'max_select', max_select)) FROM option_groups),
+      'min_select', min_select, 'max_select', max_select)) FROM option_groups WHERE active = 1),
   'options', (SELECT json_group_array(json_object('id', id, 'group_id', group_id, 'name', name,
       'price_delta', price_delta, 'is_default', is_default, 'sold_out', sold_out)) FROM
-    (SELECT * FROM options ORDER BY sort_order, id)),
+    (SELECT * FROM options WHERE active = 1 ORDER BY sort_order, id)),
   'settings', (SELECT json_group_array(json_object('key', key, 'value', value)) FROM settings
     WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')))`;
 
