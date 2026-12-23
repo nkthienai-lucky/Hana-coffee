@@ -190,7 +190,8 @@ function Ordering({ tableName }: { tableName: string }) {
                         group.maxSelect === 1
                           ? line.optionIds.filter((id) => !inGroup.has(id))
                           : line.optionIds.filter((id) => id !== option.id);
-                      const next = on && group.maxSelect > 1 ? others : [...others, option.id];
+                      const removes = on && (group.maxSelect > 1 || group.minSelect === 0);
+                      const next = removes ? others : [...others, option.id];
                       changeCart(cart.map((l, i) => (i === index ? { ...l, optionIds: next } : l)));
                     }}
                   >
