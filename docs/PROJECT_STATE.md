@@ -13,7 +13,7 @@
 | Trường | Giá trị |
 | :--- | :--- |
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
-| Cột mốc hiện tại | `M0 — Nền móng` (chờ kiểm tay) và `M1` (lát 2; lát 1 đã xong) |
+| Cột mốc hiện tại | `M0 — Nền móng` (chờ kiểm tay) và `M1` (lát 3; lát 1, 2 đã xong) |
 | Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `M1` được làm song song, theo quyết định của chủ dự án (2026-12-23) |
 | Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
 
@@ -35,8 +35,8 @@
 
 | Mã | Tính năng | Cột mốc | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| FR-01, FR-02, FR-03, FR-05, FR-09, FR-15 | Thực đơn, QR bàn, khách gọi món, màn quầy, đăng nhập, cài lên máy tính bảng | `M1` | `IN_QA` |
-| FR-04, FR-06 → FR-08, FR-10, FR-11, FR-13, FR-14, FR-16, FR-17, FR-21, FR-22 | Theo dõi đơn, đơn tại quầy, bàn, thu tiền, khuyến mãi, in phiếu, ca, báo cáo, Zalo | `M1` | `SPEC_READY` |
+| FR-01, FR-02, FR-03, FR-05 → FR-09, FR-15, FR-22 | Thực đơn, QR bàn, gọi món, màn quầy, đơn tại quầy, bàn, thu tiền, đăng nhập, cài lên máy tính bảng | `M1` | `IN_QA` |
+| FR-04, FR-10, FR-11, FR-13, FR-14, FR-16, FR-17, FR-21 | Theo dõi và hủy đơn, khuyến mãi, in phiếu, ca, báo cáo, Zalo | `M1` | `SPEC_READY` |
 | FR-12, FR-18 | Tự xác nhận tiền, trừ nguyên liệu | `M2` | `PLANNED` |
 | FR-19, FR-20 | Quét QR đơn, nhiều quán | `M3` | `PLANNED` |
 

@@ -88,3 +88,28 @@ test('TC-07, TC-09: báo hết món và tạm ngừng nhận đơn hiện ngay t
   await counter.getByRole('button', { name: /Đã ngừng nhận đơn QR/ }).click();
   await expect(guest.getByText('Quán đang tạm ngừng nhận đơn.')).toBeHidden();
 });
+
+test('TC-18, TC-19: quầy tạo đơn mang đi và thu tiền mặt', async ({ page }) => {
+  await page.goto('/quay');
+  await page.getByLabel('Token quầy').fill('local-counter');
+  await page.getByRole('button', { name: 'Vào quầy' }).click();
+  await page.getByRole('button', { name: 'Tạo đơn', exact: true }).click();
+  await page.getByRole('button', { name: /^Cà phê muối/ }).click();
+  await page.getByRole('button', { name: /^Tạo đơn · / }).click();
+  const created = await page.getByText(/Đã tạo đơn #\d+/).innerText();
+  const orderNo = /#(\d+)/.exec(created)?.[1] ?? '';
+
+  await page.getByRole('button', { name: 'Bàn và thu tiền' }).click();
+  await page.getByRole('button', { name: /Mang đi cần xử lý/ }).click();
+  await expect(page.getByText('Phiếu tạm tính — không phải hóa đơn')).toBeVisible();
+  const bill = page.getByRole('region', { name: 'Bàn và thu tiền' });
+  // Chỉ để đơn vừa tạo được chọn, các đơn mang đi khác bỏ qua.
+  for (const box of await bill.getByRole('checkbox').all()) await box.uncheck();
+  await bill
+    .locator('label', { hasText: `Đơn #${orderNo}` })
+    .getByRole('checkbox')
+    .check();
+  await bill.getByRole('button', { name: 'Tiền mặt' }).click();
+  await bill.getByRole('button', { name: 'Đã nhận 30.000đ' }).click();
+  await expect(bill.getByText(`Đơn #${orderNo}`)).toBeHidden();
+});

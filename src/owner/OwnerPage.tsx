@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
+import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
 import TablesAdmin from '../menu/TablesAdmin';
 
@@ -133,6 +134,13 @@ export default function OwnerPage() {
         <summary className="font-semibold">Bàn và mã QR</summary>
         <div className="pt-3">
           <TablesAdmin />
+        </div>
+      </details>
+
+      <details>
+        <summary className="font-semibold">Tài khoản nhận tiền</summary>
+        <div className="pt-3">
+          <BankForm />
         </div>
       </details>
 

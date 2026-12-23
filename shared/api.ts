@@ -41,6 +41,7 @@ export interface Order {
   id: string;
   orderNo: number;
   tableName: string | null;
+  tableId: string | null;
   serviceType: 'DINE_IN' | 'TAKEAWAY';
   status: OrderStatus;
   paymentStatus: 'UNPAID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
@@ -60,7 +61,7 @@ export interface Board {
 }
 export interface LiveMessage {
   v: 1;
-  type: 'order.created' | 'order.changed' | 'menu.changed' | 'shop.changed';
+  type: 'order.created' | 'order.changed' | 'payment.changed' | 'menu.changed' | 'shop.changed';
   orderId?: string;
   version: number;
 }
@@ -88,4 +89,31 @@ export interface DiningTable {
   qrCode: string;
   active: boolean;
   sortOrder: number;
+}
+
+export interface Payment {
+  id: string;
+  payCode: string;
+  method: 'CASH' | 'BANK_MANUAL';
+  amount: number;
+  status: 'WAITING' | 'PAID' | 'VOID';
+  vietQr: string | null;
+  orderIds: string[];
+}
+export interface Checkout {
+  tables: {
+    id: string;
+    name: string;
+    session: { id: string; openedAt: number } | null;
+    orders: Order[];
+  }[];
+  /** Mang đi chưa trả. */
+  takeaway: Order[];
+  payments: Payment[];
+}
+
+export interface BankAccount {
+  bin: string;
+  accountNumber: string;
+  accountName: string;
 }

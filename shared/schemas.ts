@@ -90,3 +90,34 @@ export const tableSchema = z.strictObject({
   sortOrder: order.optional(),
   active: z.boolean().optional(),
 });
+
+const orderFields = createOrderSchema.shape;
+
+export const counterOrderSchema = z
+  .strictObject({
+    serviceType: z.enum(['DINE_IN', 'TAKEAWAY']),
+    tableId: id.optional(),
+    items: orderFields.items,
+    note: orderFields.note,
+    nickname: orderFields.nickname,
+  })
+  // Tại bàn phải có bàn, mang đi thì không.
+  .refine((o) => (o.serviceType === 'DINE_IN') === (o.tableId !== undefined));
+export type CounterOrderInput = z.infer<typeof counterOrderSchema>;
+
+export const paymentSchema = z.strictObject({
+  orderIds: z.array(id).min(1).max(30),
+  method: z.enum(['CASH', 'BANK_MANUAL']),
+});
+export const confirmSchema = z.strictObject({ note: z.string().max(200).optional() });
+export const moveSchema = z.strictObject({ tableId: id, merge: z.boolean().optional() });
+
+export const settingsSchema = z.strictObject({
+  bank: z
+    .strictObject({
+      bin: z.string().regex(/^\d{6}$/),
+      accountNumber: z.string().regex(/^[0-9A-Za-z]{4,19}$/),
+      accountName: z.string().trim().min(1).max(50),
+    })
+    .nullable(),
+});

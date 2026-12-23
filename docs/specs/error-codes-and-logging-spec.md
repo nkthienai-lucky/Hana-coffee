@@ -49,6 +49,7 @@ interface AppError {
 | **HC-PAY-402** | 409 | Không | Chưa cài tài khoản ngân hàng | Chưa cài tài khoản nhận tiền. |
 | **HC-PAY-403** | 401 | Không | Chữ ký webhook sai | Chỉ ghi log |
 | **HC-PAY-404** | — | Không | Tiền vào không khớp, chuyển `REVIEW` | Có giao dịch cần đối soát. |
+| **HC-PAY-405** | 409 | Không | Xác nhận hoặc hủy một khoản không còn chờ | Khoản thu này đã bị hủy hoặc đã xử lý, chưa ghi nhận thêm. Kiểm tra lại phiếu. |
 | **HC-PRM-601** | 409 | Không | Mã giảm giá sai, hết hạn hoặc chưa đủ điều kiện | Mã giảm giá không dùng được. |
 | **HC-SHF-701** | 409 | Không | Đã có ca đang mở | Đang có ca mở. |
 | **HC-SHF-702** | 409 | Không | Chưa có ca để chốt | Chưa mở ca. |

@@ -1,7 +1,8 @@
+import { getBank, saveBank } from '../repo/checkout';
 import { Hono } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import { AppError } from '../../shared/errors';
-import { activateSchema, adminCodeSchema } from '../../shared/schemas';
+import { activateSchema, adminCodeSchema, settingsSchema } from '../../shared/schemas';
 import { requireAdmin, requireDevice, requireOwner, setDeviceCookie } from '../auth/access';
 import { hmacHex, randomCode, randomToken, sameText, sha256 } from '../auth/crypto';
 import { body, cookieOptions, type App } from '../http';
@@ -15,6 +16,18 @@ const LOCK_TIME = 15 * 60_000;
 const adminCodeHmac = (secret: string, code: string) => hmacHex(secret, `admin-code:${code}`);
 
 export const owner = new Hono<App>();
+
+owner.get('/settings', async (c) => {
+  await requireAdmin(c);
+  return c.json({ bank: await getBank(c.env.DB) });
+});
+
+owner.patch('/settings', async (c) => {
+  const actor = await requireAdmin(c);
+  const { bank } = await body(c, settingsSchema);
+  await saveBank(c.env.DB, bank, actor, Date.now());
+  return c.json({ ok: true });
+});
 
 owner.get('/me', async (c) => {
   await requireOwner(c);

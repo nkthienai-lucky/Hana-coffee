@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'react';
+import type { Checkout, Menu, Order } from '../../shared/api';
+import { orderable, orderTotal } from '../../shared/price';
+import { api, errorText, money } from '../api';
+import { CartLines, defaultOptions, priced, type CartLine } from '../cart';
+
+/** Quầy tạo đơn tại bàn hoặc mang đi (FR-06); đơn vào thẳng "Chờ pha". */
+export default function NewOrder({ version }: { version: number }) {
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const [tables, setTables] = useState<Checkout['tables']>([]);
+  const [tableId, setTableId] = useState('');
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [message, setMessage] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    const fail = (error: unknown) => {
+      setMessage(errorText(error));
+    };
+    api<Menu>('/menu').then(setMenu, fail);
+    api<Checkout>('/counter/tables').then((r) => {
+      setTables(r.tables);
+    }, fail);
+  }, [version]);
+
+  const changeCart = (next: CartLine[]) => {
+    setCart(next);
+    setKey(crypto.randomUUID()); // giỏ khác là đơn khác (BR-06)
+  };
+
+  const send = async () => {
+    setSending(true);
+    setMessage(null);
+    try {
+      const { order } = await api<{ order: Order }>('/counter/orders', {
+        headers: { 'Idempotency-Key': key },
+        json: {
+          serviceType: tableId ? 'DINE_IN' : 'TAKEAWAY',
+          tableId: tableId || undefined,
+          items: cart.map((l) => ({
+            itemId: l.item.id,
+            optionIds: l.optionIds,
+            quantity: l.quantity,
+            note: l.note.trim() || undefined,
+          })),
+        },
+      });
+      changeCart([]);
+      setMessage(`Đã tạo đơn #${String(order.orderNo)}, ${money(order.total)}.`);
+    } catch (error) {
+      setMessage(errorText(error));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (!menu) return <p>{message ?? 'Đang tải thực đơn…'}</p>;
+
+  return (
+    <section className="grid gap-4 md:grid-cols-2" aria-label="Tạo đơn">
+      <div className="space-y-3">
+        {menu.categories.map((category) => (
+          <div key={category.id}>
+            <h2 className="mb-1 font-semibold">{category.name}</h2>
+            <div className="flex flex-wrap gap-2">
+              {category.items.map((item) => (
+                <button
+                  key={item.id}
+                  className="min-h-11 rounded border px-3 py-2 disabled:text-gray-400"
+                  disabled={!orderable(item) || sending}
+                  onClick={() => {
+                    changeCart([
+                      ...cart,
+                      { item, optionIds: defaultOptions(item), quantity: 1, note: '' },
+                    ]);
+                  }}
+                >
+                  {item.name} · {money(item.basePrice)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <label className="block">
+          Khách ngồi
+          <select
+            className="mt-1 w-full rounded border p-2"
+            value={tableId}
+            onChange={(e) => {
+              setTableId(e.target.value);
+              setKey(crypto.randomUUID());
+            }}
+          >
+            <option value="">Mang đi</option>
+            {tables.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {message && <p role="status">{message}</p>}
+        <CartLines cart={cart} disabled={sending} onChange={changeCart} />
+        <button
+          className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
+          disabled={sending || cart.length === 0}
+          onClick={() => void send()}
+        >
+          Tạo đơn · {money(orderTotal(cart.map(priced)))}
+        </button>
+      </div>
+    </section>
+  );
+}
