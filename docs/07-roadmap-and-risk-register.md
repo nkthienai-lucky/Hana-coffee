@@ -16,19 +16,20 @@ Chứng minh các giả định rủi ro nhất trước khi làm giao diện. C
 - [ ] Một đơn đi từ điện thoại qua D1 tới màn quầy bằng WebSocket.
 - [ ] Đo quota thật cho mỗi đơn; quét thử VietQR bằng app ngân hàng; mở link trên 4G ba nhà mạng.
 
-### M1 — Bán được thật
+### M1 — Bán được thật, đủ chức năng quán
 Làm theo lát dọc, mỗi lát dùng thử được ngay:
-1. [ ] Đăng nhập chủ quán, thực đơn (`FR-01`, `FR-09`).
-2. [ ] QR bàn, khách gọi món, màn quầy (`FR-02` → `FR-05`).
-3. [ ] Đơn tại quầy, phiên bàn, thu tiền (`FR-06` → `FR-08`).
-4. [ ] Hủy đơn, nhật ký, báo cáo (`FR-10`, `FR-11`).
-5. [ ] Chạy thử 3 ngày với 2–3 bàn, song song sổ giấy.
+1. [ ] Admin đăng nhập, kích hoạt máy quầy, mã admin, thực đơn (`FR-01`, `FR-09`).
+2. [ ] QR bàn, khách gọi món, màn quầy, cài lên máy tính bảng (`FR-02` → `FR-05`, `FR-15`).
+3. [ ] Đơn tại quầy, quản lý bàn, thu tiền (`FR-06` → `FR-08`, `FR-22`).
+4. [ ] Khuyến mãi, in phiếu, gọi nhân viên (`FR-17`, `FR-16`, `FR-13`).
+5. [ ] Hủy đơn, ca làm, báo cáo, gửi Zalo (`FR-10`, `FR-11`, `FR-14`, `FR-21`).
+6. [ ] Chạy thử 3 ngày với 2–3 bàn, song song sổ giấy.
 
-### M2 — Tự động và tiện hơn
-- [ ] Tự xác nhận chuyển khoản (`FR-12`), gọi nhân viên (`FR-13`), ca và két (`FR-14`), PWA và thông báo (`FR-15`), in phiếu (`FR-16`).
+### M2 — Tự động hơn
+- [ ] Tự xác nhận chuyển khoản (`FR-12`), trừ nguyên liệu (`FR-18`).
 
 ### M3 — Mở rộng
-- [ ] Chỉ làm `FR-17` → `FR-20` khi quán thật sự cần. Mỗi tính năng có đặc tả riêng.
+- [ ] Chỉ làm `FR-19`, `FR-20` khi quán thật sự cần. Mỗi tính năng có đặc tả riêng.
 
 ## 2. Sổ rủi ro
 
@@ -44,3 +45,5 @@ Làm theo lát dọc, mỗi lát dùng thử được ngay:
 | **R-08** | Vướng quy định hóa đơn điện tử | Cao | Doanh thu gần 1 tỷ đồng mỗi năm | Chốt `OD-05`, phiếu ghi rõ không phải hóa đơn, hỏi kế toán |
 | **R-09** | Mất dữ liệu do lệnh hoặc migration sai | Cao | Báo cáo thiếu | D1 khôi phục được trong 7 ngày, xuất CSV hằng tuần, staging riêng |
 | **R-10** | Một người bảo trì, hỏng lúc đông khách | Trung bình | — | Rollback một lệnh, thực đơn giấy, không deploy trong giờ mở cửa |
+| **R-11** | Máy in nhiệt không in được từ trình duyệt Android | Cao | Phiếu không ra hoặc tràn lề | Thử đúng máy ở `M0` trước khi mua thêm; chọn máy có dịch vụ in Android |
+| **R-12** | Zalo Bot đổi hạn mức hoặc không gửi chủ động được | Trung bình | Lỗi 429, admin không nhận tin | Thử ở `M0`; báo cáo luôn xem được trong app |

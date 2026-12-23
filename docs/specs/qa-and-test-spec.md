@@ -38,11 +38,11 @@
 | **TC-15** | Hai khách cùng gửi đơn đầu tiên của bàn | Một phiên mở, hai đơn cùng phiên | BR-24 | Worker |
 | **TC-16** | Đóng bàn khi còn đơn chưa trả, rồi sau khi trả đủ | `HC-TBL-202`, rồi đóng được; khách sau không thấy đơn cũ | BR-24, BR-25 | E2E |
 | **TC-17** | Trả tiền khi đơn đang pha; giao xong khi chưa trả | Hai trạng thái không ảnh hưởng nhau | BR-08 | Worker |
-| **TC-18** | Xác nhận chuyển khoản tay | Lưu người và giờ; nút có cảnh báo và số tiền | BR-10 | E2E |
-| **TC-19** | Mở màn tính tiền (và bản in, từ `M2`) | Có dòng "không phải hóa đơn" | BR-18 | E2E |
-| **TC-20** | Sai PIN 5 lần; PIN đúng trên máy chưa ghép | Khóa 15 phút; bị từ chối | BR-20 | Worker |
-| **TC-21** | Thu hồi máy đang mở màn quầy | Yêu cầu kế tiếp trả `HC-AUTH-105`, WebSocket đóng `4401` | BR-20 | Worker |
-| **TC-22** | Khách, nhân viên, chủ quán hủy ở từng trạng thái; hủy không lý do | Đúng bảng quyền; thiếu lý do bị từ chối | BR-09 | Worker |
+| **TC-18** | Xác nhận chuyển khoản tay | Lưu máy và giờ; nút có cảnh báo và số tiền | BR-10 | E2E |
+| **TC-19** | Mở màn tính tiền và bản in | Có dòng "không phải hóa đơn" | BR-18 | E2E |
+| **TC-20** | Sai mã admin 5 lần; nhập mã trên máy chưa kích hoạt | Khóa 15 phút; bị từ chối | BR-20 | Worker |
+| **TC-21** | Thu hồi máy đang mở màn quầy; sửa giá không có mã admin; chờ quá 5 phút sau khi nhập mã | `HC-AUTH-105`, WebSocket đóng `4401`; `HC-AUTH-104`; `HC-AUTH-104` | BR-20 | Worker |
+| **TC-22** | Khách, máy quầy, admin hủy ở từng trạng thái; hủy không lý do | Đúng bảng quyền; thiếu lý do bị từ chối | BR-09 | Worker |
 | **TC-23** | Hủy đơn đã trả rồi ghi đã hoàn | `REFUND_DUE` rồi `REFUNDED`; nhật ký đủ các bước | BR-12, BR-19 | Worker |
 | **TC-24** | Ngày có tiền mặt, chuyển khoản, hủy, hoàn | Báo cáo bằng tổng tính tay, CSV mở đúng tiếng Việt | BR-19 | Worker |
 | **TC-25** | Cron chốt ngày chạy sau giờ chốt, rồi chạy lại | Biệt danh, ghi chú, mã khách bị xóa; doanh thu không đổi | BR-16 | Worker |
@@ -52,6 +52,14 @@
 | **TC-29** | Rà danh sách dịch vụ và gói Cloudflare trước mỗi bản phát hành | Vẫn Free, không có dịch vụ ngoài `DOC-06` | BR-21 | Tay |
 | **TC-30** | Nhân viên tắt rồi bật nhận đơn | Khách nhận `shop.changed`; khi tắt, gửi đơn trả `HC-ORD-301` | BR-23 | Worker |
 | **TC-31** | Đăng nhập Google bằng tài khoản ngoài danh sách cho phép | Bị từ chối, không cấp `hc_owner` | BR-20 | Worker |
+| **TC-32** | Đơn trong và ngoài giờ vàng; hai khuyến mãi cùng đủ điều kiện; mã hết hạn | Giảm đúng một mức lớn nhất; `HC-PRM-601` | BR-26 | Worker |
+| **TC-33** | Giảm tay không có mã admin, giảm đơn đã trả | Bị từ chối; có nhật ký khi hợp lệ | BR-27 | Worker |
+| **TC-34** | Chuyển bàn, gộp bàn, gộp khi có khoản đang chờ | Đơn đi theo phiên; bị từ chối | BR-28 | Worker |
+| **TC-35** | Mở hai ca; chốt ca có thu và hoàn tiền mặt | Chỉ một ca; chênh lệch khớp tính tay | BR-29 | Worker |
+| **TC-36** | Cron báo cáo chạy hai lần; Zalo trả lỗi rồi chạy lại | Đúng một tin; gửi lại được; không có dữ liệu khách | BR-30 | Worker |
+| **TC-37** | In phiếu 58 và 80 mm trên máy quầy, in lại | Không tràn lề; số tiền khớp đơn | BR-31 | Tay |
+| **TC-38** | Bấm gọi nhân viên 5 lần | Một yêu cầu đang chờ | BR-32 | Worker |
+| **TC-39** | Máy quầy gửi kèm `hc_owner` gọi API admin không nhập mã; dùng lại mã kích hoạt | `HC-AUTH-104`; `HC-AUTH-106` | BR-20 | Worker |
 
 ## 3. Kiểm trên máy thật
 
@@ -60,13 +68,15 @@
 | Quét QR in giấy, dưới ánh sáng quán, có ép plastic | iPhone Safari, Android Chrome |
 | Mở từ Zalo hoặc trình quét của app khác | Cả hai; cookie và giỏ hàng vẫn hoạt động |
 | Trang khách trên 4G | Viettel, VinaPhone, MobiFone |
+| In phiếu pha chế và tạm tính | Đúng máy tính bảng và máy in của quán |
+| Nhận báo cáo Zalo | Điện thoại admin |
 | Chuông sau 30 phút không chạm | Đúng máy dùng ở quầy |
 | VietQR đúng số tiền và nội dung | Ít nhất 3 app ngân hàng |
 
 ## 4. Cổng nghiệm thu
 
 **M1 được chạy thật khi**
-- `TC-01` → `TC-25` và `TC-29` → `TC-31` đạt.
+- `TC-01` → `TC-25` và `TC-29` → `TC-39` đạt.
 - §3 đạt trên máy thật.
 - 100 đơn giả lập trong 10 phút: không mất, không trùng; quota ngoại suy cho 300 đơn dưới 50%.
 - Đã thử khôi phục D1 trên staging và đã in thực đơn giấy dự phòng.

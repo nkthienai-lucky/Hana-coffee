@@ -72,13 +72,17 @@ Khi hai tài liệu mâu thuẫn: đặc tả thắng tổng quan, ADR đã duy�
 | FR-06 | UC-04 | BR-01, BR-06, BR-15, BR-05 | — | TC-01, TC-06, TC-13, TC-14 |
 | FR-07 | UC-05 | BR-24, BR-25 | ADR-004 | TC-15, TC-16 |
 | FR-08 | UC-05 | BR-08, BR-10, BR-18 | ADR-003 | TC-17, TC-18, TC-19 |
-| FR-09 | UC-08 | BR-20 | ADR-005 | TC-20, TC-21, TC-31 |
+| FR-09 | UC-08 | BR-20 | ADR-007 | TC-20, TC-21, TC-31, TC-39 |
 | FR-10 | UC-06 | BR-09, BR-12, BR-19 | — | TC-22, TC-23 |
 | FR-11 | UC-09 | BR-15, BR-16, BR-19 | — | TC-13, TC-24, TC-25 |
 | FR-12 | UC-10 | BR-11, BR-07 | ADR-003 | TC-26, TC-27, TC-28 |
-| FR-13 | UC-02 | BR-13 | ADR-002 | Viết ở `M2` |
-| FR-14 | UC-09 | BR-19 | — | Viết ở `M2` |
-| FR-15 | UC-03 | BR-17 | ADR-001 | Viết ở `M2` |
-| FR-16 | UC-05 | BR-18 | — | TC-19 |
-| FR-17, FR-18, FR-19, FR-20 | Viết ở `M3` | — | — | Viết ở `M3` |
+| FR-13 | UC-14 | BR-32 | ADR-002 | TC-38 |
+| FR-14 | UC-13 | BR-29 | — | TC-35 |
+| FR-15 | UC-03 | BR-17 | ADR-001 | TC-10 |
+| FR-16 | UC-16 | BR-18, BR-31 | — | TC-19, TC-37 |
+| FR-17 | UC-11 | BR-26, BR-27 | — | TC-32, TC-33 |
+| FR-18 | Viết ở `M2` | — | — | Viết ở `M2` |
+| FR-19, FR-20 | Viết ở `M3` | — | — | Viết ở `M3` |
+| FR-21 | UC-15 | BR-30 | ADR-006 | TC-36 |
+| FR-22 | UC-12 | BR-24, BR-28 | — | TC-34 |
 | NFR-01 | — | BR-21 | ADR-001 | TC-29 |

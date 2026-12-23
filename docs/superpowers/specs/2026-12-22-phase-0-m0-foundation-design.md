@@ -23,10 +23,10 @@ Một đơn thật đi trọn đường **điện thoại → Worker → D1 → 
 | 6 | Màn quầy hỏi lại mỗi 5 giây, **sau đó** thêm `ShopHub` với Hibernation API và `GET /api/ws`; trang khách tối giản xem trạng thái đơn, hỏi lại mỗi 10 giây | `TC-10` đạt; thêm cổng `e2e` (chỉ `TC-10`) vào CI |
 | 7 | Deploy staging có bảo vệ | `/api/health` trả đúng phiên bản |
 
-Màn quầy ở `M0` chưa có đăng nhập đầy đủ. Ở cục bộ và staging, `POST /api/dev/counter-login {token}` so với secret `COUNTER_DEV_TOKEN` rồi đặt cookie `hc_staff` (`HttpOnly`); REST và WebSocket dùng cookie này. `order_events.actor` là `system`. Chỉ dùng dữ liệu giả; gỡ đường dẫn này ở `M1`.
+Màn quầy ở `M0` chưa có đăng nhập đầy đủ. Ở cục bộ và staging, `POST /api/dev/counter-login {token}` so với secret `COUNTER_DEV_TOKEN` rồi đặt cookie `hc_device` (`HttpOnly`); REST và WebSocket dùng cookie này. `order_events.actor` là `system`. Chỉ dùng dữ liệu giả; gỡ đường dẫn này ở `M1`.
 
 ## 3. Ngoài phạm vi
-Google OAuth, ghép máy, PIN, quản lý thực đơn, thu tiền, báo cáo, PWA.
+Google OAuth, kích hoạt máy, mã admin, khuyến mãi, quản lý thực đơn, thu tiền, báo cáo, PWA.
 
 ## 4. Đo và ghi lại
 
@@ -46,6 +46,8 @@ Ghi kết quả vào `docs/research/` kèm ngày, rồi cập nhật bảng quot
 **Bằng tay, cần bạn làm**
 - [ ] Mở link staging bằng 4G Viettel, VinaPhone, MobiFone.
 - [ ] In một QR bàn và quét bằng iPhone lẫn Android.
+- [ ] In thử một phiếu từ máy tính bảng Android ra máy in nhiệt của quán.
+- [ ] Tạo Zalo Bot và nhận một tin thử gửi từ staging.
 - [ ] Quét VietQR bằng 3 app ngân hàng, kiểm đúng số tiền và nội dung. Không cần bấm chuyển.
 - [ ] QR in thử ở `M0` là tạm, bỏ sau khi thử. `OD-04` chốt trước khi in QR dùng thật; `OD-01`, `OD-02` chốt trước `M1`.
 

@@ -77,5 +77,6 @@ hana-coffee/
 - Cookie `HttpOnly; Secure; SameSite=Lax`; mọi yêu cầu ghi kiểm tra `Origin`.
 - CSP chỉ cho `'self'`; ảnh món phục vụ cùng nguồn.
 - Secret (`SESSION_SECRET`, `PIN_PEPPER`, `OWNER_EMAILS`, khóa payOS/SePay, Google OAuth) lưu bằng Worker secrets.
-- Một Cron Trigger mỗi giờ chạy chốt ngày (`UC-09`).
+- Một Cron Trigger mỗi giờ chạy chốt ngày (`UC-09`) và gửi báo cáo Zalo (`UC-15`).
+- Secret `ZALO_BOT_TOKEN`, `ZALO_WEBHOOK_SECRET` cho bot báo cáo; in phiếu dùng hộp thoại in của trình duyệt.
 - Tên món và ghi chú luôn hiển thị như văn bản thường.

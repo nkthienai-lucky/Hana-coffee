@@ -17,26 +17,33 @@
 | **BR-03** | Đơn lưu bản chụp tên món, tùy chọn và giá lúc đặt. | Đổi thực đơn không đổi lịch sử |
 | **BR-04** | Mã bàn do server sinh ngẫu nhiên, ít nhất 60 bit, không chứa số bàn. Đổi mã thì mã cũ hết hiệu lực ngay. | Không đoán được |
 | **BR-05** | Đơn từ QR bắt đầu ở `PENDING`; quầy nhận rồi mới pha. Ngoại lệ: chế độ trả trước tự chuyển `CONFIRMED` khi đã trả đủ. | Chặn đơn phá |
-| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng nhân viên với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
+| **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng máy quầy với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
 | **BR-07** | Chỉ chuyển trạng thái theo §2, bằng cập nhật có điều kiện trên trạng thái cũ. | Hai người bấm cùng lúc |
 | **BR-08** | Trạng thái đơn và trạng thái tiền độc lập. | Dùng chung cho trả trước và trả sau |
-| **BR-09** | Khách chỉ hủy khi `PENDING` và chưa trả tiền. Nhân viên hủy đến hết `CONFIRMED`. Từ `PREPARING` chỉ chủ quán được hủy. Mọi lần hủy phải có lý do. | Giảm thất thoát |
-| **BR-10** | Chỉ xác nhận chuyển khoản khi ngân hàng của quán báo tiền vào. Ảnh từ khách không phải bằng chứng. Lưu người xác nhận. | Ảnh giả rất phổ biến |
+| **BR-09** | Khách chỉ hủy khi `PENDING` và chưa trả tiền. Máy quầy hủy đến hết `CONFIRMED`. Từ `PREPARING` cần quyền admin. Mọi lần hủy phải có lý do. | Giảm thất thoát |
+| **BR-10** | Chỉ xác nhận chuyển khoản khi ngân hàng của quán báo tiền vào. Ảnh từ khách không phải bằng chứng. Lưu máy và thời điểm xác nhận. | Ảnh giả rất phổ biến |
 | **BR-11** | Webhook: kiểm chữ ký trên nội dung gốc; chống trùng bằng khóa duy nhất trong DB; chỉ tự chuyển `PAID` khi đúng mã và **đúng số tiền**; còn lại vào `REVIEW`. | Không mất và không nhân đôi tiền |
-| **BR-12** | Đơn đã trả không sửa món. Hủy đơn đã trả chuyển tiền sang `REFUND_DUE`; hoàn ngoài app rồi ghi `REFUNDED`. | Sổ khớp |
+| **BR-12** | Đơn đã trả không sửa món. Hủy đơn đã trả tiền (tổng lớn hơn 0) chuyển sang `REFUND_DUE`; hoàn ngoài app rồi ghi `REFUNDED`. Đơn 0đ khi hủy giữ `PAID`, không cần hoàn. | Sổ khớp |
 | **BR-13** | Giới hạn đơn QR: tối đa 3 đơn `PENDING` mỗi bàn, 10 đơn mỗi bàn trong 10 phút, 20 dòng món mỗi đơn, 20 ly mỗi dòng. | Chống phá, bảo vệ quota |
 | **BR-14** | Server từ chối đơn có món hoặc tùy chọn tạm hết, và nêu rõ món nào. | Thực đơn trên máy khách có thể cũ |
 | **BR-15** | Số đơn tăng từ 1 theo ngày kinh doanh, cấp nguyên tử. Có thể có số bị bỏ trống, không bao giờ trùng. | Gọi số dễ |
 | **BR-16** | Không thu tên thật hay số điện thoại khách. Biệt danh tùy chọn, tối đa 20 ký tự; biệt danh, ghi chú và mã khách bị xóa khi chốt ngày. | Ít dữ liệu, ít rủi ro |
 | **BR-17** | D1 là nguồn chân lý. Mất WebSocket thì máy tự hỏi lại định kỳ; không thao tác nào phụ thuộc WebSocket. | Không mất đơn |
 | **BR-18** | Mọi phiếu in và màn tính tiền ghi "Phiếu tạm tính — không phải hóa đơn". | Tránh hiểu nhầm về thuế |
-| **BR-19** | Mọi thay đổi trạng thái, tiền và hủy đều thêm một dòng vào `order_events`. App không có chức năng sửa hoặc xóa nhật ký. | Truy trách nhiệm |
-| **BR-20** | PIN 6 số lưu dạng HMAC với khóa bí mật của server. Sai 5 lần khóa 15 phút. PIN chỉ dùng được trên máy đã ghép; thu hồi máy có hiệu lực ngay. | PIN ngắn cần nhiều lớp |
+| **BR-19** | Mọi thay đổi trạng thái đơn, tiền, giảm giá và hủy thêm một dòng vào `order_events`; thay đổi giá, thực đơn, khuyến mãi, bàn, ca và liên kết Zalo thêm một dòng vào `audit_log`. App không có chức năng sửa hoặc xóa nhật ký. | Truy trách nhiệm |
+| **BR-20** | Mã admin 6 số lưu dạng HMAC với khóa bí mật của server, chỉ dùng trên máy quầy đã kích hoạt. Sai 5 lần khóa 15 phút. Nhập đúng mở quyền admin 5 phút. Máy quầy được kích hoạt bằng mã tạo trên điện thoại admin, không đăng nhập Google trên máy đó và không bao giờ nhận quyền từ phiên Google. Thu hồi máy có hiệu lực ngay. | Máy dùng chung, mã ngắn cần nhiều lớp |
 | **BR-21** | Không thêm dịch vụ tính phí hoặc đòi thẻ nếu chưa có ADR được duyệt. | Giữ 0đ |
 | **BR-22** | Đường dẫn QR `/t/<mã>` là vĩnh viễn. Đổi tên miền phải giữ chuyển hướng từ địa chỉ cũ. | QR đã in |
 | **BR-23** | Khi tắt nhận đơn, khách vẫn xem thực đơn nhưng không gửi được; quầy vẫn tạo được đơn. | Hết giờ, quá tải |
 | **BR-24** | Mỗi bàn tối đa một phiên mở, tạo khi có đơn đầu tiên. Chỉ đóng được khi mọi đơn đã `SERVED` hoặc `CANCELLED` và không còn khoản chưa trả hay chờ hoàn. | Bill đúng lượt khách |
 | **BR-25** | Máy khách chỉ đọc được đơn do chính nó tạo. | Riêng tư giữa các khách |
+| **BR-26** | Server tính giảm giá. Mỗi đơn chỉ một khuyến mãi, lấy mức giảm lớn nhất trong khuyến mãi tự động và mã đã nhập; giảm không vượt tạm tính; đơn có tổng 0đ được đánh dấu `PAID` ngay, không tạo khoản thanh toán; đơn lưu bản chụp tên và số tiền giảm. | Không sai tiền, không cộng dồn ngoài ý muốn |
+| **BR-27** | Giảm tay chỉ admin, có lý do, chỉ cho đơn `UNPAID` không nằm trong khoản `WAITING`; thay thế khuyến mãi đang áp. | Chống thất thoát |
+| **BR-28** | Chuyển bàn chỉ sang bàn không có phiên mở; gộp bàn chuyển mọi đơn sang phiên đích rồi đóng phiên nguồn. Cả hai bị từ chối khi phiên nguồn có khoản `WAITING`. | Bill không lẫn |
+| **BR-29** | Mỗi lúc tối đa một ca mở. Chốt ca ghi tiền đếm được; chênh lệch = tiền đếm − (tiền đầu ca + thu tiền mặt − hoàn tiền mặt trong ca). | Khớp két |
+| **BR-30** | Mỗi ngày kinh doanh gửi một báo cáo Zalo sau giờ chốt, chỉ tới admin đã liên kết, chỉ có số tổng hợp. Lỗi thì lần cron sau gửi lại; không bao giờ chặn bán hàng. | Riêng tư, không phụ thuộc Zalo |
+| **BR-31** | Phiếu in lấy số tiền từ đơn đã lưu trên server; in lại không đổi số và không đổi trạng thái tiền. | Phiếu khớp sổ |
+| **BR-32** | Mỗi bàn tối đa một yêu cầu đang chờ cho mỗi loại (gọi nhân viên, tính tiền). | Chống bấm liên tục |
 
 ## 2. Máy trạng thái
 
@@ -50,8 +57,8 @@ stateDiagram-v2
     READY --> SERVED
     PENDING --> CANCELLED: khách, quầy
     CONFIRMED --> CANCELLED: quầy
-    PREPARING --> CANCELLED: chủ quán
-    READY --> CANCELLED: chủ quán
+    PREPARING --> CANCELLED: admin
+    READY --> CANCELLED: admin
     SERVED --> [*]
     CANCELLED --> [*]
 ```
@@ -95,9 +102,10 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 - **Ngoại lệ**: xóa món hoặc bàn là ẩn đi, không xóa dữ liệu cũ.
 - **Quy tắc**: `BR-02`, `BR-03`, `BR-04`, `BR-14`.
 
-### UC-08: Đăng nhập và ghép máy
-- **Chủ quán**: đăng nhập Google; chỉ tài khoản trong danh sách cho phép được vào.
-- **Máy quầy**: chủ quán tạo QR ghép dùng một lần, hết hạn sau 5 phút → máy quét → đặt tên máy → nhân viên nhập PIN.
+### UC-08: Đăng nhập và kích hoạt máy quầy
+- **Admin**: đăng nhập Google; chỉ tài khoản trong danh sách cho phép được vào.
+- **Máy quầy**: admin tạo mã kích hoạt trên điện thoại của mình (dùng một lần, 5 phút) → nhập mã và tên máy trên máy tính bảng. Mã admin đặt từ điện thoại. Nhân viên dùng ngay, không đăng nhập.
+- **Việc nhạy cảm** (sửa thực đơn, giá, bàn, khuyến mãi, giảm tay, hủy đơn đã pha, hoàn tiền, xem doanh thu): nhập mã admin.
 - **Quy tắc**: `BR-20`.
 
 ### UC-09: Chốt ngày và báo cáo
@@ -110,3 +118,28 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 - **Luồng chính**: khách chuyển theo VietQR → nhà cung cấp gọi webhook → server đối chiếu → `PAID` → quầy và khách thấy ngay.
 - **Ngoại lệ**: thiếu, thừa, sai mã hoặc khoản đã hết hạn → `REVIEW`, quầy xử lý tay.
 - **Quy tắc**: `BR-11`, `BR-19`.
+
+### UC-11: Khuyến mãi
+- **Luồng chính**: admin tạo khuyến mãi (% hoặc số tiền, đơn tối thiểu, khung giờ, ngày trong tuần, mã tùy chọn) → server tự áp khi tạo đơn → khách và phiếu in thấy tiền giảm.
+- **Ngoại lệ**: mã sai hoặc hết hạn → `HC-PRM-601`, đơn chưa được tạo.
+- **Quy tắc**: `BR-26`, `BR-27`.
+
+### UC-12: Quản lý bàn
+- **Luồng chính**: màn bàn hiện trống, đang có khách, chờ tính tiền → chọn bàn → chuyển hoặc gộp.
+- **Quy tắc**: `BR-24`, `BR-28`.
+
+### UC-13: Mở và chốt ca
+- **Luồng chính**: mở ca, nhập tiền đầu ca → bán → đếm két, chốt ca; máy quầy không thấy số phải có, chỉ admin xem chênh lệch.
+- **Quy tắc**: `BR-29`.
+
+### UC-14: Gọi nhân viên, xin tính tiền
+- **Luồng chính**: khách bấm → quầy thấy số bàn và chuông → nhân viên bấm "Đã xử lý".
+- **Quy tắc**: `BR-32`.
+
+### UC-15: Báo cáo qua Zalo
+- **Luồng chính**: admin nhắn bot một lần để liên kết → sau giờ chốt, Cron gửi doanh thu tiền mặt, chuyển khoản, số đơn, số hủy, món bán chạy.
+- **Quy tắc**: `BR-30`.
+
+### UC-16: In phiếu
+- **Luồng chính**: chọn đơn hoặc bàn → in phiếu pha chế hoặc phiếu tạm tính 58/80 mm qua hộp thoại in của Android.
+- **Quy tắc**: `BR-18`, `BR-31`.
