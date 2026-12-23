@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Checkout, Menu, Order } from '../../shared/api';
+import type { Checkout, Menu, Order, Quote } from '../../shared/api';
 import { orderable, orderTotal } from '../../shared/price';
 import { api, errorText, money } from '../api';
 import { CartLines, defaultOptions, priced, type CartLine } from '../cart';
@@ -13,6 +13,25 @@ export default function NewOrder({ version }: { version: number }) {
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [quote, setQuote] = useState<{ body: string; quote: Quote } | null>(null);
+  const quoteBody = JSON.stringify({
+    items: cart.map((l) => ({ itemId: l.item.id, optionIds: l.optionIds, quantity: l.quantity })),
+    promoCode: promoCode.trim() || undefined,
+  });
+  useEffect(() => {
+    if (cart.length === 0) return;
+    api<Quote>('/counter/quote', { json: JSON.parse(quoteBody) as unknown }).then(
+      (next) => {
+        setQuote({ body: quoteBody, quote: next });
+        setMessage(null);
+      },
+      (error: unknown) => {
+        setMessage(errorText(error));
+      },
+    );
+  }, [quoteBody, cart.length, version]);
+  const current = cart.length > 0 && quote?.body === quoteBody ? quote.quote : null;
 
   useEffect(() => {
     const fail = (error: unknown) => {
@@ -38,6 +57,7 @@ export default function NewOrder({ version }: { version: number }) {
         json: {
           serviceType: tableId ? 'DINE_IN' : 'TAKEAWAY',
           tableId: tableId || undefined,
+          promoCode: promoCode.trim() || undefined,
           items: cart.map((l) => ({
             itemId: l.item.id,
             optionIds: l.optionIds,
@@ -47,6 +67,7 @@ export default function NewOrder({ version }: { version: number }) {
         },
       });
       changeCart([]);
+      setPromoCode('');
       setMessage(`Đã tạo đơn #${String(order.orderNo)}, ${money(order.total)}.`);
     } catch (error) {
       setMessage(errorText(error));
@@ -104,12 +125,28 @@ export default function NewOrder({ version }: { version: number }) {
         </label>
         {message && <p role="status">{message}</p>}
         <CartLines cart={cart} disabled={sending} onChange={changeCart} />
+        <input
+          className="w-full rounded border p-2 uppercase"
+          aria-label="Mã giảm giá"
+          placeholder="Mã giảm giá (nếu có)"
+          maxLength={20}
+          value={promoCode}
+          onChange={(e) => {
+            setPromoCode(e.target.value);
+            setKey(crypto.randomUUID());
+          }}
+        />
+        {current && current.discount > 0 && (
+          <p>
+            {current.promotionName}: −{money(current.discount)}
+          </p>
+        )}
         <button
           className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
           disabled={sending || cart.length === 0}
           onClick={() => void send()}
         >
-          Tạo đơn · {money(orderTotal(cart.map(priced)))}
+          Tạo đơn · {money(current?.total ?? orderTotal(cart.map(priced)))}
         </button>
       </div>
     </section>

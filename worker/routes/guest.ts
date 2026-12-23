@@ -1,7 +1,9 @@
+import { createCall } from '../repo/calls';
+import { quoteCart } from '../domain/quote';
 import { Hono } from 'hono';
 import { getCookie, setCookie } from 'hono/cookie';
 import { AppError } from '../../shared/errors';
-import { createOrderSchema, enterSchema } from '../../shared/schemas';
+import { createOrderSchema, enterSchema, callSchema, quoteSchema } from '../../shared/schemas';
 import { createGuestOrder } from '../domain/createOrder';
 import { body, cookieOptions, type App } from '../http';
 import { notify } from '../notify';
@@ -47,6 +49,22 @@ guest.get('/orders', async (c) => {
     Date.now() - 24 * 60 * 60 * 1000,
   );
   return c.json({ orders });
+});
+
+guest.post('/quote', async (c) => {
+  await session(c.env.SESSION_SECRET, getCookie(c, 'hc_guest'));
+  return c.json(await quoteCart(c.env.DB, await body(c, quoteSchema, 'HC-ORD-302')));
+});
+
+/** Gọi nhân viên, xin tính tiền; mỗi bàn một yêu cầu đang chờ cho mỗi loại (BR-32). */
+guest.post('/calls', async (c) => {
+  const current = await session(c.env.SESSION_SECRET, getCookie(c, 'hc_guest'));
+  const { kind } = await body(c, callSchema);
+  const created = await createCall(c.env.DB, current.tableCode, kind, Date.now());
+  if (created === null) throw new AppError('HC-TBL-201');
+  // Bấm lại không phát thêm tin, để không tốn lượt đọc của quầy.
+  if (created) c.executionCtx.waitUntil(notify(c.env, 'call.changed', '', null));
+  return c.json({ ok: true });
 });
 
 guest.post('/orders', async (c) => {

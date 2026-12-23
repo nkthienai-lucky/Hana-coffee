@@ -1,7 +1,9 @@
 import qrcode from 'qrcode-generator';
+import { parseMoney } from '../../shared/price';
 import { useCallback, useEffect, useState } from 'react';
 import type { Checkout, Order, Payment } from '../../shared/api';
 import { api, errorText, money } from '../api';
+import PrintSlip, { type PrintRequest } from './PrintSlip';
 
 type Table = Checkout['tables'][number];
 const TAKEAWAY = 'takeaway';
@@ -41,6 +43,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
+  const [print, setPrint] = useState<PrintRequest | null>(null);
 
   const load = useCallback(() => {
     api<Checkout>('/counter/tables').then(setData, (error: unknown) => {
@@ -117,7 +120,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
         {selected === null && <p>Chọn một bàn để xem phiếu tính tiền.</p>}
         {selected !== null && (
           <Bill
-            key={selected}
+            key={`bill-${selected}`}
             title={table?.name ?? 'Mang đi cần xử lý'}
             orders={orders}
             payments={data.payments.filter((p) =>
@@ -127,6 +130,41 @@ export default function CheckoutPanel({ version }: { version: number }) {
             run={run}
           />
         )}
+        {orders.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {table?.session ? (
+              <button
+                className="rounded border px-4 py-2"
+                onClick={() => {
+                  setPrint({ path: `sessions/${table.session?.id ?? ''}`, kind: 'bill' });
+                }}
+              >
+                In phiếu tạm tính
+              </button>
+            ) : (
+              orders.map((o) => (
+                <button
+                  key={o.id}
+                  className="rounded border px-4 py-2"
+                  onClick={() => {
+                    setPrint({ path: `orders/${o.id}`, kind: 'bill' });
+                  }}
+                >
+                  In phiếu đơn #{o.orderNo}
+                </button>
+              ))
+            )}
+          </div>
+        )}
+        {print && (
+          <PrintSlip
+            request={print}
+            onClose={() => {
+              setPrint(null);
+            }}
+          />
+        )}
+        <Discount key={`discount-${selected ?? ''}`} orders={orders} onDone={load} />
         {table?.session && <TableActions table={table} tables={data.tables} run={run} />}
         {owed(orders) > 0 && (
           <div className="space-y-2 rounded border border-red-600 p-3">
@@ -215,7 +253,14 @@ function Bill({
               </span>
             ))}
           </span>
-          <span>{money(order.total)}</span>
+          <span className="text-right">
+            {order.discount > 0 && (
+              <span className="block text-sm">
+                {order.promotionName} −{money(order.discount)}
+              </span>
+            )}
+            {money(order.total)}
+          </span>
         </label>
       ))}
 
@@ -325,5 +370,102 @@ function TableActions({
         Đóng bàn
       </button>
     </div>
+  );
+}
+
+/** Giảm tay cần mã admin, chỉ cho đơn chưa trả (BR-27). */
+function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
+  const [form, setForm] = useState({ orderId: '', amount: '', reason: 'REGULAR', code: '' });
+  const [message, setMessage] = useState<string | null>(null);
+  const open = orders.filter((o) => o.status !== 'CANCELLED' && o.paymentStatus === 'UNPAID');
+  if (open.length === 0) return null;
+  const orderId = open.some((o) => o.id === form.orderId) ? form.orderId : (open[0]?.id ?? '');
+
+  const submit = async () => {
+    setMessage(null);
+    const amount = parseMoney(form.amount);
+    if (amount === null) {
+      setMessage('Số tiền giảm chưa đúng.');
+      return;
+    }
+    try {
+      await api('/admin/elevate', { json: { code: form.code } });
+      await api(`/counter/orders/${orderId}/discount`, {
+        json: { amount, reason: form.reason },
+      });
+      setForm({ ...form, amount: '', code: '' });
+      setMessage('Đã giảm.');
+      onDone();
+    } catch (error) {
+      setMessage(errorText(error));
+    } finally {
+      await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
+    }
+  };
+
+  return (
+    <details>
+      <summary>Giảm tay (cần mã admin)</summary>
+      <form
+        className="mt-2 flex flex-wrap gap-2"
+        aria-label="Giảm tay"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <select
+          className="rounded border p-2"
+          aria-label="Đơn được giảm"
+          value={orderId}
+          onChange={(e) => {
+            setForm({ ...form, orderId: e.target.value });
+          }}
+        >
+          {open.map((o) => (
+            <option key={o.id} value={o.id}>
+              Đơn #{o.orderNo} · {money(o.subtotal)}
+            </option>
+          ))}
+        </select>
+        <input
+          className="w-32 rounded border p-2"
+          aria-label="Số tiền giảm"
+          placeholder="Số tiền giảm"
+          inputMode="numeric"
+          required
+          value={form.amount}
+          onChange={(e) => {
+            setForm({ ...form, amount: e.target.value });
+          }}
+        />
+        <select
+          className="rounded border p-2"
+          aria-label="Lý do giảm"
+          value={form.reason}
+          onChange={(e) => {
+            setForm({ ...form, reason: e.target.value });
+          }}
+        >
+          <option value="REGULAR">Khách quen</option>
+          <option value="COMPLAINT">Đền bù</option>
+          <option value="OTHER">Khác</option>
+        </select>
+        <input
+          className="w-32 rounded border p-2"
+          aria-label="Mã admin để giảm"
+          placeholder="Mã admin"
+          type="password"
+          inputMode="numeric"
+          required
+          value={form.code}
+          onChange={(e) => {
+            setForm({ ...form, code: e.target.value });
+          }}
+        />
+        <button className="rounded border px-4 py-2">Giảm</button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </details>
   );
 }

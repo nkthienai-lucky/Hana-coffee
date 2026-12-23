@@ -1,3 +1,5 @@
+import { PROMOTIONS_JSON } from '../repo/promotions';
+import { bestDiscount, type Promotion } from '../../shared/promotion';
 import type { Menu, MenuItem, Order, OrderLine } from '../../shared/api';
 import { businessDate } from '../../shared/businessDate';
 import { AppError } from '../../shared/errors';
@@ -79,6 +81,18 @@ export function insertLines(
     );
 }
 
+/** Tạm tính, mức giảm lớn nhất và tổng phải trả. */
+export function priceOrder(
+  subtotal: number,
+  promotions: readonly Promotion[],
+  now: number,
+  code?: string,
+) {
+  const best = bestDiscount(promotions, subtotal, now, code);
+  if (!best) throw new AppError('HC-PRM-601');
+  return { ...best, subtotal, total: subtotal - best.discount };
+}
+
 interface InsertedRow {
   order_no: number;
   payment_status: Order['paymentStatus'];
@@ -109,10 +123,11 @@ export async function createGuestOrder(
       `SELECT EXISTS (SELECT 1 FROM orders WHERE idempotency_key = ?1) AS used,
          (SELECT json_object('id', id, 'name', name) FROM dining_tables
           WHERE qr_code = ?2 AND active = 1) AS dining_table,
-         ${MENU_JSON} AS menu`,
+         ${MENU_JSON} AS menu,
+         ${PROMOTIONS_JSON} AS promotions`,
     )
     .bind(key, guest.tableCode)
-    .first<{ used: number; dining_table: string | null; menu: string }>();
+    .first<{ used: number; dining_table: string | null; menu: string; promotions: string }>();
   if (!read) throw new AppError('HC-SYS-901');
   if (read.used) {
     const existing = await findByKey(db, key, guest.guestId);
@@ -128,7 +143,13 @@ export async function createGuestOrder(
     lineId: `oit_${crypto.randomUUID()}`,
     unitPrice: unitPrice(l),
   }));
-  const total = orderTotal(lines);
+  const price = priceOrder(
+    orderTotal(lines),
+    JSON.parse(read.promotions) as Promotion[],
+    now,
+    input.promoCode,
+  );
+  const { subtotal, total } = price;
   if (total !== input.expectedTotal) throw new AppError('HC-ORD-304', { total }); // BR-01
 
   const date = businessDate(now, dayCutoff);
@@ -154,10 +175,11 @@ export async function createGuestOrder(
     db
       .prepare(
         `INSERT INTO orders (id, business_date, order_no, source, service_type, session_id,
-           guest_id, nickname, note, subtotal, total, idempotency_key, created_at, updated_at)
+           guest_id, nickname, note, subtotal, total, idempotency_key, created_at, updated_at,
+           discount, promotion_id, promotion_name, payment_status)
          SELECT ?5, ?6, (SELECT last_no FROM counters WHERE business_date = ?6), 'QR', 'DINE_IN',
            (SELECT id FROM table_sessions WHERE table_id = ?1 AND closed_at IS NULL),
-           ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?12
+           ?7, ?8, ?9, ?13, ?10, ?11, ?12, ?12, ?14, ?15, ?16, ?17
          WHERE ${WITHIN_LIMITS}
          RETURNING order_no, payment_status, discount`,
       )
@@ -171,6 +193,12 @@ export async function createGuestOrder(
         total,
         key,
         now,
+        subtotal,
+        price.discount,
+        price.promotionId,
+        price.promotionName,
+        // BR-26: đơn 0đ coi như đã trả, không tạo khoản thanh toán
+        total === 0 ? 'PAID' : 'UNPAID',
       ),
     insertLines(db, id, lines),
     db
@@ -205,8 +233,9 @@ export async function createGuestOrder(
     serviceType: 'DINE_IN',
     status: 'PENDING',
     paymentStatus: row.payment_status,
-    subtotal: total,
+    subtotal,
     discount: row.discount,
+    promotionName: price.promotionName,
     total,
     note: input.note ?? null,
     nickname: input.nickname ?? null,

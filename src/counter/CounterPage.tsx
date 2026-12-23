@@ -5,6 +5,7 @@ import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 import CheckoutPanel from './CheckoutPanel';
 import NewOrder from './NewOrder';
+import PrintSlip, { type PrintRequest } from './PrintSlip';
 import ShopPanel from './ShopPanel';
 import { useBell } from './useBell';
 
@@ -94,10 +95,18 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const now = useNow(15_000);
   const pending = useMemo(
-    () => board.data?.orders.filter((o) => o.status === 'PENDING').map((o) => o.id) ?? null,
+    // Chuông cho đơn mới và cả khi khách gọi.
+    () =>
+      board.data
+        ? [
+            ...board.data.orders.filter((o) => o.status === 'PENDING').map((o) => o.id),
+            ...board.data.calls.map((c) => c.id),
+          ]
+        : null,
     [board.data],
   );
   const bell = useBell(pending);
+  const [print, setPrint] = useState<PrintRequest | null>(null);
 
   if (board.failure instanceof ApiError && NO_ACCESS.includes(board.failure.code)) {
     const revoked = board.failure.code === 'HC-AUTH-105';
@@ -167,6 +176,34 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       )}
       {message && <p role="status">{message}</p>}
       {board.failure !== null && <p role="alert">{errorText(board.failure)}</p>}
+      {board.data?.calls.map((call) => (
+        <p key={call.id} className="flex gap-3 rounded border-2 border-amber-500 bg-amber-100 p-2">
+          <span className="grow font-semibold">
+            {call.tableName}: {call.kind === 'BILL' ? 'xin tính tiền' : 'gọi nhân viên'}
+          </span>
+          <button
+            className="rounded border bg-white px-4 py-1"
+            onClick={() => {
+              api(`/counter/calls/${call.id}/done`, { method: 'POST' }).then(
+                () => board.refresh(),
+                (error: unknown) => {
+                  setMessage(errorText(error));
+                },
+              );
+            }}
+          >
+            Đã xử lý
+          </button>
+        </p>
+      ))}
+      {print && (
+        <PrintSlip
+          request={print}
+          onClose={() => {
+            setPrint(null);
+          }}
+        />
+      )}
       {tab === 'new' && <NewOrder version={version} />}
       {tab === 'checkout' && <CheckoutPanel version={version} />}
       <div className={`gap-3 md:grid-cols-4 ${tab === 'orders' ? 'grid' : 'hidden'}`}>
@@ -196,7 +233,18 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                       </li>
                     ))}
                   </ul>
-                  <p>{money(order.total)}</p>
+                  <p className="flex justify-between">
+                    <span>{money(order.total)}</span>
+                    <button
+                      className="text-sm underline"
+                      aria-label={`In phiếu pha chế đơn ${String(order.orderNo)}`}
+                      onClick={() => {
+                        setPrint({ path: `orders/${order.id}`, kind: 'kitchen' });
+                      }}
+                    >
+                      In phiếu pha
+                    </button>
+                  </p>
                   <div className="mt-2 flex gap-2">
                     {order.status === 'PENDING' && (
                       <button

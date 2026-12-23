@@ -1,3 +1,4 @@
+import { allPromotions } from '../repo/promotions';
 import { Hono } from 'hono';
 import type { z } from 'zod';
 import { AppError } from '../../shared/errors';
@@ -7,6 +8,7 @@ import {
   optionGroupSchema,
   optionSchema,
   tableSchema,
+  promotionSchema,
 } from '../../shared/schemas';
 import { requireAdmin } from '../auth/access';
 import { randomCode } from '../auth/crypto';
@@ -19,6 +21,7 @@ const SCHEMAS = {
   items: itemSchema,
   'option-groups': optionGroupSchema,
   options: optionSchema,
+  promotions: promotionSchema,
 } as const;
 
 /** Sai khóa ngoại hoặc ràng buộc (ví dụ nhóm không tồn tại, max < min) là lỗi của yêu cầu. */
@@ -72,6 +75,11 @@ menuAdmin.post('/tables/:id/rotate-code', async (c) => {
   );
   if (!found) throw new AppError('HC-SYS-905');
   return c.json({ ok: true });
+});
+
+menuAdmin.get('/promotions', async (c) => {
+  await requireAdmin(c);
+  return c.json({ promotions: await allPromotions(c.env.DB) });
 });
 
 menuAdmin.get('/menu', async (c) => {

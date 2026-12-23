@@ -47,6 +47,7 @@ export interface Order {
   paymentStatus: 'UNPAID' | 'PAID' | 'REFUND_DUE' | 'REFUNDED';
   subtotal: number;
   discount: number;
+  promotionName: string | null;
   total: number;
   note: string | null;
   nickname: string | null;
@@ -61,7 +62,13 @@ export interface Board {
 }
 export interface LiveMessage {
   v: 1;
-  type: 'order.created' | 'order.changed' | 'payment.changed' | 'menu.changed' | 'shop.changed';
+  type:
+    | 'order.created'
+    | 'order.changed'
+    | 'payment.changed'
+    | 'call.changed'
+    | 'menu.changed'
+    | 'shop.changed';
   orderId?: string;
   version: number;
 }
@@ -116,4 +123,16 @@ export interface BankAccount {
   bin: string;
   accountNumber: string;
   accountName: string;
+}
+
+export interface Quote {
+  subtotal: number;
+  discount: number;
+  promotionName: string | null;
+  total: number;
+}
+export interface Slip {
+  shopName: string;
+  title: string;
+  orders: Order[];
 }

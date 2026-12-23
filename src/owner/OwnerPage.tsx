@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
 import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
+import PromoAdmin from '../menu/PromoAdmin';
 import TablesAdmin from '../menu/TablesAdmin';
 
 interface Device {
@@ -134,6 +135,13 @@ export default function OwnerPage() {
         <summary className="font-semibold">Bàn và mã QR</summary>
         <div className="pt-3">
           <TablesAdmin />
+        </div>
+      </details>
+
+      <details>
+        <summary className="font-semibold">Khuyến mãi</summary>
+        <div className="pt-3">
+          <PromoAdmin />
         </div>
       </details>
 

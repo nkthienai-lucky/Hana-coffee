@@ -1,3 +1,4 @@
+import { activePromotions } from '../repo/promotions';
 import type { Order } from '../../shared/api';
 import { businessDate } from '../../shared/businessDate';
 import { AppError } from '../../shared/errors';
@@ -5,7 +6,7 @@ import { orderTotal, unitPrice } from '../../shared/price';
 import type { CounterOrderInput } from '../../shared/schemas';
 import { loadMenu } from '../repo/menu';
 import { selectOrders } from '../repo/orders';
-import { insertLines, priceLines } from './createOrder';
+import { insertLines, priceLines, priceOrder } from './createOrder';
 
 /** Trả đơn cũ khi cùng máy quầy gửi lại khóa; máy khác hoặc đơn của khách thì từ chối (BR-06). */
 async function findByKey(db: D1Database, key: string, actor: string): Promise<Order | null> {
@@ -57,7 +58,8 @@ export async function createCounterOrder(
     lineId: `oit_${crypto.randomUUID()}`,
     unitPrice: unitPrice(l),
   }));
-  const total = orderTotal(lines);
+  const price = priceOrder(orderTotal(lines), await activePromotions(db), now, input.promoCode);
+  const { total } = price;
   const date = businessDate(now, dayCutoff);
   const id = `ord_${crypto.randomUUID()}`;
   try {
@@ -78,10 +80,11 @@ export async function createCounterOrder(
       db
         .prepare(
           `INSERT INTO orders (id, business_date, order_no, source, service_type, session_id,
-             nickname, note, status, subtotal, total, idempotency_key, created_at, updated_at)
+             nickname, note, status, subtotal, total, idempotency_key, created_at, updated_at,
+             discount, promotion_id, promotion_name, payment_status)
            VALUES (?1, ?2, (SELECT last_no FROM counters WHERE business_date = ?2), 'COUNTER', ?3,
              (SELECT id FROM table_sessions WHERE table_id = ?4 AND closed_at IS NULL),
-             ?5, ?6, 'CONFIRMED', ?7, ?7, ?8, ?9, ?9)`,
+             ?5, ?6, 'CONFIRMED', ?10, ?7, ?8, ?9, ?9, ?11, ?12, ?13, ?14)`,
         )
         .bind(
           id,
@@ -93,6 +96,11 @@ export async function createCounterOrder(
           total,
           key,
           now,
+          price.subtotal,
+          price.discount,
+          price.promotionId,
+          price.promotionName,
+          total === 0 ? 'PAID' : 'UNPAID',
         ),
       insertLines(db, id, lines),
       db

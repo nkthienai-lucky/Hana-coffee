@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Menu, Order } from '../../shared/api';
+import type { Menu, Order, Quote } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
@@ -69,7 +69,40 @@ function Ordering({ tableName }: { tableName: string }) {
     void loadMenu();
   }, []);
 
-  const total = orderTotal(cart.map(priced));
+  // Giá có khuyến mãi do server tính (BR-26); chưa có báo giá thì hiện tạm tính.
+  const [promoCode, setPromoCode] = useState('');
+  const [quoted, setQuoted] = useState<{ key: string; quote?: Quote; error?: string } | null>(null);
+  const cartItems = cart.map((l) => ({
+    itemId: l.item.id,
+    optionIds: l.optionIds,
+    quantity: l.quantity,
+    note: l.note.trim() || undefined,
+  }));
+  const quoteBody = JSON.stringify({
+    items: cart.map((l) => ({ itemId: l.item.id, optionIds: l.optionIds, quantity: l.quantity })),
+    promoCode: promoCode.trim() || undefined,
+  });
+  // Tăng khi server từ chối giá, để hỏi lại dù giỏ và thực đơn không đổi (khuyến mãi vừa hết).
+  const [quoteRound, setQuoteRound] = useState(0);
+  const quoteKey = `${String(quoteRound)}|${quoteBody}|${menu ? JSON.stringify(menu.categories) : ''}`;
+  useEffect(() => {
+    if (cart.length === 0) return;
+    const timer = window.setTimeout(() => {
+      api<Quote>('/guest/quote', { json: JSON.parse(quoteBody) as unknown }).then(
+        (quote) => {
+          setQuoted({ key: quoteKey, quote });
+        },
+        (error: unknown) => {
+          setQuoted({ key: quoteKey, error: errorText(error) });
+        },
+      );
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [quoteBody, quoteKey, cart.length]);
+  const current = cart.length > 0 && quoted?.key === quoteKey ? quoted : null;
+  const total = current?.quote?.total ?? orderTotal(cart.map(priced));
   // Thông báo đã gửi chỉ còn đúng khi đơn vẫn chờ quán nhận.
   const sent = orders.data?.orders.find((o) => o.id === sentId);
   const notice =
@@ -90,20 +123,18 @@ function Ordering({ tableName }: { tableName: string }) {
       const { order } = await api<{ order: Order }>('/guest/orders', {
         headers: { 'Idempotency-Key': key },
         json: {
-          items: cart.map((l) => ({
-            itemId: l.item.id,
-            optionIds: l.optionIds,
-            quantity: l.quantity,
-            note: l.note.trim() || undefined,
-          })),
+          items: cartItems,
+          promoCode: promoCode.trim() || undefined,
           expectedTotal: total,
         },
       });
       changeCart([]);
+      setPromoCode('');
       setSentId(order.id);
       await orders.refresh();
     } catch (error) {
       setMessage(errorText(error));
+      setQuoteRound((n) => n + 1);
       // Giá hoặc món đã đổi: tải lại thực đơn và giữ giỏ.
       if (error instanceof ApiError && ['HC-ORD-303', 'HC-ORD-304'].includes(error.code)) {
         const fresh = await api<Menu>('/menu');
@@ -139,6 +170,8 @@ function Ordering({ tableName }: { tableName: string }) {
         </section>
       ))}
 
+      <CallButtons />
+
       {menu.categories.map((category) => (
         <section key={category.id}>
           <h2 className="mb-2 font-semibold">{category.name}</h2>
@@ -171,6 +204,26 @@ function Ordering({ tableName }: { tableName: string }) {
       <footer className="sticky bottom-0 -mx-4 space-y-2 border-t bg-white p-4">
         {notice !== null && <p role="status">{notice}</p>}
         <CartLines cart={cart} disabled={sending} onChange={changeCart} />
+        {cart.length > 0 && (
+          <input
+            className="w-full rounded border px-2 py-1 uppercase"
+            aria-label="Mã giảm giá"
+            placeholder="Mã giảm giá (nếu có)"
+            maxLength={20}
+            disabled={sending}
+            value={promoCode}
+            onChange={(e) => {
+              setPromoCode(e.target.value);
+              setKey(crypto.randomUUID());
+            }}
+          />
+        )}
+        {current?.error && <p role="alert">{current.error}</p>}
+        {current?.quote && current.quote.discount > 0 && (
+          <p className="text-sm">
+            {current.quote.promotionName}: −{money(current.quote.discount)}
+          </p>
+        )}
         <button
           className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
           disabled={sending || cart.length === 0 || !menu.acceptingOrders}
@@ -180,5 +233,42 @@ function Ordering({ tableName }: { tableName: string }) {
         </button>
       </footer>
     </main>
+  );
+}
+
+function CallButtons() {
+  const [message, setMessage] = useState<string | null>(null);
+  const call = (kind: 'STAFF' | 'BILL') => {
+    api('/guest/calls', { json: { kind } }).then(
+      () => {
+        setMessage('Đã báo quán, nhân viên sẽ tới ngay.');
+      },
+      (error: unknown) => {
+        setMessage(errorText(error));
+      },
+    );
+  };
+  return (
+    <div className="space-y-1">
+      <div className="flex gap-2">
+        {(
+          [
+            ['STAFF', 'Gọi nhân viên'],
+            ['BILL', 'Xin tính tiền'],
+          ] as const
+        ).map(([kind, label]) => (
+          <button
+            key={kind}
+            className="min-h-11 grow rounded border"
+            onClick={() => {
+              call(kind);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {message && <p className="text-sm">{message}</p>}
+    </div>
   );
 }
