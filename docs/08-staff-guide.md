@@ -12,7 +12,7 @@ In trang này và để cạnh máy quầy.
 
 ## 1. Đầu ca
 1. Mở app Hana trên máy tính bảng, kiểm thấy **● Đang kết nối**.
-2. Bấm **Bật chuông**.
+2. Bấm **Bật chuông**. Bấm **Thực đơn**: nếu thấy **Đã ngừng nhận đơn QR (bấm để mở)** thì bấm để mở.
 3. Vào **Bàn và thu tiền**, nhập **Tiền đầu ca** (số tiền lẻ trong hộc), bấm **Mở ca**.
 
 ## 2. Đơn khách gọi bằng QR (tab **Đơn**)
@@ -26,9 +26,11 @@ In trang này và để cạnh máy quầy.
 Chọn món, chọn bàn (hoặc mang đi), bấm **Tạo đơn**.
 
 ## 4. Thu tiền (tab **Bàn và thu tiền**)
-1. Chọn bàn (hoặc **Mang đi cần xử lý**). Cần giấy thì **In phiếu tạm tính**.
+1. Chọn bàn (hoặc **Mang đi cần xử lý**). Cần giấy thì **In phiếu tạm tính** (đơn mang đi: **In phiếu đơn #…**).
 2. Bấm **Tiền mặt** hoặc **Chuyển khoản**.
-3. Chuyển khoản: cho khách quét mã. **Chỉ bấm "Đã nhận" khi app ngân hàng của quán báo tiền vào.** Ảnh chụp của khách không phải bằng chứng.
+3. Nhận đủ tiền rồi **bấm "Đã nhận …đ"**. Chưa bấm thì đơn vẫn là chưa trả.
+   - Tiền mặt: cầm tiền rồi bấm.
+   - Chuyển khoản: cho khách quét mã, **chỉ bấm khi app ngân hàng của quán báo tiền vào.** Ảnh chụp của khách không phải bằng chứng.
 4. Khách về hẳn thì bấm **Đóng bàn**.
 
 Khách đổi cách trả: bấm **Đổi cách trả**. Đổi hoặc gộp bàn: ô **Chuyển hoặc gộp bàn…**.
@@ -37,7 +39,7 @@ Khách đổi cách trả: bấm **Đổi cách trả**. Đổi hoặc gộp bà
 ## 5. Hết món, quá tải
 Bấm **Thực đơn** ở góc trên:
 - Bấm tên món hoặc tùy chọn để báo hết, bấm lần nữa để bán lại.
-- Đông quá thì bấm nút **Đang nhận đơn QR** để tạm ngừng.
+- Đông quá thì bấm **Đang nhận đơn QR (bấm để tạm ngừng)**; hết đông thì bấm **Đã ngừng nhận đơn QR (bấm để mở)**.
 
 ## 6. Cuối ca
 Đếm tiền trong hộc, vào **Bàn và thu tiền**, nhập **Tiền đếm được**, bấm **Chốt ca**.
@@ -45,8 +47,8 @@ Bấm **Thực đơn** ở góc trên:
 ## 7. Khi có sự cố
 | Thấy gì | Làm gì |
 | :--- | :--- |
-| **○ Kết nối chậm** | App tự cập nhật vài giây một lần, vẫn dùng được |
-| Mất mạng hẳn | Ghi đơn và tiền ra giấy, dùng thực đơn giấy. Có mạng lại thì nhập ở **Tạo đơn** và thu tiền |
+| **○ Kết nối chậm** | App tự cập nhật vài giây một lần, vẫn dùng được. Nếu kèm báo **Mất mạng** thì xem dòng dưới |
+| Mất mạng hẳn | Ghi đơn và tiền ra giấy, dùng thực đơn giấy. Có mạng lại thì nhập ở **Tạo đơn**, bấm tiếp các nút trên thẻ đơn cho tới khi giao (đơn đã pha rồi, đừng pha lại), rồi thu tiền |
 | Máy báo đã bị thu hồi hoặc đòi mã kích hoạt | Gọi chủ quán lấy mã mới |
-| Chuông không kêu | Bấm **Bật chuông**, tăng âm lượng máy, để app mở trên màn hình |
+| Chuông không kêu | Bấm **Bật chuông** (hoặc **Chuông đang tắt** để bật lại), tăng âm lượng máy, để app mở trên màn hình |
 | Máy in không in | Đọc đơn trên màn hình; in lại không đổi số tiền |
