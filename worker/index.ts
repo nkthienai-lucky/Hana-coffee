@@ -17,6 +17,7 @@ import { counter } from './routes/counter';
 import { google } from './routes/google';
 import { menuAdmin } from './routes/menuAdmin';
 import { guest } from './routes/guest';
+import { inventoryRoutes } from './routes/inventory';
 import { verify } from './session';
 
 export { ShopHub } from './hub/ShopHub';
@@ -94,6 +95,7 @@ app.route('/owner', owner);
 app.route('/owner', menuAdmin);
 app.route('/owner', ownerReports);
 app.route('/webhooks', webhooks);
+app.route('/owner', inventoryRoutes);
 app.route('/device', device);
 app.route('/admin', admin);
 app.route('/auth/google', google);

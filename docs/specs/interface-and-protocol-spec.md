@@ -111,6 +111,10 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `counter/orders` | `{serviceType, tableId?, items, note?, nickname?, promoCode?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
 | `GET counter/tables` | — | `{tables: [{id, name, session: {id, openedAt} \| null, orders}], takeaway: orders, payments: [{id, payCode, method, amount, status, vietQr, orderIds}]}` |
 | `counter/sessions/:id/move` | `{tableId, merge?}`; bàn đích có khách mà thiếu `merge` thì `HC-TBL-203` | `{ok}` |
+| `owner/inventory` | — | `{ingredients: [{id, name, unit, stock, lowThreshold, active}], recipes: [{ownerType, ownerId, ingredientId, quantity}]}` |
+| `owner/ingredients`, `owner/ingredients/:id` | `{name, unit, lowThreshold}`; PATCH `{name?, lowThreshold?, active?}` | `{id}` / `{ok}` |
+| `owner/ingredients/:id/moves` | `{type: RECEIVE \| COUNT, quantity}` | `{ok}` |
+| `owner/recipes/{items\|options}/:id` (PUT) | `{lines: [{ingredientId, quantity}]}` | `{ok}` |
 | `owner/shifts` | — | `{shifts: [{id, openedAt, closedAt, openingCash, countedCash, expectedCash, difference}]}` |
 | `owner/zalo/links` | — | `{links: [chatId]}` |
 | `counter/print/*` | — | `{shopName, title, orders}` |

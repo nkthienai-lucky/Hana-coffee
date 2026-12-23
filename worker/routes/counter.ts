@@ -1,3 +1,4 @@
+import { lowStock } from '../repo/inventory';
 import { counterShifts } from './reports';
 import { finishCall, openCalls } from '../repo/calls';
 import { Hono } from 'hono';
@@ -33,6 +34,7 @@ counter.get('/board', async (c) => {
     acceptingOrders: await getSetting(c.env.DB, 'accepting_orders', false),
     calls: await openCalls(c.env.DB),
     orders,
+    lowStock: await lowStock(c.env.DB),
   };
   return c.json(board);
 });

@@ -36,7 +36,8 @@
 | Mã | Tính năng | Cột mốc | Trạng thái |
 | :--- | :--- | :--- | :--- |
 | FR-01 → FR-11, FR-13 → FR-17, FR-21, FR-22 | Thực đơn, QR bàn, gọi món, màn quầy, đơn tại quầy, bàn, thu tiền, đăng nhập, cài lên máy tính bảng | `M1` | `IN_QA` |
-| FR-12, FR-18 | Tự xác nhận tiền, trừ nguyên liệu | `M2` | `PLANNED` |
+| FR-12 | Tự xác nhận tiền (để sau, theo quyết định của chủ dự án) | `M2` | `PLANNED` |
+| FR-18 | Trừ nguyên liệu | `M2` | `IN_QA` |
 | FR-19, FR-20 | Quét QR đơn, nhiều quán | `M3` | `PLANNED` |
 
 ## 5. Quyết định mở

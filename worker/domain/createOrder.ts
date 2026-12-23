@@ -30,7 +30,12 @@ function priceLine(item: MenuItem, line: CreateOrderInput['items'][number]) {
       if (option.soldOut) {
         throw new AppError('HC-ORD-303', { itemNames: [`${item.name} (${option.name})`] });
       }
-      options.push({ group: group.name, name: option.name, priceDelta: option.priceDelta });
+      options.push({
+        id: option.id,
+        group: group.name,
+        name: option.name,
+        priceDelta: option.priceDelta,
+      });
       chosen.delete(option.id);
     }
   }

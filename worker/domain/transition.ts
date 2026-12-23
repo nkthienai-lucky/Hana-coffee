@@ -1,6 +1,7 @@
 import type { Order } from '../../shared/api';
 import { AppError } from '../../shared/errors';
 import { isTransition, mayTransition, type OrderStatus } from '../../shared/order';
+import { consumeForOrder } from '../repo/inventory';
 import { selectOrders } from '../repo/orders';
 
 export async function transitionOrder(
@@ -36,6 +37,8 @@ export async function transitionOrder(
          WHERE id = ?4 AND status = ?5${unpaidOnly}`,
       )
       .bind(to, cancelling ? reason : null, now, orderId, from),
+    // Phải đứng ngay sau câu UPDATE: chỉ trừ kho khi chính yêu cầu này đổi được trạng thái.
+    ...(to === 'PREPARING' ? [consumeForOrder(db, orderId, actor.id, now)] : []),
     // Khoản đang chờ có đơn vừa hủy không còn đúng số tiền. Ghi nhật ký trước rồi mới bỏ.
     db
       .prepare(

@@ -26,7 +26,7 @@ Làm theo lát dọc, mỗi lát dùng thử được ngay:
 6. [ ] Chạy thử 3 ngày với 2–3 bàn, song song sổ giấy.
 
 ### M2 — Tự động hơn
-- [ ] Tự xác nhận chuyển khoản (`FR-12`), trừ nguyên liệu (`FR-18`), bật trả trước (`OD-02`).
+- [ ] Tự xác nhận chuyển khoản (`FR-12`), trừ nguyên liệu (`FR-18`, đã viết), bật trả trước (`OD-02`).
 
 ### M3 — Mở rộng
 - [ ] Chỉ làm `FR-19`, `FR-20` khi quán thật sự cần. Mỗi tính năng có đặc tả riêng.

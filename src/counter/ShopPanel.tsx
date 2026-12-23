@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Menu } from '../../shared/api';
 import { api, ApiError, errorText } from '../api';
+import InventoryAdmin from '../menu/InventoryAdmin';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
 import ReportsAdmin from '../menu/ReportsAdmin';
@@ -106,6 +107,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
           <TablesAdmin onError={fail} />
           <PromoAdmin onError={fail} />
           <ReportsAdmin onError={fail} />
+          <InventoryAdmin onError={fail} />
         </>
       ) : (
         <form

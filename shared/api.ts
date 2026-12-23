@@ -32,7 +32,8 @@ export interface Menu {
 
 export interface OrderLine {
   name: string;
-  options: { group: string; name: string; priceDelta: number }[];
+  /** `id` có từ `M2`, để trừ kho theo tùy chọn; đơn cũ không có. */
+  options: { id?: string; group: string; name: string; priceDelta: number }[];
   unitPrice: number;
   quantity: number;
   note: string | null;
@@ -59,6 +60,8 @@ export interface Board {
   acceptingOrders: boolean;
   calls: { id: string; tableName: string; kind: 'STAFF' | 'BILL'; createdAt: number }[];
   orders: Order[];
+  /** Nguyên liệu sắp hết (BR-34). */
+  lowStock: string[];
 }
 export interface LiveMessage {
   v: 1;
@@ -170,4 +173,22 @@ export interface ShiftSummary {
   expectedCash: number;
   /** `null` khi ca chưa chốt. */
   difference: number | null;
+}
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: string;
+  stock: number;
+  lowThreshold: number;
+  active: boolean;
+}
+export interface Inventory {
+  ingredients: Ingredient[];
+  recipes: {
+    ownerType: 'ITEM' | 'OPTION';
+    ownerId: string;
+    ingredientId: string;
+    quantity: number;
+  }[];
 }

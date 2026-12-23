@@ -65,3 +65,5 @@ erDiagram
 Chỉ thêm, không sửa migration đã chạy. Đổi hoặc bỏ cột theo ba lần phát hành: thêm cột mới, chuyển dữ liệu và code, rồi mới bỏ cột cũ.
 
 Sau `schema-v1.sql`: `0002` thêm `option_groups.active` và `options.active` (mặc định 1) để ẩn tùy chọn mà không xóa.
+
+`0003` thêm `ingredients`, `recipe_lines`, `stock_moves`; trigger giữ `ingredients.stock` bằng tổng biến động (`BR-33`, `BR-34`).
