@@ -11,6 +11,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
 - Sửa: thu hồi máy thì màn quầy đổi ngay, không đợi vài giây.
+- `M1` lát 3: quầy tạo đơn tại bàn hoặc mang đi; bàn, chuyển và gộp bàn, đóng bàn; thu tiền mặt hoặc VietQR, đổi cách trả, ghi đã hoàn; cài tài khoản nhận tiền.
 - `M1` lát 2: quản lý bàn, đổi mã, in QR khổ A4; chuông, giữ màn hình sáng, đồng hồ chờ, chọn lý do từ chối ở quầy; cài màn quầy lên máy tính bảng; khách chỉnh số ly và ghi chú.
 - `M1` lát 1c: quản lý thực đơn (thêm, sửa, ẩn món; nhóm món; tùy chọn), báo hết món và tạm ngừng nhận đơn trên màn quầy; máy khách cập nhật ngay.
 - Đổi: đăng nhập thử bằng token chỉ còn ở cục bộ; staging dùng mã kích hoạt.

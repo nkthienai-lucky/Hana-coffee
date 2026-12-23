@@ -6,6 +6,7 @@ import { requireDevice } from '../auth/access';
 import { transitionOrder } from '../domain/transition';
 import { body, type App } from '../http';
 import { notify, notifyAll } from '../notify';
+import { checkout } from './checkout';
 import { getSetting } from '../repo/menu';
 import { setAccepting, update } from '../repo/menuAdmin';
 import { selectOrders } from '../repo/orders';
@@ -17,6 +18,8 @@ counter.use(async (c, next) => {
   c.set('deviceId', device.id);
   await next();
 });
+
+counter.route('/', checkout);
 
 counter.get('/board', async (c) => {
   const orders = await selectOrders(

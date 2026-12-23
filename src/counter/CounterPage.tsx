@@ -3,11 +3,20 @@ import type { Board, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
+import CheckoutPanel from './CheckoutPanel';
+import NewOrder from './NewOrder';
 import ShopPanel from './ShopPanel';
 import { useBell } from './useBell';
 
 // Chưa đăng nhập, hoặc máy đã bị thu hồi.
 const NO_ACCESS = ['HC-AUTH-101', 'HC-AUTH-105'];
+
+type Tab = 'orders' | 'new' | 'checkout';
+const TABS: [Tab, string][] = [
+  ['orders', 'Đơn'],
+  ['new', 'Tạo đơn'],
+  ['checkout', 'Bàn và thu tiền'],
+];
 
 const COLUMNS: { status: OrderStatus; title: string; next: OrderStatus; action: string }[] = [
   { status: 'PENDING', title: 'Đơn mới', next: 'CONFIRMED', action: 'Nhận' },
@@ -67,6 +76,8 @@ export default function CounterPage() {
 
 function CounterBoard({ onLogin }: { onLogin: () => void }) {
   const [panel, setPanel] = useState(false);
+  const [tab, setTab] = useState<Tab>('orders');
+  const [version, setVersion] = useState(0);
   const [menuVersion, setMenuVersion] = useState(0);
   const board = useLive({
     role: 'counter',
@@ -75,6 +86,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     connectedPollMs: 60_000,
     stopOn: NO_ACCESS,
     onMessage: (type) => {
+      setVersion((v) => v + 1);
       if (type === 'menu.changed' || type === 'resync') setMenuVersion((v) => v + 1);
     },
   });
@@ -108,6 +120,20 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     <main className="space-y-3 p-4">
       <header className="flex gap-4 font-semibold">
         <span>Quầy</span>
+        <nav className="flex gap-1 font-normal">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              className={`rounded border px-3 ${tab === id ? 'bg-emerald-700 text-white' : ''}`}
+              aria-current={tab === id ? 'page' : undefined}
+              onClick={() => {
+                setTab(id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
         <span>{board.connected ? '● Đang kết nối' : '○ Kết nối chậm, đang tự cập nhật.'}</span>
         {!bell.on && (
           <button className="ml-auto rounded bg-amber-200 px-3 font-normal" onClick={bell.enable}>
@@ -141,7 +167,9 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       )}
       {message && <p role="status">{message}</p>}
       {board.failure !== null && <p role="alert">{errorText(board.failure)}</p>}
-      <div className="grid gap-3 md:grid-cols-4">
+      {tab === 'new' && <NewOrder version={version} />}
+      {tab === 'checkout' && <CheckoutPanel version={version} />}
+      <div className={`gap-3 md:grid-cols-4 ${tab === 'orders' ? 'grid' : 'hidden'}`}>
         {COLUMNS.map((column) => (
           <section key={column.status} aria-label={column.title} className="space-y-2">
             <h2 className="font-semibold">{column.title}</h2>

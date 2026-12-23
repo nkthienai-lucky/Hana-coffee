@@ -27,10 +27,21 @@ export async function transitionOrder(
       .bind(cancelling ? 'CANCEL' : 'STATUS', to, actor.id, logged, now, orderId, from),
     db
       .prepare(
-        `UPDATE orders SET status = ?, cancel_reason = ?, updated_at = ?
-         WHERE id = ? AND status = ?`,
+        // BR-12: hủy đơn đã trả thì chờ hoàn
+        `UPDATE orders SET status = ?1, cancel_reason = ?2, updated_at = ?3,
+           payment_status = CASE WHEN ?1 = 'CANCELLED' AND payment_status = 'PAID' AND total > 0
+             THEN 'REFUND_DUE' ELSE payment_status END
+         WHERE id = ?4 AND status = ?5`,
       )
       .bind(to, cancelling ? reason : null, now, orderId, from),
+    // Khoản đang chờ có đơn vừa hủy không còn đúng số tiền.
+    db
+      .prepare(
+        `UPDATE payments SET status = 'VOID' WHERE status = 'WAITING'
+         AND id IN (SELECT payment_id FROM payment_orders WHERE order_id = ?1)
+         AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'CANCELLED')`,
+      )
+      .bind(orderId),
   ]);
   const guest = await db
     .prepare('SELECT guest_id FROM orders WHERE id = ?')

@@ -5,6 +5,7 @@ interface OrderRow {
   id: string;
   order_no: number;
   table_name: string | null;
+  table_id: string | null;
   service_type: Order['serviceType'];
   status: OrderStatus;
   payment_status: Order['paymentStatus'];
@@ -37,7 +38,7 @@ function orderStatements(db: D1Database, where: string, ...params: (string | num
   return [
     db
       .prepare(
-        `SELECT o.id, o.order_no, t.name AS table_name, o.service_type, o.status, o.payment_status,
+        `SELECT o.id, o.order_no, t.name AS table_name, t.id AS table_id, o.service_type, o.status, o.payment_status,
               o.subtotal, o.discount, o.total, o.note, o.nickname, o.created_at, o.updated_at
        ${from}`,
       )
@@ -79,6 +80,7 @@ function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
     id: o.id,
     orderNo: o.order_no,
     tableName: o.table_name,
+    tableId: o.table_id,
     serviceType: o.service_type,
     status: o.status,
     paymentStatus: o.payment_status,

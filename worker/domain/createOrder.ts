@@ -44,7 +44,7 @@ function priceLine(item: MenuItem, line: CreateOrderInput['items'][number]) {
   };
 }
 
-function priceLines(menu: Menu, input: CreateOrderInput) {
+export function priceLines(menu: Menu, input: Pick<CreateOrderInput, 'items'>) {
   const items = new Map(menu.categories.flatMap((c) => c.items).map((i) => [i.id, i]));
   const found = input.items.map((line) => {
     const item = items.get(line.itemId);
@@ -54,6 +54,29 @@ function priceLines(menu: Menu, input: CreateOrderInput) {
   const soldOut = found.filter((f) => !orderable(f.item)).map((f) => f.item.name);
   if (soldOut.length > 0) throw new AppError('HC-ORD-303', { itemNames: soldOut });
   return found.map((f) => priceLine(f.item, f.line));
+}
+
+/** Một câu lệnh cho mọi dòng món; chỉ ghi khi đơn đã được chèn. */
+export function insertLines(
+  db: D1Database,
+  orderId: string,
+  lines: readonly (Omit<OrderLine, 'options'> & {
+    lineId: string;
+    itemId: string;
+    options: OrderLine['options'];
+  })[],
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO order_items (id, order_id, item_id, name, options, unit_price, quantity, note)
+       SELECT value->>'lineId', ?1, value->>'itemId', value->>'name', value->>'options',
+         value->>'unitPrice', value->>'quantity', value->>'note'
+       FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?1)`,
+    )
+    .bind(
+      orderId,
+      JSON.stringify(lines.map((l) => ({ ...l, options: JSON.stringify(l.options) }))),
+    );
 }
 
 interface InsertedRow {
@@ -149,15 +172,7 @@ export async function createGuestOrder(
         key,
         now,
       ),
-    // Một câu lệnh cho mọi dòng món.
-    db
-      .prepare(
-        `INSERT INTO order_items (id, order_id, item_id, name, options, unit_price, quantity, note)
-         SELECT value->>'lineId', ?1, value->>'itemId', value->>'name', value->>'options',
-           value->>'unitPrice', value->>'quantity', value->>'note'
-         FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?1)`,
-      )
-      .bind(id, JSON.stringify(lines.map((l) => ({ ...l, options: JSON.stringify(l.options) })))),
+    insertLines(db, id, lines),
     db
       .prepare(
         `INSERT INTO order_events (order_id, type, to_value, actor, created_at)
@@ -186,6 +201,7 @@ export async function createGuestOrder(
     id,
     orderNo: row.order_no,
     tableName: table.name,
+    tableId: table.id,
     serviceType: 'DINE_IN',
     status: 'PENDING',
     paymentStatus: row.payment_status,

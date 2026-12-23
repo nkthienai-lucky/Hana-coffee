@@ -31,10 +31,9 @@
 | `GET` | `/api/guest/orders` | Khách | Đơn của chính máy này |
 | `POST` | `/api/guest/orders/:id/cancel` | Khách | Hủy khi còn `PENDING` |
 | `GET` | `/api/counter/board` | Máy quầy | Đơn đang xử lý |
-| `GET` | `/api/counter/orders?paymentStatus=UNPAID` | Máy quầy | Đơn đã giao chưa trả (mang đi) |
 | `POST` | `/api/counter/orders` | Máy quầy | Tạo đơn tại quầy |
 | `POST` | `/api/counter/orders/:id/transition` | Máy quầy | `{from, to, reason?}` |
-| `GET` | `/api/counter/tables` | Máy quầy | Bàn, phiên mở, số còn phải thu |
+| `GET` | `/api/counter/tables` | Máy quầy | Bàn kèm phiên mở và đơn, đơn mang đi chưa trả, khoản đang chờ |
 | `POST` | `/api/counter/payments` | Máy quầy | `{orderIds, method}` → `payCode`, chuỗi VietQR |
 | `POST` | `/api/counter/payments/:id/confirm` | Máy quầy | Xác nhận đã nhận tiền |
 | `POST` | `/api/counter/payments/:id/void` | Máy quầy | Hủy khoản đang chờ |
@@ -110,6 +109,8 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `menu` | — | `{shop: {name}, acceptingOrders, categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
 | `counter/board` | — | `{acceptingOrders, calls: [{id, tableName, kind, createdAt}], orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
 | `counter/orders` | `{serviceType, tableId?, items, note?, nickname?, promoCode?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
+| `GET counter/tables` | — | `{tables: [{id, name, session: {id, openedAt} \| null, orders}], takeaway: orders, payments: [{id, payCode, method, amount, status, vietQr, orderIds}]}` |
+| `counter/sessions/:id/move` | `{tableId, merge?}`; bàn đích có khách mà thiếu `merge` thì `HC-TBL-203` | `{ok}` |
 | `counter/orders/:id/transition` | `{from, to, reason?}` | `{order}` |
 | `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'GUEST_CANCELLED'` | `{order}` |
 | `counter/payments` | `{orderIds, method: "CASH" \| "BANK_MANUAL"}` | `201 {payment: {id, payCode, method, amount, status, vietQr}}`; `vietQr` là `null` khi tiền mặt |
