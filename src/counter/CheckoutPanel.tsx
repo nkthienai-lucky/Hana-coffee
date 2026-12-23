@@ -3,6 +3,7 @@ import { parseMoney } from '../../shared/price';
 import { useCallback, useEffect, useState } from 'react';
 import type { Checkout, Order, Payment } from '../../shared/api';
 import { api, errorText, money } from '../api';
+import ShiftBar from './ShiftBar';
 import PrintSlip, { type PrintRequest } from './PrintSlip';
 
 type Table = Checkout['tables'][number];
@@ -86,6 +87,9 @@ export default function CheckoutPanel({ version }: { version: number }) {
 
   return (
     <section className="grid gap-4 md:grid-cols-[1fr_2fr]" aria-label="Bàn và thu tiền">
+      <div className="md:col-span-2">
+        <ShiftBar />
+      </div>
       <ul className="space-y-2">
         {data.tables.map((t) => (
           <li key={t.id}>

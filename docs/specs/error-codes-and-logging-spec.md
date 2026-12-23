@@ -60,6 +60,7 @@ interface AppError {
 | **HC-SYS-903** | 400 | Không | Dữ liệu sai ngoài phạm vi đơn hàng, thiếu `Idempotency-Key` | Yêu cầu chưa hợp lệ. |
 | **HC-SYS-904** | 403 | Không | `Origin` không trùng nguồn | Yêu cầu bị từ chối. |
 | **HC-SYS-905** | 404 | Không | Không có đối tượng (quầy, chủ quán) | Không tìm thấy. |
+| **HC-SYS-906** | 409 | Không | Chưa có secret `ZALO_BOT_TOKEN` hoặc Zalo từ chối đăng ký webhook | Chưa cài bot Zalo. |
 
 `HC-ORD-307` cố ý không phân biệt "không tồn tại" với "không phải của bạn".
 

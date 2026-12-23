@@ -113,15 +113,18 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     return <Activate notice={revoked ? board.failure.message : null} onDone={onLogin} />;
   }
 
-  const move = async (order: Order, to: OrderStatus, reason?: string) => {
+  const move = async (order: Order, to: OrderStatus, reason?: string, adminCode?: string) => {
     setMessage(null);
     try {
+      if (adminCode) await api('/admin/elevate', { json: { code: adminCode } });
       await api(`/counter/orders/${order.id}/transition`, {
         json: { from: order.status, to, reason },
       });
     } catch (error) {
       setMessage(errorText(error));
     }
+    if (adminCode) await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
+    setRejecting(null);
     await board.refresh();
   };
 
@@ -264,36 +267,25 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                       {column.action}
                     </button>
                   </div>
-                  {rejecting === order.id && order.status === 'PENDING' && (
-                    <div className="mt-2 flex flex-wrap gap-2" aria-label="Lý do từ chối">
-                      {REJECT_REASONS.map(([reason, label]) => (
-                        <button
-                          key={reason}
-                          className="rounded border border-red-600 px-3 py-2"
-                          onClick={() => void move(order, 'CANCELLED', reason)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                      <form
-                        className="flex w-full gap-2"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const text = new FormData(event.currentTarget).get('other') as string;
-                          void move(order, 'CANCELLED', `OTHER:${text}`);
-                        }}
-                      >
-                        <input
-                          className="grow rounded border px-2"
-                          name="other"
-                          aria-label="Lý do khác"
-                          placeholder="Lý do khác"
-                          required
-                          maxLength={200}
-                        />
-                        <button className="rounded border border-red-600 px-3 py-2">Hủy đơn</button>
-                      </form>
-                    </div>
+                  {order.status !== 'PENDING' && (
+                    <button
+                      className="mt-2 text-sm underline"
+                      aria-label={`Hủy đơn ${String(order.orderNo)}`}
+                      aria-expanded={rejecting === order.id}
+                      onClick={() => {
+                        setRejecting(rejecting === order.id ? null : order.id);
+                      }}
+                    >
+                      Hủy đơn
+                    </button>
+                  )}
+                  {rejecting === order.id && (
+                    <CancelForm
+                      needsAdmin={order.status === 'PREPARING' || order.status === 'READY'}
+                      onCancel={(reason, adminCode) =>
+                        void move(order, 'CANCELLED', reason, adminCode)
+                      }
+                    />
                   )}
                 </article>
               ))}
@@ -379,5 +371,69 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
         </form>
       )}
     </main>
+  );
+}
+
+/** Mọi lần hủy có lý do; đơn đã bắt đầu pha cần mã admin (BR-09). */
+function CancelForm({
+  needsAdmin,
+  onCancel,
+}: {
+  needsAdmin: boolean;
+  onCancel: (reason: string, adminCode?: string) => void;
+}) {
+  const [code, setCode] = useState('');
+  const [other, setOther] = useState('');
+  const locked = needsAdmin && !/^\d{6}$/.test(code);
+  const cancel = (reason: string) => {
+    onCancel(reason, needsAdmin ? code : undefined);
+  };
+  return (
+    <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Lý do hủy">
+      {needsAdmin && (
+        <input
+          className="w-full rounded border px-2 py-1"
+          aria-label="Mã admin để hủy"
+          placeholder="Mã admin"
+          type="password"
+          inputMode="numeric"
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+          }}
+        />
+      )}
+      {REJECT_REASONS.map(([reason, label]) => (
+        <button
+          key={reason}
+          className="rounded border border-red-600 px-3 py-2 disabled:opacity-40"
+          disabled={locked}
+          onClick={() => {
+            cancel(reason);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+      <input
+        className="grow rounded border px-2"
+        aria-label="Lý do khác"
+        placeholder="Lý do khác"
+        maxLength={200}
+        value={other}
+        onChange={(e) => {
+          setOther(e.target.value);
+        }}
+      />
+      <button
+        className="rounded border border-red-600 px-3 py-2 disabled:opacity-40"
+        disabled={locked || other.trim() === ''}
+        onClick={() => {
+          cancel(`OTHER:${other.trim()}`);
+        }}
+      >
+        Hủy vì lý do khác
+      </button>
+    </div>
   );
 }

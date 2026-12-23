@@ -7,7 +7,7 @@ export async function transitionOrder(
   db: D1Database,
   orderId: string,
   change: { from: OrderStatus; to: OrderStatus; reason?: string | undefined },
-  actor: { role: 'guest' | 'counter'; id: string },
+  actor: { role: 'guest' | 'counter' | 'admin'; id: string },
   now = Date.now(),
 ): Promise<{ order: Order; guestId: string | null }> {
   const { from, to, reason } = change;
@@ -18,11 +18,13 @@ export async function transitionOrder(
 
   // BR-19: nhật ký không giữ chữ tự do
   const logged = reason?.startsWith('OTHER:') ? 'OTHER' : (reason ?? null);
+  // BR-09: khách chỉ hủy đơn chưa trả; điều kiện nằm trong câu ghi để không đua với việc thu tiền.
+  const unpaidOnly = actor.role === 'guest' ? " AND payment_status = 'UNPAID'" : '';
   const results = await db.batch([
     db
       .prepare(
         `INSERT INTO order_events (order_id, type, from_value, to_value, actor, reason, created_at)
-         SELECT id, ?, status, ?, ?, ?, ? FROM orders WHERE id = ? AND status = ?`,
+         SELECT id, ?, status, ?, ?, ?, ? FROM orders WHERE id = ? AND status = ?${unpaidOnly}`,
       )
       .bind(cancelling ? 'CANCEL' : 'STATUS', to, actor.id, logged, now, orderId, from),
     db
@@ -31,7 +33,7 @@ export async function transitionOrder(
         `UPDATE orders SET status = ?1, cancel_reason = ?2, updated_at = ?3,
            payment_status = CASE WHEN ?1 = 'CANCELLED' AND payment_status = 'PAID' AND total > 0
              THEN 'REFUND_DUE' ELSE payment_status END
-         WHERE id = ?4 AND status = ?5`,
+         WHERE id = ?4 AND status = ?5${unpaidOnly}`,
       )
       .bind(to, cancelling ? reason : null, now, orderId, from),
     // Khoản đang chờ có đơn vừa hủy không còn đúng số tiền. Ghi nhật ký trước rồi mới bỏ.

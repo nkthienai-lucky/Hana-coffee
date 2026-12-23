@@ -14,5 +14,8 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** Danh sách email được phép, cách nhau bằng dấu phẩy. */
   OWNER_EMAILS?: string;
+  /** Zalo Bot (ADR-006); chưa cài thì báo cáo chỉ xem trong app. */
+  ZALO_BOT_TOKEN?: string;
+  ZALO_WEBHOOK_SECRET?: string;
   VERSION: string;
 }

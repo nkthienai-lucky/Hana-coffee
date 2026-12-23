@@ -136,3 +136,25 @@ export interface Slip {
   title: string;
   orders: Order[];
 }
+
+export interface DailyReport {
+  date: string;
+  cash: number;
+  bank: number;
+  refunded: number;
+  net: number;
+  orderCount: number;
+  cancelledCount: number;
+  reviewCount: number;
+  topItems: { name: string; quantity: number; amount: number }[];
+}
+export interface ShiftSummary {
+  id: string;
+  openedAt: number;
+  closedAt: number | null;
+  openingCash: number;
+  countedCash: number | null;
+  expectedCash: number;
+  /** `null` khi ca chưa chốt. */
+  difference: number | null;
+}

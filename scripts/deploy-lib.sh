@@ -32,7 +32,7 @@ add_generated_secrets() { # <env|""> <file>
     fi
     existing=""
   fi
-  for name in SESSION_SECRET PIN_PEPPER; do
+  for name in SESSION_SECRET PIN_PEPPER ZALO_WEBHOOK_SECRET; do
     if ! grep -q "$name" <<<"$existing"; then
       key="$(openssl rand -hex 32)" || return 1
       printf '%s=%s\n' "$name" "$key" >>"$2"

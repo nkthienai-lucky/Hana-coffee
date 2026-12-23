@@ -3,6 +3,7 @@ import type { Menu } from '../../shared/api';
 import { api, ApiError, errorText } from '../api';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
+import ReportsAdmin from '../menu/ReportsAdmin';
 import TablesAdmin from '../menu/TablesAdmin';
 
 const toggle = (off: boolean) => `rounded border px-3 py-2 ${off ? 'bg-amber-100' : ''}`;
@@ -104,6 +105,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
           <MenuAdmin onError={fail} />
           <TablesAdmin onError={fail} />
           <PromoAdmin onError={fail} />
+          <ReportsAdmin onError={fail} />
         </>
       ) : (
         <form

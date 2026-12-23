@@ -3,6 +3,8 @@ import { api, ApiError, errorText } from '../api';
 import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
+import ReportsAdmin from '../menu/ReportsAdmin';
+import ZaloLinks from './ZaloLinks';
 import TablesAdmin from '../menu/TablesAdmin';
 
 interface Device {
@@ -123,6 +125,20 @@ export default function OwnerPage() {
         </label>
         <button className="w-full rounded border py-2">Đặt mã</button>
       </form>
+
+      <details>
+        <summary className="font-semibold">Doanh thu và ca</summary>
+        <div className="pt-3">
+          <ReportsAdmin />
+        </div>
+      </details>
+
+      <details>
+        <summary className="font-semibold">Báo cáo qua Zalo</summary>
+        <div className="pt-3">
+          <ZaloLinks />
+        </div>
+      </details>
 
       <details>
         <summary className="font-semibold">Thực đơn</summary>

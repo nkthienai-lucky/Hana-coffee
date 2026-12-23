@@ -6,3 +6,7 @@ export function businessDate(epochMs: number, cutoff = '04:00'): string {
   const shifted = epochMs + VN_OFFSET_MS - (hours * 60 + minutes) * 60_000;
   return new Date(shifted).toISOString().slice(0, 10);
 }
+
+/** Mốc bắt đầu (ms) của ngày kinh doanh `date` (YYYY-MM-DD). */
+export const businessDayStart = (date: string, cutoff = '04:00'): number =>
+  Date.parse(`${date}T${cutoff}:00+07:00`);
