@@ -17,7 +17,7 @@
     {
       "binding": "DB",
       "database_name": "hana-coffee",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "de9e8922-94ad-4867-b17b-52aa824aeff0",
       "migrations_dir": "migrations",
     },
   ],
