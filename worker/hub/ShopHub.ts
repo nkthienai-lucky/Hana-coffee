@@ -20,7 +20,14 @@ export class ShopHub extends DurableObject<Env> {
   /** Máy bị thu hồi: đóng kết nối đang mở (SPEC-API-01 §3). */
   kick(deviceId: string): void {
     for (const socket of this.ctx.getWebSockets(`device:${deviceId}`)) {
-      socket.close(4401, 'revoked');
+      // Trình duyệt chỉ báo đóng sau khi bắt tay xong (cục bộ mất khoảng 10 giây), nên gửi tín hiệu
+      // trước để máy tải lại và nhận HC-AUTH-105 ngay.
+      try {
+        socket.send(JSON.stringify({ v: 1, type: 'shop.changed', version: Date.now() }));
+        socket.close(4401, 'revoked');
+      } catch {
+        // Kết nối đã đóng.
+      }
     }
   }
 

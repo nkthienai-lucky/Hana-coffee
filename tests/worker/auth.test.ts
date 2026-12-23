@@ -142,6 +142,28 @@ describe('máy quầy', () => {
     expect((await call('/counter/board', { cookie: device })).body.error?.code).toBe('HC-AUTH-105');
   });
 
+  it('TC-21: thu hồi thì kết nối đang mở nhận tín hiệu rồi bị đóng 4401', async () => {
+    const owner = await ownerCookie();
+    const device = await activatedDevice(owner);
+    const worker = (exports as unknown as { default: Fetcher }).default;
+    const { webSocket } = await worker.fetch(`${ORIGIN}/api/ws?role=counter`, {
+      headers: { Origin: ORIGIN, Upgrade: 'websocket', Cookie: device },
+    });
+    if (!webSocket) throw new Error('không mở được WebSocket');
+    const events: string[] = [];
+    const closed = new Promise<number>((resolve) => {
+      webSocket.addEventListener('message', () => events.push('message'));
+      webSocket.addEventListener('close', (event) => {
+        resolve(event.code);
+      });
+    });
+    webSocket.accept();
+    const id = (await call('/owner/devices', { cookie: owner })).body.devices?.[0]?.id ?? '';
+    await call(`/owner/devices/${id}/revoke`, { method: 'POST', cookie: owner });
+    expect(await closed).toBe(4401);
+    expect(events).toEqual(['message']); // máy tải lại ngay, không đợi đóng xong kết nối
+  });
+
   it('TC-20, TC-21: sai mã 5 lần thì khóa, kể cả gửi song song; quyền gắn với máy', async () => {
     const owner = await ownerCookie();
     await call('/owner/admin-code', { method: 'PUT', cookie: owner, json: { code: '123456' } });

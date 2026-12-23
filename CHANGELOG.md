@@ -10,6 +10,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - Khung React, Hono, D1, Durable Object `ShopHub`; luồng khách gọi món đến màn quầy.
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
+- Sửa: thu hồi máy thì màn quầy đổi ngay, không đợi vài giây.
 - `M1` lát 1a: đăng nhập admin bằng Google, kích hoạt và thu hồi máy quầy, mã admin, trang `/chu`.
 - Máy quầy dùng token lưu băm trong D1 thay cho cookie ký; máy đã đăng nhập bằng cách cũ phải vào lại.
 - Chốt cho `M1`: chỉ trả sau (`OD-02`); ảnh món là tệp tĩnh trong repo, chưa tải từ app.
