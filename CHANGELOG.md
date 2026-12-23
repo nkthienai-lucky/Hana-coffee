@@ -10,6 +10,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - Khung React, Hono, D1, Durable Object `ShopHub`; luồng khách gọi món đến màn quầy.
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
+- Chốt cho `M1`: chỉ trả sau (`OD-02`); ảnh món là tệp tĩnh trong repo, chưa tải từ app.
 - Ngưỡng CPU của `M0` đổi thành p90 dưới 8 ms (`ADR-008`).
 - Tạo đơn còn hai lượt gọi D1 và ít câu lệnh hơn để giảm CPU (#19).
 - Sửa: đơn bị chặn không còn tiêu số đơn hay mở phiên bàn rỗng (#17).

@@ -48,7 +48,7 @@ erDiagram
 | :--- | :--- | :--- |
 | `shop` | `{"name":"Hana Coffee"}` | Tên hiện cho khách |
 | `accepting_orders` | `false` | Công tắc nhận đơn QR (`BR-23`) |
-| `pay_mode` | `"POSTPAY"` | Hoặc `"PREPAY"` (`OD-02`) |
+| `pay_mode` | `"POSTPAY"` | `M1` chỉ dùng giá trị này; `"PREPAY"` làm ở `M2` (`OD-02`) |
 | `day_cutoff` | `"04:00"` | Giờ chốt ngày (`OD-07`) |
 | `bank` | `null` | `{bin, accountNumber, accountName}` |
 | `zalo_chat_ids` | `[]` | Admin đã liên kết nhận báo cáo (`BR-30`) |
