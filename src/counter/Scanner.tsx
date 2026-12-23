@@ -23,10 +23,11 @@ export default function Scanner({ onFound }: { onFound: (value: string) => void 
     let stream: MediaStream | null = null;
     let timer = 0;
     let stopped = false;
+    const closed = () => stopped;
     const scan = async () => {
       if (stopped || !video.current) return;
       const [code] = await detector.detect(video.current).catch(() => []);
-      if (stopped) return; // đã đóng trong lúc đang đọc: bỏ kết quả
+      if (closed()) return; // đã đóng trong lúc đang đọc: bỏ kết quả
       if (code) found.current(code.rawValue);
       else timer = window.setTimeout(() => void scan(), 300);
     };
