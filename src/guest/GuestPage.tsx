@@ -8,6 +8,7 @@ import { useLive } from '../useLive';
 import Cup from '../Cup';
 import Thumb from '../Thumb';
 import OrderQr from './OrderQr';
+import Sheet from './Sheet';
 
 const STATUS: Record<OrderStatus, string> = {
   PENDING: 'Đã gửi, chờ quán nhận',
@@ -142,6 +143,7 @@ function Ordering({ tableName }: { tableName: string }) {
       await orders.refresh();
     } catch (error) {
       setMessage(errorText(error));
+      setCartOpen(true); // lỗi phải hiện ngay chỗ khách đang xem
       setQuoteRound((n) => n + 1);
       // Giá, món hoặc tùy chọn đã đổi: tải lại thực đơn và giữ giỏ.
       if (
@@ -156,11 +158,16 @@ function Ordering({ tableName }: { tableName: string }) {
     }
   };
 
+  // Giỏ rỗng thì đóng hẳn bảng, để lần thêm món sau không tự bật lên.
+  if (cartOpen && cart.length === 0) setCartOpen(false);
+
   if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
 
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
   const sheet = cartOpen && cart.length > 0;
-  const shown = menu.categories.filter((c) => category === null || c.id === category);
+  // Nhóm đang lọc có thể vừa bị ẩn khỏi thực đơn.
+  const active = menu.categories.some((c) => c.id === category) ? category : null;
+  const shown = menu.categories.filter((c) => active === null || c.id === active);
   const status = notice !== null && (
     <p role="status" className="rounded-2xl bg-brand-soft p-3 text-center font-semibold text-brand">
       {notice}
@@ -245,8 +252,8 @@ function Ordering({ tableName }: { tableName: string }) {
           {[{ id: null, name: 'Tất cả' }, ...menu.categories].map((c) => (
             <button
               key={c.id ?? ''}
-              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold ${category === c.id ? 'bg-brand text-cream' : 'shadow-card bg-white'}`}
-              aria-pressed={category === c.id}
+              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold ${active === c.id ? 'bg-brand text-cream' : 'shadow-card bg-white'}`}
+              aria-pressed={active === c.id}
               onClick={() => {
                 setCategory(c.id);
               }}
@@ -324,65 +331,56 @@ function Ordering({ tableName }: { tableName: string }) {
       )}
 
       {sheet && (
-        <div
-          className="fixed inset-0 z-30 flex items-end justify-center bg-black/45"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setCartOpen(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setCartOpen(false);
+        <Sheet
+          label="Giỏ hàng"
+          locked={sending}
+          onClose={() => {
+            setCartOpen(false);
           }}
         >
-          <div
-            className="max-h-[88dvh] w-full max-w-md space-y-3 overflow-auto rounded-t-[2rem] bg-white p-5"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Giỏ hàng"
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-brand">Giỏ của bạn</h2>
-              <button
-                className="min-h-11 font-semibold text-brand underline"
-                autoFocus
-                onClick={() => {
-                  setCartOpen(false);
-                }}
-              >
-                Thêm món
-              </button>
-            </div>
-            {status}
-            {!menu.acceptingOrders && (
-              <p className="rounded-2xl bg-amber-100 p-3">Quán đang tạm ngừng nhận đơn.</p>
-            )}
-            <CartLines cart={cart} disabled={sending} onChange={changeCart} />
-            <input
-              className="min-h-11 w-full rounded-2xl border px-4 uppercase placeholder:normal-case"
-              aria-label="Mã giảm giá"
-              placeholder="Mã giảm giá (nếu có)"
-              maxLength={20}
-              disabled={sending}
-              value={promoCode}
-              onChange={(e) => {
-                setPromoCode(e.target.value);
-                setKey(crypto.randomUUID());
-              }}
-            />
-            {current?.error && <p role="alert">{current.error}</p>}
-            {current?.quote && current.quote.discount > 0 && (
-              <p className="text-sm">
-                {current.quote.promotionName}: −{money(current.quote.discount)}
-              </p>
-            )}
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl font-bold text-brand">Giỏ của bạn</h2>
             <button
-              className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
-              disabled={sending || !menu.acceptingOrders}
-              onClick={() => void send()}
+              className="min-h-11 font-semibold text-brand underline disabled:opacity-40"
+              disabled={sending}
+              onClick={() => {
+                setCartOpen(false);
+              }}
             >
-              Gửi đơn · {money(total)}
+              Thêm món
             </button>
           </div>
-        </div>
+          {status}
+          {!menu.acceptingOrders && (
+            <p className="rounded-2xl bg-amber-100 p-3">Quán đang tạm ngừng nhận đơn.</p>
+          )}
+          <CartLines cart={cart} disabled={sending} onChange={changeCart} />
+          <input
+            className="min-h-11 w-full rounded-2xl border px-4 uppercase placeholder:normal-case"
+            aria-label="Mã giảm giá"
+            placeholder="Mã giảm giá (nếu có)"
+            maxLength={20}
+            disabled={sending}
+            value={promoCode}
+            onChange={(e) => {
+              setPromoCode(e.target.value);
+              setKey(crypto.randomUUID());
+            }}
+          />
+          {current?.error && <p role="alert">{current.error}</p>}
+          {current?.quote && current.quote.discount > 0 && (
+            <p className="text-sm">
+              {current.quote.promotionName}: −{money(current.quote.discount)}
+            </p>
+          )}
+          <button
+            className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
+            disabled={sending || !menu.acceptingOrders}
+            onClick={() => void send()}
+          >
+            Gửi đơn · {money(total)}
+          </button>
+        </Sheet>
       )}
     </main>
   );
