@@ -12,6 +12,7 @@ require_env() {
 }
 
 release_version() {
+  # Lấy commit đang checkout: khi phát hành từ tag, GITHUB_SHA là commit của `main`.
   # `set -e` không có tác dụng trong `$(...)` nên từng bước phải tự dừng.
   local version sha
   version="$(node -p 'require("./package.json").version')" || return 1
@@ -39,9 +40,10 @@ add_session_secret() { # <env|""> <file>
 
 # Deploy bản đã build rồi đợi health trả đúng commit.
 deploy_and_verify() { # <secretsFile>
-  local version output url
+  local version output url args=()
   version="$(release_version)"
-  output="$(npx wrangler deploy --var "VERSION:$version" --secrets-file "$1" | tee /dev/stderr)"
+  [[ -s "$1" ]] && args=(--secrets-file "$1")
+  output="$(npx wrangler deploy --var "VERSION:$version" "${args[@]}" | tee /dev/stderr)"
   url="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$output" | head -1)" || {
     echo "::error::Deploy xong nhưng không thấy địa chỉ workers.dev để kiểm /api/health."
     return 1

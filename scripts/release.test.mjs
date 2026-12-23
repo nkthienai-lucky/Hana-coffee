@@ -5,6 +5,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { checkHealth } from './check-health.mjs';
+import {
+  REQUIRED_CHECKS,
+  checkRelease,
+  requireChecks,
+  requireNewer,
+  requireReviewers,
+} from './release-check.mjs';
 
 const respond = (version) => async () => Response.json({ version, db: 'ok' });
 const fast = { attempts: 2, delayMs: 0 };
@@ -52,4 +59,62 @@ test('không đọc được commit thì release_version thất bại', () => {
   });
   rmSync(dir, { recursive: true, force: true });
   assert.notEqual(run.status, 0);
+});
+
+const release = {
+  tag: 'v0.1.0',
+  packageVersion: '0.1.0',
+  changelog:
+    '# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-12-23\n\n- Bản đầu.\n\n## [0.0.1]\n\n- Cũ.\n',
+  wranglerConfig: { d1_databases: [{ binding: 'DB', database_id: 'b38a88fb-ac24' }] },
+};
+
+test('tag hợp lệ thì lấy đúng mục changelog', () => {
+  assert.deepEqual(checkRelease(release), { version: '0.1.0', notes: '- Bản đầu.' });
+});
+
+test('tag sai dạng, lệch phiên bản hoặc thiếu changelog thì từ chối', () => {
+  assert.throws(() => checkRelease({ ...release, tag: '0.1.0' }), /vX\.Y\.Z/);
+  assert.throws(() => checkRelease({ ...release, tag: 'v0.2.0' }), /package\.json/);
+  assert.throws(() => checkRelease({ ...release, changelog: '## [Unreleased]\n' }), /CHANGELOG/);
+});
+
+test('D1 production chưa tạo thì từ chối', () => {
+  const wranglerConfig = {
+    d1_databases: [{ binding: 'DB', database_id: '00000000-0000-0000-0000-000000000000' }],
+  };
+  assert.throws(() => checkRelease({ ...release, wranglerConfig }), /D1 production/);
+});
+
+test('mọi cổng CI phải xanh', () => {
+  const green = REQUIRED_CHECKS.map((name) => ({ name, conclusion: 'success' }));
+  requireChecks(green);
+  assert.throws(() => requireChecks(green.slice(1)), /Docs & Spec/);
+  assert.throws(() => requireChecks([...green, { name: 'E2E', conclusion: 'failure' }]), /E2E/);
+});
+
+test('environment production phải có người duyệt', () => {
+  requireReviewers({ protection_rules: [{ type: 'required_reviewers', reviewers: [{}] }] });
+  assert.throws(() => requireReviewers({ protection_rules: [] }), /người duyệt/);
+});
+
+test('run bị skipped không chặn commit đã xanh, nhưng chỉ skipped thì chưa đủ', () => {
+  const green = REQUIRED_CHECKS.map((name) => ({ name, conclusion: 'success' }));
+  requireChecks([...green, { name: 'Deploy staging', conclusion: 'skipped' }]);
+  const onlySkipped = green.map((r) => ({ ...r, conclusion: 'skipped' }));
+  assert.throws(() => requireChecks(onlySkipped), /chưa xanh CI/);
+});
+
+test('không phát hành tag cũ hơn bản đã phát hành cao nhất', () => {
+  const published = (...tags) => tags.map((tag_name) => ({ tag_name, draft: false }));
+  requireNewer('0.10.0', published('v0.9.0'));
+  requireNewer('0.1.0', []);
+  requireNewer('0.1.0', published('m0-demo'));
+  requireNewer('0.2.0', [{ tag_name: 'v0.3.0', draft: true }]);
+  assert.throws(() => requireNewer('0.9.0', published('v0.2.0', 'v0.10.0')), /v0\.10\.0/);
+  assert.throws(() => requireNewer('0.9.0', published('v0.9.0')), /mới hơn/);
+});
+
+test('mục changelog rỗng ở cuối file thì từ chối', () => {
+  assert.throws(() => checkRelease({ ...release, changelog: '## [0.1.0]' }), /CHANGELOG/);
 });
