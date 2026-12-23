@@ -1,8 +1,15 @@
 import { Hono } from 'hono';
 import type { z } from 'zod';
 import { AppError } from '../../shared/errors';
-import { categorySchema, itemSchema, optionGroupSchema, optionSchema } from '../../shared/schemas';
+import {
+  categorySchema,
+  itemSchema,
+  optionGroupSchema,
+  optionSchema,
+  tableSchema,
+} from '../../shared/schemas';
 import { requireAdmin } from '../auth/access';
+import { randomCode } from '../auth/crypto';
 import { body, type App } from '../http';
 import { notifyAll } from '../notify';
 import * as repo from '../repo/menuAdmin';
@@ -31,12 +38,48 @@ const toFields = (value: unknown) => value as repo.Fields;
 
 export const menuAdmin = new Hono<App>();
 
+// BR-04: 16 ký tự từ bảng 31 chữ, khoảng 79 bit, không chứa số bàn.
+const tableCode = () => randomCode(16);
+
+menuAdmin.get('/tables', async (c) => {
+  await requireAdmin(c);
+  return c.json({ tables: await repo.listTables(c.env.DB) });
+});
+
+menuAdmin.post('/tables', async (c) => {
+  const actor = await requireAdmin(c);
+  const fields = toFields(await body(c, tableSchema));
+  const id = await repo.createTable(c.env.DB, fields, tableCode(), actor, Date.now());
+  return c.json({ id }, 201);
+});
+
+menuAdmin.patch('/tables/:id', async (c) => {
+  const actor = await requireAdmin(c);
+  const fields = toFields(await body(c, tableSchema.partial()));
+  const found = await repo.update(c.env.DB, 'tables', c.req.param('id'), fields, actor, Date.now());
+  if (!found) throw new AppError('HC-SYS-905');
+  return c.json({ ok: true });
+});
+
+menuAdmin.post('/tables/:id/rotate-code', async (c) => {
+  const actor = await requireAdmin(c);
+  const found = await repo.rotateTableCode(
+    c.env.DB,
+    c.req.param('id'),
+    tableCode(),
+    actor,
+    Date.now(),
+  );
+  if (!found) throw new AppError('HC-SYS-905');
+  return c.json({ ok: true });
+});
+
 menuAdmin.get('/menu', async (c) => {
   await requireAdmin(c);
   return c.json(await repo.adminMenu(c.env.DB));
 });
 
-for (const [resource, schema] of Object.entries(SCHEMAS) as [repo.Resource, z.ZodObject][]) {
+for (const [resource, schema] of Object.entries(SCHEMAS) as [keyof typeof SCHEMAS, z.ZodObject][]) {
   menuAdmin.post(`/${resource}`, async (c) => {
     const actor = await requireAdmin(c);
     const fields = toFields(await body(c, schema));

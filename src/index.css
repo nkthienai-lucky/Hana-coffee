@@ -1,1 +1,17 @@
 @import 'tailwindcss';
+
+/* In mã QR: chỉ in tờ mã. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    position: absolute;
+    overflow: visible;
+    height: auto;
+  }
+}

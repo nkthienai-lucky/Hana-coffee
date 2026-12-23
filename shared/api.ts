@@ -81,3 +81,11 @@ export interface AdminMenu {
   optionGroups: { id: string; name: string; minSelect: number; maxSelect: number }[];
   options: { id: string; groupId: string; name: string; priceDelta: number; soldOut: boolean }[];
 }
+
+export interface DiningTable {
+  id: string;
+  name: string;
+  qrCode: string;
+  active: boolean;
+  sortOrder: number;
+}

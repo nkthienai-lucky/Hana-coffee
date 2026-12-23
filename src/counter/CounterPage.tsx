@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Board, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 import ShopPanel from './ShopPanel';
+import { useBell } from './useBell';
 
 // Chưa đăng nhập, hoặc máy đã bị thu hồi.
 const NO_ACCESS = ['HC-AUTH-101', 'HC-AUTH-105'];
@@ -15,8 +16,45 @@ const COLUMNS: { status: OrderStatus; title: string; next: OrderStatus; action: 
   { status: 'READY', title: 'Chờ giao', next: 'SERVED', action: 'Đã giao' },
 ];
 
+const REJECT_REASONS = [
+  ['OUT_OF_STOCK', 'Hết món'],
+  ['NO_CUSTOMER', 'Không có khách'],
+  ['SHOP_CLOSED', 'Quán đóng'],
+] as const;
+
+/** Chờ quá 2 phút và quá 10 phút đổi màu viền, kèm số phút (SPEC-UX-01 §4). */
+const waiting = (minutes: number) =>
+  minutes >= 10 ? 'border-2 border-red-600' : minutes >= 2 ? 'border-2 border-amber-500' : '';
+
+/** Cài lên máy tính bảng (FR-15): chỉ màn quầy khai báo manifest, máy khách thì không. */
+function useInstallable() {
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = '/manifest.webmanifest';
+    document.head.append(link);
+    return () => {
+      link.remove();
+    };
+  }, []);
+}
+
+function useNow(everyMs: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, everyMs);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [everyMs]);
+  return now;
+}
+
 export default function CounterPage() {
   const [session, setSession] = useState(0);
+  useInstallable();
   return (
     <CounterBoard
       key={session}
@@ -41,6 +79,13 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     },
   });
   const [message, setMessage] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const now = useNow(15_000);
+  const pending = useMemo(
+    () => board.data?.orders.filter((o) => o.status === 'PENDING').map((o) => o.id) ?? null,
+    [board.data],
+  );
+  const bell = useBell(pending);
 
   if (board.failure instanceof ApiError && NO_ACCESS.includes(board.failure.code)) {
     const revoked = board.failure.code === 'HC-AUTH-105';
@@ -64,8 +109,13 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       <header className="flex gap-4 font-semibold">
         <span>Quầy</span>
         <span>{board.connected ? '● Đang kết nối' : '○ Kết nối chậm, đang tự cập nhật.'}</span>
+        {!bell.on && (
+          <button className="ml-auto rounded bg-amber-200 px-3 font-normal" onClick={bell.enable}>
+            Bật chuông
+          </button>
+        )}
         <button
-          className="ml-auto rounded border px-3 font-normal"
+          className={`rounded border px-3 font-normal ${bell.on ? 'ml-auto' : ''}`}
           aria-expanded={panel}
           onClick={() => {
             setPanel((open) => !open);
@@ -89,14 +139,23 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
             {board.data?.orders
               .filter((o) => o.status === column.status)
               .map((order) => (
-                <article key={order.id} className="rounded border p-3">
-                  <p className="font-semibold">
-                    #{order.orderNo} {order.tableName ?? 'Mang đi'}
+                <article
+                  key={order.id}
+                  className={`rounded border p-3 ${waiting((now - order.createdAt) / 60_000)}`}
+                >
+                  <p className="flex justify-between font-semibold">
+                    <span>
+                      #{order.orderNo} {order.tableName ?? 'Mang đi'}
+                    </span>
+                    <span className="font-normal">
+                      {Math.max(0, Math.floor((now - order.createdAt) / 60_000))} phút
+                    </span>
                   </p>
                   <ul>
                     {order.items.map((line, i) => (
                       <li key={i}>
                         {line.quantity} {line.name} {line.options.map((o) => o.name).join(', ')}
+                        {line.note && <em className="block text-sm">Ghi chú: {line.note}</em>}
                       </li>
                     ))}
                   </ul>
@@ -105,7 +164,10 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                     {order.status === 'PENDING' && (
                       <button
                         className="rounded border px-4 py-2"
-                        onClick={() => void move(order, 'CANCELLED', 'NO_CUSTOMER')}
+                        aria-expanded={rejecting === order.id}
+                        onClick={() => {
+                          setRejecting(rejecting === order.id ? null : order.id);
+                        }}
                       >
                         Từ chối
                       </button>
@@ -117,6 +179,19 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                       {column.action}
                     </button>
                   </div>
+                  {rejecting === order.id && order.status === 'PENDING' && (
+                    <div className="mt-2 flex flex-wrap gap-2" aria-label="Lý do từ chối">
+                      {REJECT_REASONS.map(([reason, label]) => (
+                        <button
+                          key={reason}
+                          className="rounded border border-red-600 px-3 py-2"
+                          onClick={() => void move(order, 'CANCELLED', reason)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </article>
               ))}
           </section>
