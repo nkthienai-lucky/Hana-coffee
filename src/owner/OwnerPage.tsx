@@ -8,6 +8,9 @@ interface Device {
   revokedAt: number | null;
 }
 
+const ON_COUNTER =
+  'Trình duyệt này đang là máy quầy nên không quản trị được. Dùng điện thoại khác, hoặc xóa dữ liệu trang web rồi đăng nhập lại.';
+
 const LOGIN_ERRORS: Record<string, string> = {
   'HC-AUTH-101': 'Đăng nhập chưa xong, thử lại.',
   'HC-AUTH-104': 'Tài khoản Google này không được phép.',
@@ -25,6 +28,7 @@ export default function OwnerPage() {
 
   const fail = useCallback((error: unknown) => {
     if (error instanceof ApiError && error.code === 'HC-AUTH-101') setSignedOut(true);
+    else if (error instanceof ApiError && error.code === 'HC-AUTH-104') setMessage(ON_COUNTER);
     else setMessage(errorText(error));
   }, []);
 
@@ -51,7 +55,19 @@ export default function OwnerPage() {
 
   return (
     <main className="mx-auto max-w-sm space-y-6 p-6">
-      <h1 className="font-semibold">Chủ quán</h1>
+      <header className="flex justify-between">
+        <h1 className="font-semibold">Chủ quán</h1>
+        <button
+          className="text-sm underline"
+          onClick={() => {
+            api('/auth/google/logout', { method: 'POST' }).then(() => {
+              setSignedOut(true);
+            }, fail);
+          }}
+        >
+          Đăng xuất
+        </button>
+      </header>
       {message && <p role="status">{message}</p>}
 
       <section className="space-y-2">

@@ -10,6 +10,7 @@ export const ERRORS = {
   },
   'HC-AUTH-106': { status: 410, message: 'Mã không dùng được, tạo mã mới.' },
   'HC-AUTH-107': { status: 401, message: 'Quét lại mã QR trên bàn.' },
+  'HC-AUTH-108': { status: 409, message: 'Chưa đặt mã admin. Chủ quán đặt ở trang /chu.' },
   'HC-TBL-201': { status: 410, message: 'Mã bàn không còn dùng, nhờ nhân viên hỗ trợ.' },
   'HC-ORD-301': { status: 409, message: 'Quán đang tạm ngừng nhận đơn.' },
   'HC-ORD-302': { status: 400, message: 'Đơn chưa hợp lệ, kiểm tra lại lựa chọn.' },

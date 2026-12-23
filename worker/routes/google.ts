@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { AppError } from '../../shared/errors';
-import { DEVICE_COOKIE } from '../auth/access';
+import { allowedEmails, DEVICE_COOKIE } from '../auth/access';
 import { randomToken } from '../auth/crypto';
 import { cookieOptions, type App } from '../http';
 import { saveOwner } from '../repo/auth';
@@ -14,7 +14,7 @@ export const google = new Hono<App>();
 function config(c: Context<App>) {
   const { GOOGLE_CLIENT_ID: id, GOOGLE_CLIENT_SECRET: secret, OWNER_EMAILS: emails } = c.env;
   if (!id || !secret || !emails) throw new AppError('HC-SYS-905');
-  const allowed = emails.split(',').map((e) => e.trim().toLowerCase());
+  const allowed = allowedEmails(emails);
   const redirectUri = `${new URL(c.req.url).origin}/api/auth/google/callback`;
   return { id, secret, allowed, redirectUri };
 }
@@ -80,19 +80,26 @@ google.get('/callback', async (c) => {
   if (!response.ok) return c.redirect('/chu?loi=HC-AUTH-101');
   const { id_token: idToken } = await response.json<{ id_token: string }>();
   const claims = readIdToken(idToken);
+  const email = claims.email?.toLowerCase() ?? '';
   const valid =
     ['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss) &&
     claims.aud === id &&
     claims.exp * 1000 > Date.now() &&
     claims.email_verified === true &&
-    allowed.includes(claims.email?.toLowerCase() ?? '');
+    allowed.includes(email);
   if (!valid) return c.redirect('/chu?loi=HC-AUTH-104');
   await saveOwner(c.env.DB, claims.sub, Date.now());
   const session = await sign(c.env.SESSION_SECRET, {
     kind: 'owner',
     sub: claims.sub,
+    email,
     exp: Date.now() + OWNER_MAX_AGE * 1000,
   });
   setCookie(c, 'hc_owner', session, cookieOptions(c, OWNER_MAX_AGE));
   return c.redirect('/chu');
+});
+
+google.post('/logout', (c) => {
+  deleteCookie(c, 'hc_owner', { path: '/' });
+  return c.json({ ok: true });
 });

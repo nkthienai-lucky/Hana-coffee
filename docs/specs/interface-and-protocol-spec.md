@@ -69,6 +69,7 @@
 | `GET` `DELETE` | `/api/owner/zalo/links` (kèm `/:chatId`) | `hc_owner` | Xem, gỡ tài khoản nhận báo cáo |
 | `POST` | `/api/webhooks/zalo` | Token bí mật | Nhận tin liên kết từ admin (`ADR-006`) |
 | `GET` | `/api/auth/google/start`, `/callback` | — | Đăng nhập chủ quán |
+| `POST` | `/api/auth/google/logout` | — | Đăng xuất admin |
 | `GET` | `/api/health` | Công khai | Phiên bản và kết nối D1 |
 
 ### 2.1. Tạo đơn

@@ -98,6 +98,12 @@ describe('đăng nhập admin', () => {
     }
   });
 
+  it('chưa đặt mã admin thì báo đúng lỗi, không báo bị khóa', async () => {
+    const device = await activatedDevice(await ownerCookie());
+    const res = await call('/admin/elevate', { cookie: device, json: { code: '123456' } });
+    expect(res.body.error?.code).toBe('HC-AUTH-108');
+  });
+
   it('state sai không đổi mã lấy token', async () => {
     const spy = vi.spyOn(globalThis, 'fetch');
     const res = await call('/auth/google/callback?code=abc&state=sai');

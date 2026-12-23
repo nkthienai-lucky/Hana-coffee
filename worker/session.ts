@@ -35,6 +35,7 @@ export interface GuestSession {
 export interface OwnerSession {
   kind: 'owner';
   sub: string;
+  email: string;
   exp: number;
 }
 /** Quyền admin mở bằng mã trên đúng một máy quầy (BR-20). */

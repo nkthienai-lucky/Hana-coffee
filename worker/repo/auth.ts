@@ -52,11 +52,13 @@ export async function findDevice(db: D1Database, tokenHash: string): Promise<Dev
     .first<Device>();
 }
 
+/** Máy còn quyền luôn đứng đầu và không bị cắt, để lúc nào cũng thu hồi được. */
 export async function listDevices(db: D1Database): Promise<Device[]> {
   const { results } = await db
     .prepare(
       `SELECT id, label, created_at AS createdAt, revoked_at AS revokedAt
-       FROM devices ORDER BY created_at DESC LIMIT 20`,
+       FROM devices ORDER BY (revoked_at IS NOT NULL), created_at DESC
+       LIMIT max(20, (SELECT count(*) FROM devices WHERE revoked_at IS NULL))`,
     )
     .all<Device>();
   return results;
@@ -114,9 +116,22 @@ export async function revokeDevice(db: D1Database, id: string, now: number): Pro
     db
       .prepare('UPDATE devices SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL')
       .bind(now, id),
-    audit(db, 'admin', 'REVOKE', 'device', id, now),
+    db
+      .prepare(
+        `INSERT INTO audit_log (actor, action, entity, entity_id, created_at)
+         SELECT 'admin', 'REVOKE', 'device', ?, ? WHERE changes() > 0`,
+      )
+      .bind(id, now),
   ]);
   return results[0]?.meta.changes !== 0;
+}
+
+export async function hasAdminCode(db: D1Database): Promise<boolean> {
+  const row = await db
+    .prepare('SELECT 1 FROM staff WHERE id = ? AND admin_code_hmac IS NOT NULL')
+    .bind(OWNER_ID)
+    .first();
+  return row !== null;
 }
 
 export async function setAdminCode(db: D1Database, hmac: string, now: number): Promise<void> {

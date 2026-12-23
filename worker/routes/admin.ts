@@ -46,7 +46,7 @@ owner.post('/devices/:id/revoke', async (c) => {
 owner.put('/admin-code', async (c) => {
   await requireOwner(c);
   const { code } = await body(c, adminCodeSchema);
-  await repo.setAdminCode(c.env.DB, await adminCodeHmac(c.env.SESSION_SECRET, code), Date.now());
+  await repo.setAdminCode(c.env.DB, await adminCodeHmac(c.env.PIN_PEPPER, code), Date.now());
   return c.json({ ok: true });
 });
 
@@ -78,8 +78,11 @@ admin.post('/elevate', async (c) => {
   const { code } = await body(c, adminCodeSchema);
   const now = Date.now();
   const attempt = await repo.takeAttempt(c.env.DB, now);
-  if (!attempt) throw new AppError('HC-AUTH-103');
-  if (!sameText(await adminCodeHmac(c.env.SESSION_SECRET, code), attempt.hmac)) {
+  if (!attempt) {
+    const set = await repo.hasAdminCode(c.env.DB);
+    throw new AppError(set ? 'HC-AUTH-103' : 'HC-AUTH-108');
+  }
+  if (!sameText(await adminCodeHmac(c.env.PIN_PEPPER, code), attempt.hmac)) {
     if (attempt.attempt < 5) throw new AppError('HC-AUTH-102');
     await repo.lockAdmin(c.env.DB, now + LOCK_TIME);
     throw new AppError('HC-AUTH-103');

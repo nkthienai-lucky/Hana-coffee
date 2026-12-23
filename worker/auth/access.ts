@@ -23,11 +23,18 @@ export async function requireDevice(c: Context<App>): Promise<Device> {
   return device;
 }
 
+export const allowedEmails = (list: string | undefined): string[] =>
+  (list ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
 /** Phiên Google bị bỏ qua trên máy quầy (BR-20). */
 export async function requireOwner(c: Context<App>): Promise<void> {
   if (getCookie(c, DEVICE_COOKIE)) throw new AppError('HC-AUTH-104');
   const session = await verify(c.env.SESSION_SECRET, getCookie(c, 'hc_owner'), 'owner');
-  if (!session || !(await isOwner(c.env.DB, session.sub))) throw new AppError('HC-AUTH-101');
+  const listed = session && allowedEmails(c.env.OWNER_EMAILS).includes(session.email);
+  if (!listed || !(await isOwner(c.env.DB, session.sub))) throw new AppError('HC-AUTH-101');
 }
 
 /** Quyền "Admin": phiên Google ngoài quầy, hoặc máy quầy đã nhập mã (SPEC-API-01 §2). */

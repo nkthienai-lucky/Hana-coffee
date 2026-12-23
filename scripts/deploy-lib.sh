@@ -20,10 +20,11 @@ release_version() {
   printf '%s+%s' "$version" "${sha:0:7}"
 }
 
-# Ghi vào file secret của lần deploy. SESSION_SECRET chỉ tạo một lần để phiên đang mở không bị mất.
-# Chỉ bỏ qua lỗi "Worker chưa tồn tại" (lần deploy đầu); lỗi khác phải dừng để không đổi khóa phiên.
-add_session_secret() { # <env|""> <file>
-  local existing
+# Ghi vào file secret của lần deploy. Các khóa này chỉ tạo một lần: đổi SESSION_SECRET làm mất phiên
+# đang mở, đổi PIN_PEPPER làm mã admin đã đặt hết dùng được.
+# Chỉ bỏ qua lỗi "Worker chưa tồn tại" (lần deploy đầu); lỗi khác phải dừng để không đổi khóa.
+add_generated_secrets() { # <env|""> <file>
+  local existing name key
   if ! existing="$(npx wrangler secret list --config wrangler.jsonc --env "$1" 2>&1)"; then
     if ! grep -qE '10007|Worker ".*not found|This Worker does not exist' <<<"$existing"; then
       echo "$existing" >&2
@@ -31,11 +32,12 @@ add_session_secret() { # <env|""> <file>
     fi
     existing=""
   fi
-  if ! grep -q SESSION_SECRET <<<"$existing"; then
-    local key
-    key="$(openssl rand -hex 32)" || return 1
-    printf 'SESSION_SECRET=%s\n' "$key" >>"$2"
-  fi
+  for name in SESSION_SECRET PIN_PEPPER; do
+    if ! grep -q "$name" <<<"$existing"; then
+      key="$(openssl rand -hex 32)" || return 1
+      printf '%s=%s\n' "$name" "$key" >>"$2"
+    fi
+  done
 }
 
 # Deploy bản đã build rồi đợi health trả đúng commit.

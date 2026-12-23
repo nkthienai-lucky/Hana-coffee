@@ -4,6 +4,8 @@ export interface Env {
   DB: D1Database;
   SHOP_HUB: DurableObjectNamespace<ShopHub>;
   SESSION_SECRET: string;
+  /** Khóa HMAC của mã admin (ADR-007). */
+  PIN_PEPPER: string;
   /** Chỉ cục bộ và staging ở M0 (SPEC-P0-M0 §2). */
   COUNTER_DEV_TOKEN?: string;
   ENVIRONMENT: string;

@@ -2,14 +2,17 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-if (!existsSync('.dev.vars')) {
-  writeFileSync(
-    '.dev.vars',
-    'ENVIRONMENT=local\nSESSION_SECRET=local-only-session-secret\nCOUNTER_DEV_TOKEN=local-counter\n',
-  );
-} // Tệp cũ có thể thiếu ENVIRONMENT; mặc định trong wrangler.jsonc là production.
-if (!/^ENVIRONMENT=/m.test(readFileSync('.dev.vars', 'utf8'))) {
-  appendFileSync('.dev.vars', '\nENVIRONMENT=local\n');
+if (!existsSync('.dev.vars')) writeFileSync('.dev.vars', '');
+// Bổ sung biến còn thiếu, kể cả cho tệp cũ. ENVIRONMENT mặc định trong wrangler.jsonc là production.
+for (const [name, value] of Object.entries({
+  ENVIRONMENT: 'local',
+  SESSION_SECRET: 'local-only-session-secret',
+  PIN_PEPPER: 'local-only-pin-pepper',
+  COUNTER_DEV_TOKEN: 'local-counter',
+})) {
+  if (!new RegExp(`^${name}=`, 'm').test(readFileSync('.dev.vars', 'utf8'))) {
+    appendFileSync('.dev.vars', `${name}=${value}\n`);
+  }
 }
 const wrangler = (...args) =>
   execFileSync('npx', ['wrangler', 'd1', ...args, '--local'], {
