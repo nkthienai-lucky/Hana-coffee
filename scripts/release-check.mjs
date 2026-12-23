@@ -20,7 +20,7 @@ export function checkRelease({ tag, packageVersion, changelog, wranglerConfig })
     throw new Error(`Tag ${tag} không khớp package.json (${packageVersion})`);
   }
   const section = changelog.split(/^## /m).find((part) => part.startsWith(`[${version}]`));
-  const notes = section?.slice(section.indexOf('\n') + 1).trim();
+  const notes = section?.split('\n').slice(1).join('\n').trim();
   if (!notes) throw new Error(`CHANGELOG.md chưa có mục [${version}]`);
   const database = wranglerConfig.d1_databases?.find((d) => d.binding === 'DB');
   if (!database?.database_id || /^[0-]+$/.test(database.database_id)) {
@@ -32,9 +32,18 @@ export function checkRelease({ tag, packageVersion, changelog, wranglerConfig })
 export function requireChecks(checkRuns) {
   const bad = REQUIRED_CHECKS.filter((name) => {
     const runs = checkRuns.filter((run) => run.name === name);
-    return runs.length === 0 || runs.some((run) => run.conclusion !== 'success');
+    // Chạy tay CI tạo thêm run `Deploy staging` bị skipped; chỉ tính là lỗi nếu không có run xanh.
+    const real = runs.filter((run) => run.conclusion !== 'skipped');
+    return real.length === 0 || real.some((run) => run.conclusion !== 'success');
   });
   if (bad.length > 0) throw new Error(`Commit này chưa xanh CI: ${bad.join(', ')}`);
+}
+
+/* Phát hành lại bản cũ sẽ đè bản mới. Muốn lùi thì dùng `wrangler rollback` (SPEC-OPS-01 §5). */
+export function requireNewer(version, latestTag) {
+  if (!latestTag) return;
+  const order = version.localeCompare(latestTag.replace(/^v/, ''), 'en', { numeric: true });
+  if (order <= 0) throw new Error(`Bản đã phát hành ${latestTag} mới hơn hoặc trùng v${version}`);
 }
 
 export function requireReviewers(environment) {
@@ -59,7 +68,7 @@ async function main(releaseDir) {
   const read = (file) => readFileSync(join(releaseDir, file), 'utf8');
   const { unstable_readConfig } = await import('wrangler');
 
-  const { notes } = checkRelease({
+  const { version, notes } = checkRelease({
     tag: TAG,
     packageVersion: JSON.parse(read('package.json')).version,
     changelog: read('CHANGELOG.md'),
@@ -67,6 +76,8 @@ async function main(releaseDir) {
   });
   requireChecks((await api(`commits/${SHA}/check-runs?per_page=100`)).check_runs);
   requireReviewers(await api('environments/production'));
+  const releases = await api('releases?per_page=1');
+  requireNewer(version, releases[0]?.tag_name);
 
   appendFileSync(GITHUB_OUTPUT, `notes<<RELEASE_NOTES_${SHA}\n${notes}\nRELEASE_NOTES_${SHA}\n`);
   console.log(`[release-check] OK: ${TAG} (${SHA})`);

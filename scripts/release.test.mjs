@@ -9,6 +9,7 @@ import {
   REQUIRED_CHECKS,
   checkRelease,
   requireChecks,
+  requireNewer,
   requireReviewers,
 } from './release-check.mjs';
 
@@ -95,4 +96,22 @@ test('mọi cổng CI phải xanh', () => {
 test('environment production phải có người duyệt', () => {
   requireReviewers({ protection_rules: [{ type: 'required_reviewers', reviewers: [{}] }] });
   assert.throws(() => requireReviewers({ protection_rules: [] }), /người duyệt/);
+});
+
+test('run bị skipped không chặn commit đã xanh, nhưng chỉ skipped thì chưa đủ', () => {
+  const green = REQUIRED_CHECKS.map((name) => ({ name, conclusion: 'success' }));
+  requireChecks([...green, { name: 'Deploy staging', conclusion: 'skipped' }]);
+  const onlySkipped = green.map((r) => ({ ...r, conclusion: 'skipped' }));
+  assert.throws(() => requireChecks(onlySkipped), /chưa xanh CI/);
+});
+
+test('không phát hành tag cũ hơn bản đang chạy', () => {
+  requireNewer('0.10.0', 'v0.9.0');
+  requireNewer('0.1.0', undefined);
+  assert.throws(() => requireNewer('0.9.0', 'v0.10.0'), /mới hơn/);
+  assert.throws(() => requireNewer('0.9.0', 'v0.9.0'), /mới hơn/);
+});
+
+test('mục changelog rỗng ở cuối file thì từ chối', () => {
+  assert.throws(() => checkRelease({ ...release, changelog: '## [0.1.0]' }), /CHANGELOG/);
 });
