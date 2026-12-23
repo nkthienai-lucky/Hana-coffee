@@ -28,8 +28,8 @@ for (const { abs, rel, text } of files) {
   if (/^docs\/([^/]+|(specs|adr|research|superpowers\/specs)\/[^/]+)\.md$/.test(rel)) {
     if (!/\|\s*\*\*Doc ID\*\*\s*\|\s*`[^`]+`\s*\|/.test(text)) errors.push(`${rel}: thiếu Doc ID`);
   }
-  const status = text.match(/^\|\s*\*\*Trạng thái\*\*\s*\|(.*)\|\s*$/m)?.[1].trim();
-  if (/^docs\//.test(rel) && rel !== 'docs/PROJECT_STATE.md' && /\*\*Doc ID\*\*/.test(text)) {
+  const status = text.replace(/^```[\s\S]*?^```/gm, '').match(/^\|\s*\*\*Trạng thái\*\*\s*\|(.*)\|\s*$/m)?.[1].trim();
+  if (/^docs\//.test(rel) && /\*\*Doc ID\*\*/.test(text)) {
     if (!/^`(DRAFT|IN_REVIEW|APPROVED|DEPRECATED)`$/.test(status ?? '')) {
       errors.push(`${rel}: trạng thái không hợp lệ ${status ?? '(thiếu)'}`);
     }
