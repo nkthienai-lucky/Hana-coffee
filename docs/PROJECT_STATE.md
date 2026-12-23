@@ -14,7 +14,7 @@
 | :--- | :--- |
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
 | Cột mốc hiện tại | `M0 — Nền móng` (`IN_PROGRESS`) |
-| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `OD-02` cần chốt trước `M1` |
+| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `M1` được làm song song, theo quyết định của chủ dự án (2026-12-23) |
 | Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
 
 ## 2. Giá trị trạng thái hợp lệ
@@ -46,7 +46,7 @@ Cột "Mặc định" là giá trị docs đang dùng. Nếu bạn không đổi
 | Mã | Câu hỏi | Mặc định | Hạn chốt |
 | :--- | :--- | :--- | :--- |
 | **OD-01** | Mô hình có đúng là một quán có bàn, kèm mang đi? | Đã chốt 2026-12-22: khách gọi qua QR bàn và nhân viên nhập đơn tại quầy | Đã chốt |
-| **OD-02** | Khách trả trước hay trả sau? | Trả sau; bật trả trước được trong cài đặt | Trước `M1` |
+| **OD-02** | Khách trả trước hay trả sau? | Đã chốt 2026-12-23: `M1` chỉ trả sau (`POSTPAY`); trả trước làm ở `M2` cùng `FR-12` | Đã chốt |
 | **OD-03** | Ngân hàng nhận tiền và cách tự xác nhận? | Xác nhận tay ở `M1`; payOS nếu dùng được KienlongBank hoặc MSB | Trước `M2` |
 | **OD-04** | Dùng `*.workers.dev` hay tên miền riêng? | `*.workers.dev` | **Trước khi in QR** |
 | **OD-05** | Doanh thu năm có vượt 1 tỷ đồng? | Chưa; app không xuất hóa đơn điện tử | Trước khi chạy thật |
