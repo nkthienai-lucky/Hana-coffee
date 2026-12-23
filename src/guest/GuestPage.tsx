@@ -76,10 +76,18 @@ function Ordering({ tableName }: { tableName: string }) {
     },
   });
 
+  // Lỗi tải thực đơn để riêng: tải lại được thì tự hết, không che thông báo gửi đơn.
+  const [menuError, setMenuError] = useState<string | null>(null);
   const loadMenu = () =>
-    api<Menu>('/menu').then(setMenu, (error: unknown) => {
-      setMessage(errorText(error));
-    });
+    api<Menu>('/menu').then(
+      (next) => {
+        setMenu(next);
+        setMenuError(null);
+      },
+      (error: unknown) => {
+        setMenuError(errorText(error));
+      },
+    );
   useEffect(() => {
     void loadMenu();
   }, []);
@@ -89,6 +97,7 @@ function Ordering({ tableName }: { tableName: string }) {
   const sent = orders.data?.orders.find((o) => o.id === sentId);
   const notice =
     message ??
+    menuError ??
     (sentId !== null && (sent?.status ?? 'PENDING') === 'PENDING' ? STATUS.PENDING : null);
 
   const changeCart = (next: CartLine[]) => {
@@ -129,7 +138,7 @@ function Ordering({ tableName }: { tableName: string }) {
     }
   };
 
-  if (!menu) return <p className="p-6 text-center">{message ?? 'Đang tải…'}</p>;
+  if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
 
   return (
     <main className="mx-auto max-w-md space-y-4 p-4 pb-40">

@@ -9,6 +9,7 @@ const toggle = (off: boolean) => `rounded border px-3 py-2 ${off ? 'bg-amber-100
 export default function ShopPanel({ accepting, version }: { accepting: boolean; version: number }) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [admin, setAdmin] = useState(false);
 
@@ -18,8 +19,16 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
     if (error instanceof ApiError && error.code === 'HC-AUTH-104') setAdmin(false);
   }, []);
   const load = useCallback(() => {
-    api<Menu>('/menu').then(setMenu, fail);
-  }, [fail]);
+    api<Menu>('/menu').then(
+      (next) => {
+        setMenu(next);
+        setLoadError(null);
+      },
+      (error: unknown) => {
+        setLoadError(errorText(error));
+      },
+    );
+  }, []);
   useEffect(load, [load, version]);
 
   const patch = (path: string, json: unknown) => {
@@ -37,7 +46,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
 
   return (
     <section className="max-w-xl space-y-4 rounded border p-3" aria-label="Thực đơn">
-      {message && <p role="alert">{message}</p>}
+      {(message ?? loadError) && <p role="alert">{message ?? loadError}</p>}
       <button
         className={toggle(!accepting)}
         onClick={() => {
