@@ -1,5 +1,5 @@
 /** SQL bàn, phiên và thu tiền. Mọi giá trị đều bind; điều kiện nằm ngay trong câu ghi. */
-import type { Checkout, Payment, Slip } from '../../shared/api';
+import type { Checkout, Payment, Slip, Shop } from '../../shared/api';
 import type { BankAccount } from '../../shared/api';
 import { buildVietQr } from '../../shared/vietqr';
 import { getSetting } from './menu';
@@ -346,6 +346,12 @@ export async function slip(db: D1Database, kind: string, id: string): Promise<Sl
   );
   const [first] = orders;
   if (!first) return null;
-  const shop = await getSetting(db, 'shop', { name: 'Hana Coffee' });
-  return { shopName: shop.name, title: first.tableName ?? 'Mang đi', orders };
+  const shop = await getSetting<Shop>(db, 'shop', { name: 'HANA Coffee' });
+  return {
+    shopName: shop.name,
+    shopAddress: shop.address,
+    shopPhone: shop.phone,
+    title: first.tableName ?? 'Mang đi',
+    orders,
+  };
 }

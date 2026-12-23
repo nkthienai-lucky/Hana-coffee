@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Giao diện theo logo và màu của quán; mục quản lý ở quầy chia tab; admin sửa tên, địa chỉ, số điện thoại (in trên phiếu tạm tính).
+
 - `M3` `FR-19`: khách hiện mã nhận món, quầy quét để giao đúng đơn.
 
 - `M2` `FR-18`: kho nguyên liệu, định lượng theo món và tùy chọn, tự trừ khi bắt đầu pha, cảnh báo sắp hết (migration `0003`).

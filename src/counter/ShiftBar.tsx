@@ -52,7 +52,7 @@ export default function ShiftBar() {
 
   return (
     <form
-      className="flex flex-wrap items-center gap-2 rounded border p-2"
+      className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2"
       aria-label="Ca làm"
       onSubmit={(event) => {
         event.preventDefault();
@@ -65,7 +65,7 @@ export default function ShiftBar() {
           : 'Chưa mở ca'}
       </span>
       <input
-        className="w-40 rounded border p-2"
+        className="w-40 rounded-xl border p-2"
         aria-label={shift ? 'Tiền đếm được' : 'Tiền đầu ca'}
         placeholder={shift ? 'Tiền đếm được' : 'Tiền đầu ca'}
         inputMode="numeric"
@@ -75,7 +75,7 @@ export default function ShiftBar() {
           setAmount(e.target.value);
         }}
       />
-      <button className="rounded border px-4 py-2">{shift ? 'Chốt ca' : 'Mở ca'}</button>
+      <button className="rounded-xl border px-4 py-2">{shift ? 'Chốt ca' : 'Mở ca'}</button>
       {message && <p className="w-full">{message}</p>}
     </form>
   );

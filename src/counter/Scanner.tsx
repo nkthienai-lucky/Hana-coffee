@@ -62,5 +62,5 @@ export default function Scanner({ onFound }: { onFound: (value: string) => void 
 
   if (!supported) return <p role="alert">Máy này không quét được QR. Hãy tìm theo số đơn.</p>;
   if (failed) return <p role="alert">Không mở được camera. Hãy cho phép camera rồi thử lại.</p>;
-  return <video ref={video} className="w-full max-w-sm rounded border" muted playsInline />;
+  return <video ref={video} className="w-full max-w-sm rounded-xl border" muted playsInline />;
 }

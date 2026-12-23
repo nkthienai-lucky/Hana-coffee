@@ -33,7 +33,7 @@ export default function PrintSlip({
       <style>{`@media print { @page { size: ${width}mm auto; margin: 0; } }`}</style>
       <p className="mb-3 flex gap-3 print:hidden">
         <button
-          className="rounded bg-emerald-700 px-4 py-2 text-white"
+          className="rounded-xl bg-brand px-4 py-2 text-white"
           disabled={!slip}
           onClick={() => {
             window.print();
@@ -42,7 +42,7 @@ export default function PrintSlip({
           In
         </button>
         <select
-          className="rounded border px-2"
+          className="rounded-xl border px-2"
           aria-label="Khổ giấy"
           value={width}
           onChange={(e) => {
@@ -53,7 +53,7 @@ export default function PrintSlip({
           <option value="58">58 mm</option>
           <option value="80">80 mm</option>
         </select>
-        <button className="rounded border px-4" onClick={onClose}>
+        <button className="rounded-xl border px-4" onClick={onClose}>
           Đóng
         </button>
       </p>
@@ -65,6 +65,8 @@ export default function PrintSlip({
           style={{ width: width === '58' ? '48mm' : '72mm' }}
         >
           <p className="text-center font-semibold">{slip.shopName}</p>
+          {bill && slip.shopAddress && <p className="text-center text-xs">{slip.shopAddress}</p>}
+          {bill && slip.shopPhone && <p className="text-center text-xs">ĐT: {slip.shopPhone}</p>}
           <p className="text-center">{bill ? 'PHIẾU TẠM TÍNH' : 'PHIẾU PHA CHẾ'}</p>
           {bill && <p className="text-center text-xs">Phiếu tạm tính — không phải hóa đơn</p>}
           <p className="font-semibold">{slip.title}</p>

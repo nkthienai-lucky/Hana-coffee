@@ -20,7 +20,7 @@ export default function ZaloLinks() {
     <div className="space-y-2">
       {message && <p role="alert">{message}</p>}
       <button
-        className="w-full rounded border py-2"
+        className="w-full rounded-xl border py-2"
         onClick={() => {
           setMessage(null);
           api<{ code: string }>('/owner/zalo/link-code', { method: 'POST' }).then((r) => {
@@ -40,7 +40,7 @@ export default function ZaloLinks() {
       </button>
       <ul className="space-y-1">
         {links.map((id) => (
-          <li key={id} className="flex justify-between rounded border p-2">
+          <li key={id} className="flex justify-between rounded-xl border p-2">
             <span>Tài khoản …{id.slice(-6)}</span>
             <button
               className="underline"

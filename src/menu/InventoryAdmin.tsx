@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AdminMenu, Inventory } from '../../shared/api';
 import { api, errorText } from '../api';
 
-const field = 'rounded border p-2';
-const button = 'rounded border px-3 py-2';
+const field = 'rounded-xl border p-2';
+const button = 'rounded-xl border px-3 py-2';
 const whole = (value: string) => (/^\d{1,9}$/.test(value.trim()) ? Number(value) : null);
 
 /** Kho nguyên liệu và định lượng (FR-18), cần quyền admin. */
@@ -88,7 +88,7 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
       {message && <p role="alert">{message}</p>}
       <ul className="space-y-2">
         {data.ingredients.map((i) => (
-          <li key={i.id} className="space-y-1 rounded border p-2">
+          <li key={i.id} className="space-y-1 rounded-xl border p-2">
             <p
               className={i.active && i.stock <= i.lowThreshold ? 'font-semibold text-red-700' : ''}
             >

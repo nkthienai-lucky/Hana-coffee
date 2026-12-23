@@ -91,7 +91,7 @@ export default function NewOrder({ version }: { version: number }) {
               {category.items.map((item) => (
                 <button
                   key={item.id}
-                  className="min-h-11 rounded border px-3 py-2 disabled:text-gray-400"
+                  className="min-h-11 rounded-xl border px-3 py-2 disabled:text-gray-400"
                   disabled={!orderable(item) || sending}
                   onClick={() => {
                     changeCart([
@@ -111,7 +111,7 @@ export default function NewOrder({ version }: { version: number }) {
         <label className="block">
           Khách ngồi
           <select
-            className="mt-1 w-full rounded border p-2"
+            className="mt-1 w-full rounded-xl border p-2"
             value={tableId}
             onChange={(e) => {
               setTableId(e.target.value);
@@ -129,7 +129,7 @@ export default function NewOrder({ version }: { version: number }) {
         {message && <p role="status">{message}</p>}
         <CartLines cart={cart} disabled={sending} onChange={changeCart} />
         <input
-          className="w-full rounded border p-2 uppercase"
+          className="w-full rounded-xl border p-2 uppercase"
           aria-label="Mã giảm giá"
           placeholder="Mã giảm giá (nếu có)"
           maxLength={20}
@@ -145,7 +145,7 @@ export default function NewOrder({ version }: { version: number }) {
           </p>
         )}
         <button
-          className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
+          className="w-full rounded-xl bg-brand py-3 text-white disabled:bg-gray-400"
           disabled={sending || cart.length === 0}
           onClick={() => void send()}
         >

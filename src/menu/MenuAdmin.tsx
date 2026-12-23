@@ -6,8 +6,8 @@ import { api, errorText, money } from '../api';
 type Item = AdminMenu['items'][number];
 
 const BAD_MONEY = 'Giá chưa đúng. Gõ số đồng, ví dụ 10000 hoặc 10.000.';
-const input = 'w-full rounded border p-2';
-const primary = 'rounded bg-emerald-700 px-4 py-2 text-white';
+const input = 'w-full rounded-xl border p-2';
+const primary = 'rounded-xl bg-brand px-4 py-2 text-white';
 
 /** Sửa thực đơn (FR-01). Dùng ở `/chu` và trên quầy sau khi nhập mã admin. */
 export default function MenuAdmin({ onError }: { onError?: (error: unknown) => void }) {
@@ -54,7 +54,7 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               {menu.items
                 .filter((i) => i.categoryId === category.id)
                 .map((item) => (
-                  <li key={item.id} className="flex justify-between rounded border p-2">
+                  <li key={item.id} className="flex justify-between rounded-xl border p-2">
                     <span className={item.active ? '' : 'text-gray-500 line-through'}>
                       {item.name} · {money(item.basePrice)}
                     </span>
@@ -111,7 +111,7 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
       <section className="space-y-2">
         <h2 className="font-semibold">Tùy chọn (size, topping…)</h2>
         {menu.optionGroups.map((group) => (
-          <div key={group.id} className="space-y-1 rounded border p-2">
+          <div key={group.id} className="space-y-1 rounded-xl border p-2">
             <p className="font-semibold">
               {group.name}
               <span className="font-normal">
@@ -201,7 +201,7 @@ function ItemForm({
 
   return (
     <form
-      className="space-y-2 rounded border p-3"
+      className="space-y-2 rounded-xl border p-3"
       aria-label={item ? `Sửa ${item.name}` : 'Món mới'}
       onSubmit={(event) => {
         event.preventDefault();
@@ -279,7 +279,7 @@ function ItemForm({
       </label>
       <div className="flex gap-2">
         <button className={primary}>Lưu món</button>
-        <button type="button" className="rounded border px-4 py-2" onClick={onClose}>
+        <button type="button" className="rounded-xl border px-4 py-2" onClick={onClose}>
           Thôi
         </button>
       </div>
@@ -315,7 +315,7 @@ function AddForm({
       }}
     >
       <input
-        className="grow rounded border p-2"
+        className="grow rounded-xl border p-2"
         aria-label={label}
         placeholder={label}
         required
@@ -327,7 +327,7 @@ function AddForm({
       />
       {withPrice && (
         <input
-          className="w-28 rounded border p-2"
+          className="w-28 rounded-xl border p-2"
           aria-label="Giá thêm"
           required
           inputMode="numeric"
@@ -339,7 +339,7 @@ function AddForm({
           }}
         />
       )}
-      <button className="rounded border px-4 py-2">Thêm</button>
+      <button className="rounded-xl border px-4 py-2">Thêm</button>
     </form>
   );
 }

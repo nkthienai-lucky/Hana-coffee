@@ -25,7 +25,7 @@ export interface MenuItem {
   optionGroups: MenuOptionGroup[];
 }
 export interface Menu {
-  shop: { name: string };
+  shop: Shop;
   acceptingOrders: boolean;
   categories: { id: string; name: string; items: MenuItem[] }[];
 }
@@ -149,6 +149,8 @@ export interface Quote {
 }
 export interface Slip {
   shopName: string;
+  shopAddress?: string | undefined;
+  shopPhone?: string | undefined;
   title: string;
   orders: Order[];
 }
@@ -191,4 +193,10 @@ export interface Inventory {
     ingredientId: string;
     quantity: number;
   }[];
+}
+
+export interface Shop {
+  name: string;
+  address?: string;
+  phone?: string;
 }

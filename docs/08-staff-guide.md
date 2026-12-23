@@ -38,7 +38,7 @@ Khách đổi cách trả: bấm **Đổi cách trả**. Đổi hoặc gộp bà
 Đơn đã trả mà hủy: trả tiền cho khách, rồi nhờ admin ghi **Đã hoàn**.
 
 ## 5. Hết món, quá tải
-Bấm **Thực đơn** ở góc trên:
+Bấm **Thực đơn** ở góc trên (bấm lần nữa để về màn đơn):
 - Bấm tên món hoặc tùy chọn để báo hết, bấm lần nữa để bán lại.
 - Đông quá thì bấm **Đang nhận đơn QR (bấm để tạm ngừng)**; hết đông thì bấm **Đã ngừng nhận đơn QR (bấm để mở)**.
 

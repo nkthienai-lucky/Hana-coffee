@@ -7,7 +7,10 @@ import PromoAdmin from '../menu/PromoAdmin';
 import ReportsAdmin from '../menu/ReportsAdmin';
 import TablesAdmin from '../menu/TablesAdmin';
 
-const toggle = (off: boolean) => `rounded border px-3 py-2 ${off ? 'bg-amber-100' : ''}`;
+const toggle = (off: boolean) =>
+  `min-h-12 rounded-xl border px-4 ${off ? 'border-amber-500 bg-amber-200' : ''}`;
+
+const SECTIONS = ['Món và tùy chọn', 'Bàn', 'Khuyến mãi', 'Doanh thu', 'Kho'] as const;
 
 /** Bật tắt nhận đơn và hết món (máy quầy); sửa thực đơn cần mã admin (BR-20). */
 export default function ShopPanel({ accepting, version }: { accepting: boolean; version: number }) {
@@ -16,6 +19,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [admin, setAdmin] = useState(false);
+  const [section, setSection] = useState<(typeof SECTIONS)[number]>(SECTIONS[0]);
 
   const fail = useCallback((error: unknown) => {
     setMessage(errorText(error));
@@ -49,7 +53,10 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
   );
 
   return (
-    <section className="max-w-xl space-y-4 rounded border p-3" aria-label="Thực đơn">
+    <section
+      className="mx-auto max-w-3xl space-y-4 rounded-2xl border bg-white p-4"
+      aria-label="Thực đơn"
+    >
       {(message ?? loadError) && <p role="alert">{message ?? loadError}</p>}
       <button
         className={toggle(!accepting)}
@@ -60,6 +67,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
         {accepting ? 'Đang nhận đơn QR (bấm để tạm ngừng)' : 'Đã ngừng nhận đơn QR (bấm để mở)'}
       </button>
 
+      <h2 className="font-bold text-brand">Báo tạm hết (bấm để đổi)</h2>
       <div className="flex flex-wrap gap-2">
         {menu?.categories
           .flatMap((c) => c.items)
@@ -103,11 +111,25 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
           >
             Khóa quyền admin
           </button>
-          <MenuAdmin onError={fail} />
-          <TablesAdmin onError={fail} />
-          <PromoAdmin onError={fail} />
-          <ReportsAdmin onError={fail} />
-          <InventoryAdmin onError={fail} />
+          <nav className="flex flex-wrap gap-2 border-b pb-2" aria-label="Mục quản lý">
+            {SECTIONS.map((name) => (
+              <button
+                key={name}
+                className={`min-h-12 rounded-xl px-4 ${section === name ? 'bg-brand text-cream' : 'border'}`}
+                aria-current={section === name ? 'page' : undefined}
+                onClick={() => {
+                  setSection(name);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
+          {section === 'Món và tùy chọn' && <MenuAdmin onError={fail} />}
+          {section === 'Bàn' && <TablesAdmin onError={fail} />}
+          {section === 'Khuyến mãi' && <PromoAdmin onError={fail} />}
+          {section === 'Doanh thu' && <ReportsAdmin onError={fail} />}
+          {section === 'Kho' && <InventoryAdmin onError={fail} />}
         </>
       ) : (
         <form
@@ -122,7 +144,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
           }}
         >
           <input
-            className="rounded border p-2"
+            className="rounded-xl border p-2"
             aria-label="Mã admin"
             placeholder="Mã admin"
             type="password"
@@ -134,7 +156,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
               setCode(e.target.value);
             }}
           />
-          <button className="rounded border px-4 py-2">Sửa thực đơn và bàn</button>
+          <button className="rounded-xl border px-4 py-2">Sửa thực đơn và bàn</button>
         </form>
       )}
     </section>

@@ -19,9 +19,9 @@ Tỷ lệ tương phản phải được kiểm tự động khi đưa vào code
 
 | Token | Sáng | Dùng cho |
 | :--- | :--- | :--- |
-| `--bg` / `--surface` | `#FAFAF7` / `#FFFFFF` | Nền, thẻ |
+| `--page` / nền thẻ | `#FBF7F0` / `#FFFFFF` | Nền, thẻ |
 | `--text` / `--muted` | `#1C1917` / `#57534E` | Chữ chính, phụ |
-| `--primary` | `#0F766E` | Nút chính, chữ trắng |
+| `--brand` / `--cream` | `#6E0D16` / `#FFFFDF` (màu logo quán) | Thanh đầu, nút chính |
 | `--new` | `#B45309` | Đơn mới |
 | `--danger` | `#B91C1C` | Hủy, lỗi |
 | `--success` | `#15803D` | Đã trả, xong |
