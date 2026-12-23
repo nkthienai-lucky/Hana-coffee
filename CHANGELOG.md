@@ -7,6 +7,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 ### Added (M0)
 - Khung React, Hono, D1, Durable Object `ShopHub`; luồng khách gọi món đến màn quầy.
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
+- Số đo staging đầu tiên (`RES-03`).
 - Cổng `deploy-staging` chạy khi vào `main` và đã có secret Cloudflare.
 
 ### Changed
