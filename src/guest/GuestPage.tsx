@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Menu, MenuItem, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
-import { orderTotal, unitPrice } from '../../shared/price';
+import { orderTotal, unitPrice, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 
@@ -71,12 +71,23 @@ function Ordering({ tableName }: { tableName: string }) {
     pollMs: 10_000,
     connectedPollMs: 60_000,
     stopOn: ['HC-AUTH-107'],
+    onMessage: (type) => {
+      if (['menu.changed', 'shop.changed', 'resync'].includes(type)) void loadMenu();
+    },
   });
 
+  // Lỗi tải thực đơn để riêng: tải lại được thì tự hết, không che thông báo gửi đơn.
+  const [menuError, setMenuError] = useState<string | null>(null);
   const loadMenu = () =>
-    api<Menu>('/menu').then(setMenu, (error: unknown) => {
-      setMessage(errorText(error));
-    });
+    api<Menu>('/menu').then(
+      (next) => {
+        setMenu(next);
+        setMenuError(null);
+      },
+      (error: unknown) => {
+        setMenuError(errorText(error));
+      },
+    );
   useEffect(() => {
     void loadMenu();
   }, []);
@@ -86,6 +97,7 @@ function Ordering({ tableName }: { tableName: string }) {
   const sent = orders.data?.orders.find((o) => o.id === sentId);
   const notice =
     message ??
+    menuError ??
     (sentId !== null && (sent?.status ?? 'PENDING') === 'PENDING' ? STATUS.PENDING : null);
 
   const changeCart = (next: CartLine[]) => {
@@ -126,7 +138,7 @@ function Ordering({ tableName }: { tableName: string }) {
     }
   };
 
-  if (!menu) return <p className="p-6 text-center">{message ?? 'Đang tải…'}</p>;
+  if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
 
   return (
     <main className="mx-auto max-w-md space-y-4 p-4 pb-40">
@@ -161,13 +173,13 @@ function Ordering({ tableName }: { tableName: string }) {
                 </span>
                 <button
                   className="rounded bg-emerald-700 px-4 py-2 text-white disabled:bg-gray-400"
-                  disabled={item.soldOut || sending}
+                  disabled={!orderable(item) || sending}
                   aria-label={`Thêm ${item.name}`}
                   onClick={() => {
                     changeCart([...cart, { item, optionIds: defaultOptions(item), quantity: 1 }]);
                   }}
                 >
-                  {item.soldOut ? 'Tạm hết' : '+'}
+                  {orderable(item) ? '+' : 'Tạm hết'}
                 </button>
               </li>
             ))}

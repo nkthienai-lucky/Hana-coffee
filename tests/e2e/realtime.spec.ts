@@ -57,3 +57,28 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
   await expect(card).toBeVisible({ timeout: 4_000 });
   await card.getByRole('button', { name: 'Từ chối' }).click();
 });
+
+test('TC-07, TC-09: báo hết món và tạm ngừng nhận đơn hiện ngay trên máy khách', async ({
+  browser,
+}) => {
+  const counter = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await counter.getByRole('button', { name: 'Thực đơn' }).click();
+
+  await guest.goto('/t/dev-table-3-Hq6tBd3w');
+  const add = guest.getByRole('button', { name: 'Thêm Trà vải' });
+  await expect(add).toBeEnabled();
+  const soldOut = counter.getByRole('button', { name: /^Trà vải/ });
+  await soldOut.click();
+  await expect(add).toBeDisabled();
+  await soldOut.click();
+  await expect(add).toBeEnabled();
+
+  await counter.getByRole('button', { name: /Đang nhận đơn QR/ }).click();
+  await expect(guest.getByText('Quán đang tạm ngừng nhận đơn.')).toBeVisible();
+  await counter.getByRole('button', { name: /Đã ngừng nhận đơn QR/ }).click();
+  await expect(guest.getByText('Quán đang tạm ngừng nhận đơn.')).toBeHidden();
+});

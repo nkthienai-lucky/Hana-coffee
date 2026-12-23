@@ -3,6 +3,7 @@ import type { Board, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
+import ShopPanel from './ShopPanel';
 
 // Chưa đăng nhập, hoặc máy đã bị thu hồi.
 const NO_ACCESS = ['HC-AUTH-101', 'HC-AUTH-105'];
@@ -27,12 +28,17 @@ export default function CounterPage() {
 }
 
 function CounterBoard({ onLogin }: { onLogin: () => void }) {
+  const [panel, setPanel] = useState(false);
+  const [menuVersion, setMenuVersion] = useState(0);
   const board = useLive({
     role: 'counter',
     load: () => api<Board>('/counter/board'),
     pollMs: 5_000,
     connectedPollMs: 60_000,
     stopOn: NO_ACCESS,
+    onMessage: (type) => {
+      if (type === 'menu.changed' || type === 'resync') setMenuVersion((v) => v + 1);
+    },
   });
   const [message, setMessage] = useState<string | null>(null);
 
@@ -58,7 +64,22 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       <header className="flex gap-4 font-semibold">
         <span>Quầy</span>
         <span>{board.connected ? '● Đang kết nối' : '○ Kết nối chậm, đang tự cập nhật.'}</span>
+        <button
+          className="ml-auto rounded border px-3 font-normal"
+          aria-expanded={panel}
+          onClick={() => {
+            setPanel((open) => !open);
+          }}
+        >
+          Thực đơn
+        </button>
       </header>
+      {board.data && !board.data.acceptingOrders && (
+        <p className="rounded bg-amber-100 p-2">Đang ngừng nhận đơn QR.</p>
+      )}
+      {panel && board.data && (
+        <ShopPanel accepting={board.data.acceptingOrders} version={menuVersion} />
+      )}
       {message && <p role="status">{message}</p>}
       {board.failure !== null && <p role="alert">{errorText(board.failure)}</p>}
       <div className="grid gap-3 md:grid-cols-4">
@@ -105,8 +126,8 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-// Đăng nhập thử bằng token chỉ có ở cục bộ và staging; server cũng chặn ở production.
-const DEV_LOGIN = location.hostname === 'localhost' || location.hostname.includes('staging');
+// Đăng nhập thử bằng token chỉ có ở cục bộ; server cũng chặn ở nơi khác.
+const DEV_LOGIN = location.hostname === 'localhost';
 
 function Activate({ notice, onDone }: { notice: string | null; onDone: () => void }) {
   const [code, setCode] = useState('');

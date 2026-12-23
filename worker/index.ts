@@ -11,6 +11,7 @@ import { getMenu } from './repo/menu';
 import { admin, device, owner } from './routes/admin';
 import { counter } from './routes/counter';
 import { google } from './routes/google';
+import { menuAdmin } from './routes/menuAdmin';
 import { guest } from './routes/guest';
 import { verify } from './session';
 
@@ -43,11 +44,10 @@ app.get('/menu', async (c) => {
   return c.body(text);
 });
 
-// Đăng nhập tạm của M0, gỡ ở M1 (SPEC-P0-M0 §2)
+// Chỉ để phát triển và test cục bộ; máy thật kích hoạt bằng mã của admin (BR-20).
 app.post('/dev/counter-login', async (c) => {
   const expected = c.env.COUNTER_DEV_TOKEN;
-  if (!expected || !['local', 'staging'].includes(c.env.ENVIRONMENT))
-    throw new AppError('HC-SYS-905');
+  if (!expected || !['local'].includes(c.env.ENVIRONMENT)) throw new AppError('HC-SYS-905');
   const { token } = await body(c, loginSchema);
   const [a, b] = await Promise.all(
     [token, expected].map((v) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))),
@@ -85,6 +85,7 @@ app.get('/ws', async (c) => {
 app.route('/guest', guest);
 app.route('/counter', counter);
 app.route('/owner', owner);
+app.route('/owner', menuAdmin);
 app.route('/device', device);
 app.route('/admin', admin);
 app.route('/auth/google', google);

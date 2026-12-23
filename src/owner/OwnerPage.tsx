@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
+import MenuAdmin from '../menu/MenuAdmin';
 
 interface Device {
   id: string;
@@ -119,6 +120,13 @@ export default function OwnerPage() {
         </label>
         <button className="w-full rounded border py-2">Đặt mã</button>
       </form>
+
+      <details>
+        <summary className="font-semibold">Thực đơn</summary>
+        <div className="pt-3">
+          <MenuAdmin />
+        </div>
+      </details>
 
       <section className="space-y-2">
         <h2 className="font-semibold">Máy đã kích hoạt</h2>

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { orderable, parseMoney } from '../../shared/price';
 import { describe, expect, it } from 'vitest';
 import { businessDate } from '../../shared/businessDate';
 import { mayTransition } from '../../shared/order';
@@ -39,5 +40,19 @@ describe('shared', () => {
     expect(readFileSync('migrations/0001_init.sql', 'utf8')).toBe(
       readFileSync('docs/specs/schema-v1.sql', 'utf8'),
     );
+  });
+});
+
+describe('thực đơn', () => {
+  it('đọc số tiền kiểu Việt, từ chối chuỗi mơ hồ', () => {
+    expect(parseMoney('10.000')).toBe(10000);
+    expect(parseMoney(' 35000 ')).toBe(35000);
+    for (const bad of ['', '10.5', '1.0000', '-1', 'abc']) expect(parseMoney(bad)).toBeNull();
+  });
+
+  it('hết mọi tùy chọn bắt buộc thì món không gọi được', () => {
+    const group = (minSelect: number) => ({ minSelect, options: [{ soldOut: true }] });
+    expect(orderable({ soldOut: false, optionGroups: [group(1)] })).toBe(false);
+    expect(orderable({ soldOut: false, optionGroups: [group(0)] })).toBe(true);
   });
 });

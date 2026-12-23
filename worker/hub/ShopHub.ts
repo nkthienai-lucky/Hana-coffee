@@ -34,6 +34,15 @@ export class ShopHub extends DurableObject<Env> {
   broadcast(message: LiveMessage, guestId: string | null): void {
     const sockets = this.ctx.getWebSockets('counter');
     if (guestId) sockets.push(...this.ctx.getWebSockets(`guest:${guestId}`));
+    this.send(sockets, message);
+  }
+
+  /** Thực đơn và công tắc nhận đơn liên quan tới mọi máy (SPEC-API-01 §3). */
+  broadcastAll(message: LiveMessage): void {
+    this.send(this.ctx.getWebSockets(), message);
+  }
+
+  private send(sockets: WebSocket[], message: LiveMessage): void {
     const text = JSON.stringify(message);
     for (const socket of sockets) {
       try {

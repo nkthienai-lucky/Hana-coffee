@@ -46,7 +46,7 @@ test('deploy staging thiếu secret thì đỏ', () => {
     encoding: 'utf8',
   });
   assert.equal(run.status, 1);
-  assert.match(run.stdout + run.stderr, /::error::.*CLOUDFLARE_ACCOUNT_ID COUNTER_DEV_TOKEN/);
+  assert.match(run.stdout + run.stderr, /::error::.*CLOUDFLARE_ACCOUNT_ID/);
 });
 
 test('không đọc được commit thì release_version thất bại', () => {

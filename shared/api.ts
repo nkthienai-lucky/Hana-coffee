@@ -60,7 +60,24 @@ export interface Board {
 }
 export interface LiveMessage {
   v: 1;
-  type: 'order.created' | 'order.changed';
-  orderId: string;
+  type: 'order.created' | 'order.changed' | 'menu.changed' | 'shop.changed';
+  orderId?: string;
   version: number;
+}
+
+/** Toàn bộ thực đơn kể cả mục đang ẩn, cho màn quản lý. */
+export interface AdminMenu {
+  categories: { id: string; name: string; sortOrder: number; active: boolean }[];
+  items: {
+    id: string;
+    categoryId: string;
+    name: string;
+    basePrice: number;
+    sortOrder: number;
+    soldOut: boolean;
+    active: boolean;
+    groupIds: string[];
+  }[];
+  optionGroups: { id: string; name: string; minSelect: number; maxSelect: number }[];
+  options: { id: string; groupId: string; name: string; priceDelta: number; soldOut: boolean }[];
 }
