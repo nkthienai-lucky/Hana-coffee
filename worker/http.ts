@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { AppError } from '../shared/errors';
 import type { Env } from './env';
 
-export type App = { Bindings: Env };
+export type App = { Bindings: Env; Variables: { deviceId: string } };
 
 export async function body<T>(
   c: Context<App>,

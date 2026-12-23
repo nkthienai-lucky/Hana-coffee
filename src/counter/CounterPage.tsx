@@ -4,6 +4,9 @@ import type { OrderStatus } from '../../shared/order';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 
+// Chưa đăng nhập, hoặc máy đã bị thu hồi.
+const NO_ACCESS = ['HC-AUTH-101', 'HC-AUTH-105'];
+
 const COLUMNS: { status: OrderStatus; title: string; next: OrderStatus; action: string }[] = [
   { status: 'PENDING', title: 'Đơn mới', next: 'CONFIRMED', action: 'Nhận' },
   { status: 'CONFIRMED', title: 'Chờ pha', next: 'PREPARING', action: 'Bắt đầu' },
@@ -29,12 +32,13 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     load: () => api<Board>('/counter/board'),
     pollMs: 5_000,
     connectedPollMs: 60_000,
-    stopOn: 'HC-AUTH-101',
+    stopOn: NO_ACCESS,
   });
   const [message, setMessage] = useState<string | null>(null);
 
-  if (board.failure instanceof ApiError && board.failure.code === 'HC-AUTH-101') {
-    return <Login onLogin={onLogin} />;
+  if (board.failure instanceof ApiError && NO_ACCESS.includes(board.failure.code)) {
+    const revoked = board.failure.code === 'HC-AUTH-105';
+    return <Activate notice={revoked ? board.failure.message : null} onDone={onLogin} />;
   }
 
   const move = async (order: Order, to: OrderStatus, reason?: string) => {
@@ -101,32 +105,80 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-function Login({ onLogin }: { onLogin: () => void }) {
+// Đăng nhập thử bằng token chỉ có ở cục bộ và staging; server cũng chặn ở production.
+const DEV_LOGIN = location.hostname === 'localhost' || location.hostname.includes('staging');
+
+function Activate({ notice, onDone }: { notice: string | null; onDone: () => void }) {
+  const [code, setCode] = useState('');
+  const [label, setLabel] = useState('Máy quầy');
   const [token, setToken] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(notice);
+  const submit = (path: string, json: unknown) => {
+    api(path, { json }).then(onDone, (error: unknown) => {
+      setMessage(errorText(error));
+    });
+  };
   return (
-    <form
-      className="mx-auto max-w-sm space-y-3 p-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        api('/dev/counter-login', { json: { token } }).then(onLogin, (error: unknown) => {
-          setMessage(errorText(error));
-        });
-      }}
-    >
-      <label className="block">
-        Token quầy (tạm, M0)
-        <input
-          className="mt-1 w-full rounded border p-2"
-          type="password"
-          value={token}
-          onChange={(e) => {
-            setToken(e.target.value);
-          }}
-        />
-      </label>
+    <main className="mx-auto max-w-sm space-y-6 p-6">
       {message && <p role="alert">{message}</p>}
-      <button className="w-full rounded bg-emerald-700 py-2 text-white">Vào quầy</button>
-    </form>
+      <form
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit('/device/activate', { code, label });
+        }}
+      >
+        <h1 className="font-semibold">Kích hoạt máy quầy</h1>
+        <label className="block">
+          Mã kích hoạt
+          <input
+            className="mt-1 w-full rounded border p-2 uppercase"
+            autoCapitalize="characters"
+            autoComplete="off"
+            required
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+            }}
+          />
+        </label>
+        <label className="block">
+          Tên máy
+          <input
+            className="mt-1 w-full rounded border p-2"
+            required
+            maxLength={40}
+            value={label}
+            onChange={(e) => {
+              setLabel(e.target.value);
+            }}
+          />
+        </label>
+        <button className="w-full rounded bg-emerald-700 py-2 text-white">Kích hoạt</button>
+        <p className="text-sm">Chủ quán tạo mã ở trang /chu trên điện thoại của mình.</p>
+      </form>
+      {DEV_LOGIN && (
+        <form
+          className="space-y-3 border-t pt-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit('/dev/counter-login', { token });
+          }}
+        >
+          <label className="block">
+            Token quầy (chỉ để thử)
+            <input
+              className="mt-1 w-full rounded border p-2"
+              type="password"
+              value={token}
+              onChange={(e) => {
+                setToken(e.target.value);
+              }}
+            />
+          </label>
+          <button className="w-full rounded border py-2">Vào quầy</button>
+        </form>
+      )}
+    </main>
   );
 }

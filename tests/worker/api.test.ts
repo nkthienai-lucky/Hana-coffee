@@ -48,7 +48,17 @@ beforeEach(async () => {
     .split(/;\s*$/m)
     .map((s) => s.trim())
     .filter(Boolean);
-  for (const table of ['order_events', 'order_items', 'orders', 'table_sessions', 'counters']) {
+  for (const table of [
+    'order_events',
+    'order_items',
+    'orders',
+    'table_sessions',
+    'counters',
+    'audit_log',
+    'device_activation_codes',
+    'devices',
+    'staff',
+  ]) {
     await testEnv.DB.prepare(`DELETE FROM ${table}`).run();
   }
   await testEnv.DB.batch(statements.map((s) => testEnv.DB.prepare(s)));

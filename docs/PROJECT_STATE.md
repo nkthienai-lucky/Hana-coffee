@@ -13,7 +13,7 @@
 | Trường | Giá trị |
 | :--- | :--- |
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
-| Cột mốc hiện tại | `M0 — Nền móng` (`IN_PROGRESS`) |
+| Cột mốc hiện tại | `M0 — Nền móng` (chờ kiểm tay) và `M1` (lát 1) |
 | Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `M1` được làm song song, theo quyết định của chủ dự án (2026-12-23) |
 | Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
 
@@ -27,7 +27,7 @@
 | Cột mốc | Trạng thái | Cổng nghiệm thu |
 | :--- | :--- | :--- |
 | `M0` Nền móng | `IN_PROGRESS` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
-| `M1` Bán được thật | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
+| `M1` Bán được thật | `IN_PROGRESS` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M2` Tự động hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M3` Mở rộng | `NOT_STARTED` | Đặc tả riêng khi tới |
 

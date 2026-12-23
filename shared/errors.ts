@@ -1,7 +1,14 @@
 // Danh mục theo SPEC-ERR-01. Chỉ khai báo mã đã dùng trong code.
 export const ERRORS = {
   'HC-AUTH-101': { status: 401, message: 'Phiên đã hết, vui lòng đăng nhập lại.' },
+  'HC-AUTH-102': { status: 401, message: 'Mã chưa đúng.' },
+  'HC-AUTH-103': { status: 423, message: 'Tạm khóa 15 phút. Admin mở khóa bằng Google.' },
   'HC-AUTH-104': { status: 403, message: 'Thao tác này cần mã admin.' },
+  'HC-AUTH-105': {
+    status: 401,
+    message: 'Máy này không còn quyền. Kích hoạt lại bằng mã mới của admin.',
+  },
+  'HC-AUTH-106': { status: 410, message: 'Mã không dùng được, tạo mã mới.' },
   'HC-AUTH-107': { status: 401, message: 'Quét lại mã QR trên bàn.' },
   'HC-TBL-201': { status: 410, message: 'Mã bàn không còn dùng, nhờ nhân viên hỗ trợ.' },
   'HC-ORD-301': { status: 409, message: 'Quán đang tạm ngừng nhận đơn.' },

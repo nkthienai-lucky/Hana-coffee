@@ -7,5 +7,10 @@ export interface Env {
   /** Chỉ cục bộ và staging ở M0 (SPEC-P0-M0 §2). */
   COUNTER_DEV_TOKEN?: string;
   ENVIRONMENT: string;
+  /** Ba giá trị sau cần cho đăng nhập Google của admin (DOC-06 §4). */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Danh sách email được phép, cách nhau bằng dấu phẩy. */
+  OWNER_EMAILS?: string;
   VERSION: string;
 }
