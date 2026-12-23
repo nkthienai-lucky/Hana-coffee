@@ -55,7 +55,7 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 | [ADR-005](docs/adr/ADR-005-staff-auth.md) | (Đã thay) ghép máy và PIN cho nhân viên |
 | [ADR-006](docs/adr/ADR-006-zalo-report.md) | Báo cáo doanh thu qua Zalo Bot |
 | [ADR-007](docs/adr/ADR-007-single-admin.md) | Một admin, máy quầy không đăng nhập |
-| [ADR-008](docs/adr/ADR-008-cpu-threshold.md) | (Chờ chốt) ngưỡng CPU mỗi request |
+| [ADR-008](docs/adr/ADR-008-cpu-threshold.md) | (Đã chốt 2026-12-23) ngưỡng CPU mỗi request |
 
 Quy tắc cho người và agent: [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
 

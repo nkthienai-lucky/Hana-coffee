@@ -22,4 +22,4 @@ Sau đó số câu lệnh D1 mỗi đơn giảm tiếp (#31). Năm lượt đo (
 | **C:** Workers Paid | Trái `BR-21`, loại |
 
 ## 3. Hệ quả
-Ngưỡng của `M0`: p90 CPU mỗi request dưới 8 ms và không request nào bị cắt vì quá CPU. Số đo ở `d064fc1` (p90 5,9 và 6,1 ms, không request lỗi) đạt. Đo lại ở cổng `M1`.
+Ngưỡng của `M0`: p90 CPU mỗi request dưới 8 ms và không request nào bị cắt vì quá CPU. Số đo ở `d064fc1` (p90 5,9 và 6,1 ms, không request lỗi) đạt. Hai lượt này chỉ gồm request phía khách; chuyển trạng thái ở quầy đo trước đó cao nhất 6 ms. Đo lại ở cổng `M1`.

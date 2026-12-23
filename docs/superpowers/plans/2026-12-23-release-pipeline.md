@@ -55,4 +55,4 @@
 ## Task 4: CPU, issue #19 (PR 3)
 - [ ] Đo CPU theo route trên staging (Workers observability hoặc GraphQL), ghi số trước khi sửa.
 - [ ] Sửa đúng route vượt ngưỡng, có test giữ nguyên hành vi; lập mục riêng trong kế hoạch này khi đã có số.
-- [ ] Đo lại; p99 dưới 8 ms hoặc viết ADR. Cập nhật `docs/research/` và `PROJECT_STATE.md`.
+- [ ] Đo lại; p99 dưới 8 ms hoặc viết ADR. Cập nhật `docs/research/` và `PROJECT_STATE.md`. *(Ngưỡng đã đổi, xem ADR-008.)*
