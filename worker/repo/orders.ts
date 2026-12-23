@@ -25,18 +25,16 @@ interface LineRow {
   note: string | null;
 }
 
-/** `where` là hằng trong code, không bao giờ ghép từ dữ liệu người dùng. */
-export async function selectOrders(
-  db: D1Database,
-  where: string,
-  ...params: (string | number)[]
-): Promise<Order[]> {
+/**
+ * Hai câu lệnh đọc đơn và dòng món; ghép bằng `toOrders`.
+ * `where` là hằng trong code, không bao giờ ghép từ dữ liệu người dùng.
+ */
+export function orderStatements(db: D1Database, where: string, ...params: (string | number)[]) {
   const from = `FROM orders o
        LEFT JOIN table_sessions s ON s.id = o.session_id
        LEFT JOIN dining_tables t ON t.id = s.table_id
        WHERE ${where}`;
-  // Một batch cho cả đơn và dòng món: ít lượt gọi D1 hơn, và hai kết quả cùng một thời điểm.
-  const [orders, lines] = await db.batch([
+  return [
     db
       .prepare(
         `SELECT o.id, o.order_no, t.name AS table_name, o.service_type, o.status, o.payment_status,
@@ -50,7 +48,20 @@ export async function selectOrders(
        WHERE order_id IN (SELECT o.id ${from})`,
       )
       .bind(...params),
-  ]);
+  ];
+}
+
+export async function selectOrders(
+  db: D1Database,
+  where: string,
+  ...params: (string | number)[]
+): Promise<Order[]> {
+  // Một batch cho cả đơn và dòng món: ít lượt gọi D1 hơn, và hai kết quả cùng một thời điểm.
+  const [orders, lines] = await db.batch(orderStatements(db, where, ...params));
+  return toOrders(orders, lines);
+}
+
+export function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
   const rows = (orders?.results ?? []) as OrderRow[];
   const byOrder = new Map<string, OrderLine[]>();
   for (const l of (lines?.results ?? []) as LineRow[]) {

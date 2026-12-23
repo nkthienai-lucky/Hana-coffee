@@ -139,6 +139,17 @@ describe('gọi món', () => {
     expect(await count('SELECT count(*) AS n FROM order_items')).toBe(3);
   });
 
+  it('đơn bị chặn không tiêu số đơn, không mở phiên bàn (#17)', async () => {
+    const cookie = await guestCookie();
+    const send = () => call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart });
+    for (let i = 0; i < 3; i += 1) await send();
+    await testEnv.DB.prepare('UPDATE table_sessions SET closed_at = ?').bind(Date.now()).run();
+    expect((await send()).body.error?.code).toBe('HC-ORD-306'); // 3 đơn cũ vẫn chờ
+    const orders = await count('SELECT count(*) AS n FROM orders');
+    expect(await count('SELECT last_no AS n FROM counters')).toBe(orders);
+    expect(await count('SELECT count(*) AS n FROM table_sessions WHERE closed_at IS NULL')).toBe(0);
+  });
+
   it('chặn đơn chờ thứ 4, nguồn lạ và quầy chưa đăng nhập', async () => {
     const cookie = await guestCookie();
     for (let i = 0; i < 3; i += 1) {

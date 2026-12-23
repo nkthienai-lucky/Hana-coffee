@@ -39,7 +39,7 @@ function counting(db: D1Database) {
   return { wrapped, trips };
 }
 
-it('tạo một đơn tốn tối đa 6 lượt gọi D1', async () => {
+it('tạo một đơn tốn tối đa 2 lượt gọi D1', async () => {
   await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS);
   const seed = testEnv.TEST_SEED.replace(/^--.*$/gm, '')
     .split(/;\s*$/m)
@@ -61,5 +61,5 @@ it('tạo một đơn tốn tối đa 6 lượt gọi D1', async () => {
   expect(created).toBe(true);
   expect(order.items).toHaveLength(1);
   expect(order.tableName).toBe('Bàn 2');
-  expect(trips.count).toBeLessThanOrEqual(6);
+  expect(trips.count).toBeLessThanOrEqual(2);
 });
