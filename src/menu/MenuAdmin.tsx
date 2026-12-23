@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AdminMenu } from '../../shared/api';
 import { api, money } from '../api';
 import Sheet from '../Sheet';
@@ -16,13 +16,15 @@ import {
   Tabs,
   useAction,
 } from './kit';
-import PhotoField from './PhotoField';
+import PhotoField, { PhotoPick } from './PhotoField';
 
 type Item = AdminMenu['items'][number];
 type Option = AdminMenu['options'][number];
 type Group = AdminMenu['optionGroups'][number];
+/** Món mới lấy sẵn nhóm và size/topping của món trước, khỏi chọn lại. */
+type Seed = { categoryId: string; groupIds: string[] };
 type Editing =
-  | { kind: 'item'; id: string | null }
+  | { kind: 'item'; id: string | null; seed?: Seed; saved?: string }
   | { kind: 'category'; id: string | null }
   | { kind: 'option'; id: string | null; groupId: string }
   | { kind: 'group'; id: string | null };
@@ -32,6 +34,9 @@ type Save = (
   json: unknown,
   done: string,
 ) => Promise<{ id?: string } | null>;
+
+const SUGGESTED = ['Cà phê', 'Trà', 'Trà sữa', 'Nước ép'];
+const link = 'min-h-12 px-3 text-sm text-brand underline';
 
 const ruleText = (g: Group) =>
   g.minSelect > 0
@@ -79,8 +84,107 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
   );
   const hidden = found.filter((i) => !i.active);
 
+  const addCategory = (name: string) =>
+    save(
+      'categories',
+      'POST',
+      { name, sortOrder: menu.categories.length + 1 },
+      `Đã thêm nhóm ${name}`,
+    );
+  const addSizes = async () => {
+    const group = await save(
+      'option-groups',
+      'POST',
+      { name: 'Size', minSelect: 1, maxSelect: 1 },
+      'Đã tạo nhóm Size',
+    );
+    if (!group?.id) return;
+    for (const [index, [name, priceDelta]] of (
+      [
+        ['M', 0],
+        ['L', 5000],
+      ] as const
+    ).entries())
+      if (
+        !(await save(
+          'options',
+          'POST',
+          { groupId: group.id, name, priceDelta, sortOrder: index + 1 },
+          `Đã thêm size ${name}`,
+        ))
+      )
+        return;
+  };
+  const seedFrom = (): Seed => {
+    const inCategory = menu.items.filter((i) => category === null || i.categoryId === category);
+    const last = [...(inCategory.length ? inCategory : menu.items)]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .at(-1);
+    return {
+      categoryId: category ?? last?.categoryId ?? menu.categories.find((c) => c.active)?.id ?? '',
+      groupIds: last?.groupIds ?? [],
+    };
+  };
+  /** Đổi chỗ với hàng xóm rồi đánh lại số thứ tự cho những dòng lệch. */
+  const move = (
+    resource: 'categories' | 'items',
+    list: { id: string; sortOrder: number }[],
+    id: string,
+    step: -1 | 1,
+  ) => {
+    const next = [...list];
+    const from = next.findIndex((row) => row.id === id);
+    const [picked] = next.splice(from, 1);
+    if (!picked) return;
+    next.splice(from + step, 0, picked);
+    void run(async () => {
+      try {
+        for (const [index, row] of next.entries())
+          if (row.sortOrder !== index + 1)
+            await api(`/owner/${resource}/${row.id}`, {
+              method: 'PATCH',
+              json: { sortOrder: index + 1 },
+            });
+      } finally {
+        await load();
+      }
+    }, 'Đã đổi thứ tự');
+  };
+  const arrows = (
+    resource: 'categories' | 'items',
+    list: { id: string; sortOrder: number }[],
+    id: string,
+  ) => {
+    const at = list.findIndex((row) => row.id === id);
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        {(
+          [
+            [-1, '↑ Đưa lên', at <= 0],
+            [1, '↓ Đưa xuống', at < 0 || at === list.length - 1],
+          ] as const
+        ).map(([step, text, atEnd]) => (
+          <button
+            type="button"
+            key={step}
+            className={btnSecondary}
+            disabled={busy || atEnd}
+            onClick={() => {
+              move(resource, list, id, step);
+            }}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    );
+  };
+
   const row = (item: Item) => (
     <li key={item.id} className="shadow-card flex items-center gap-2 rounded-2xl bg-white p-2">
+      {!item.imagePath && (
+        <PhotoPick itemId={item.id} name={item.name} onSaved={() => void load()} onError={fail} />
+      )}
       <button
         type="button"
         className="flex min-h-14 min-w-0 grow items-center gap-3 text-left"
@@ -89,11 +193,13 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
           open({ kind: 'item', id: item.id });
         }}
       >
-        <Thumb
-          name={item.name}
-          imagePath={item.imagePath}
-          className="size-14 shrink-0 rounded-xl"
-        />
+        {item.imagePath && (
+          <Thumb
+            name={item.name}
+            imagePath={item.imagePath}
+            className="size-14 shrink-0 rounded-xl"
+          />
+        )}
         <span className="min-w-0">
           <span className="block font-semibold">{item.name}</span>
           <span className="block font-extrabold text-brand">{money(item.basePrice)}</span>
@@ -161,34 +267,66 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className={`${btnPrimary} w-full`}
-            disabled={menu.categories.length === 0}
-            onClick={() => {
-              open({ kind: 'item', id: null });
-            }}
-          >
-            Thêm món
-          </button>
-          {menu.items.length === 0 && (
-            <EmptyState>Chưa có món nào. Thêm nhóm món rồi thêm món.</EmptyState>
+          {menu.categories.length === 0 ? (
+            <div className={`${card} space-y-3`}>
+              <p className="font-semibold">
+                Bước đầu: tạo nhóm món. Chạm một gợi ý hoặc tự đặt tên.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {SUGGESTED.map((name) => (
+                  <button
+                    type="button"
+                    key={name}
+                    className={chip(false)}
+                    disabled={busy}
+                    onClick={() => void addCategory(name)}
+                  >
+                    + {name}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className={`${btnPrimary} w-full`}
+                onClick={() => {
+                  open({ kind: 'category', id: null });
+                }}
+              >
+                Thêm nhóm món
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={`${btnPrimary} w-full`}
+              onClick={() => {
+                open({ kind: 'item', id: null, seed: seedFrom() });
+              }}
+            >
+              Thêm món
+            </button>
+          )}
+          {menu.categories.length > 0 && menu.items.length === 0 && (
+            <EmptyState>Chưa có món nào. Bấm “Thêm món”.</EmptyState>
           )}
           {menu.categories
             .filter((c) => category === null || c.id === category)
             .map((c) => (
               <section key={c.id} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg font-bold">{c.name}</h3>
+                  <h3 className="font-display text-lg font-bold">
+                    {c.name}
+                    {!c.active && <span className="text-sm text-muted"> · đang ẩn</span>}
+                  </h3>
                   <button
                     type="button"
-                    className="min-h-12 px-3 text-sm text-brand underline"
-                    aria-label={`Đổi tên nhóm món ${c.name}`}
+                    className={link}
+                    aria-label={`Sửa nhóm món ${c.name}`}
                     onClick={() => {
                       open({ kind: 'category', id: c.id });
                     }}
                   >
-                    Đổi tên
+                    Sửa nhóm
                   </button>
                 </div>
                 <ul className="space-y-2">
@@ -202,15 +340,17 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               <ul className="space-y-2 opacity-70">{hidden.map(row)}</ul>
             </details>
           )}
-          <button
-            type="button"
-            className={`${btnSecondary} w-full`}
-            onClick={() => {
-              open({ kind: 'category', id: null });
-            }}
-          >
-            Thêm nhóm món
-          </button>
+          {menu.categories.length > 0 && (
+            <button
+              type="button"
+              className={`${btnSecondary} w-full`}
+              onClick={() => {
+                open({ kind: 'category', id: null });
+              }}
+            >
+              Thêm nhóm món
+            </button>
+          )}
         </>
       )}
 
@@ -218,6 +358,16 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
         <>
           {menu.optionGroups.length === 0 && (
             <EmptyState>Chưa có size hay topping. Thêm một nhóm để bắt đầu.</EmptyState>
+          )}
+          {!menu.optionGroups.some((g) => g.name.toLocaleLowerCase('vi') === 'size') && (
+            <button
+              type="button"
+              className={`${btnSecondary} w-full`}
+              disabled={busy}
+              onClick={() => void addSizes()}
+            >
+              Tạo sẵn Size M/L (L thêm 5.000đ, sửa được)
+            </button>
           )}
           {menu.optionGroups.map((group) => (
             <section key={group.id} className={`${card} space-y-2`}>
@@ -240,6 +390,11 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
                   Sửa nhóm
                 </button>
               </div>
+              {group.active &&
+                group.minSelect > 0 &&
+                !menu.options.some((o) => o.groupId === group.id && o.active) && (
+                  <Alert>Chưa có tùy chọn, món dùng nhóm này sẽ không đặt được.</Alert>
+                )}
               <ul className="divide-y">
                 {menu.options
                   .filter((o) => o.groupId === group.id)
@@ -301,23 +456,40 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
             key={editing.id ?? 'new'}
             menu={menu}
             item={menu.items.find((i) => i.id === editing.id) ?? null}
-            category={category}
+            seed={editing.seed ?? seedFrom()}
+            saved={editing.saved}
             busy={busy}
             error={error}
             save={save}
             onPhoto={() => void load()}
-            onCreated={(id) => {
-              setEditing({ kind: 'item', id });
+            addCategory={addCategory}
+            onCreated={(id, name) => {
+              setEditing({ kind: 'item', id, saved: name });
+            }}
+            onNext={(seed) => {
+              open({ kind: 'item', id: null, seed });
             }}
             onClose={close}
-          />
+          >
+            {editing.id &&
+              menu.items.some((i) => i.id === editing.id && i.active) &&
+              arrows(
+                'items',
+                menu.items.filter(
+                  (i) =>
+                    i.active &&
+                    i.categoryId === menu.items.find((x) => x.id === editing.id)?.categoryId,
+                ),
+                editing.id,
+              )}
+          </ItemForm>
         </Sheet>
       )}
       {editing && editing.kind !== 'item' && (
         <Sheet label="Sửa thực đơn" locked={busy} onClose={close}>
           {editing.kind === 'category' && (
             <NameForm
-              title={editing.id ? 'Đổi tên nhóm món' : 'Nhóm món mới'}
+              title={editing.id ? 'Sửa nhóm món' : 'Nhóm món mới'}
               label="Tên nhóm món"
               initial={menu.categories.find((c) => c.id === editing.id)?.name ?? ''}
               busy={busy}
@@ -326,15 +498,35 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               onSave={async (name) => {
                 const done = await (editing.id
                   ? save(`categories/${editing.id}`, 'PATCH', { name }, `Đã lưu nhóm ${name}`)
-                  : save(
-                      'categories',
-                      'POST',
-                      { name, sortOrder: menu.categories.length + 1 },
-                      `Đã thêm nhóm ${name}`,
-                    ));
+                  : addCategory(name));
                 if (done) close();
               }}
-            />
+            >
+              {menu.categories
+                .filter((c) => c.id === editing.id)
+                .map((c) => (
+                  <div key={c.id} className="space-y-3">
+                    {arrows('categories', menu.categories, c.id)}
+                    <button
+                      type="button"
+                      className={`${btnSecondary} w-full`}
+                      disabled={busy}
+                      onClick={() => {
+                        void save(
+                          `categories/${c.id}`,
+                          'PATCH',
+                          { active: !c.active },
+                          c.active ? `Đã ẩn nhóm ${c.name}` : `Đã hiện nhóm ${c.name}`,
+                        ).then((done) => {
+                          if (done) close();
+                        });
+                      }}
+                    >
+                      {c.active ? 'Ẩn nhóm khỏi thực đơn' : 'Hiện lại nhóm'}
+                    </button>
+                  </div>
+                ))}
+            </NameForm>
           )}
           {editing.kind === 'group' && (
             <GroupForm
@@ -342,6 +534,9 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
               busy={busy}
               error={error}
               save={save}
+              onCreated={(groupId) => {
+                open({ kind: 'option', id: null, groupId });
+              }}
               onClose={close}
             />
           )}
@@ -349,6 +544,7 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
             <OptionForm
               option={menu.options.find((o) => o.id === editing.id) ?? null}
               groupId={editing.groupId}
+              nextOrder={menu.options.filter((o) => o.groupId === editing.groupId).length + 1}
               busy={busy}
               error={error}
               save={save}
@@ -364,30 +560,47 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
 function ItemForm({
   menu,
   item,
-  category,
+  seed,
+  saved,
   busy,
   error,
   save,
   onPhoto,
+  addCategory,
   onCreated,
+  onNext,
   onClose,
+  children,
 }: {
   menu: AdminMenu;
   item: Item | null;
-  category: string | null;
+  seed: Seed;
+  saved: string | undefined;
   busy: boolean;
   error: string | null;
   save: Save;
   onPhoto: () => void;
-  onCreated: (id: string) => void;
+  addCategory: (name: string) => Promise<{ id?: string } | null>;
+  onCreated: (id: string, name: string) => void;
+  onNext: (seed: Seed) => void;
   onClose: () => void;
+  children: ReactNode;
 }) {
   const [name, setName] = useState(item?.name ?? '');
   const [price, setPrice] = useState(item ? moneyText(item.basePrice) : '');
-  const [categoryId, setCategoryId] = useState(
-    item?.categoryId ?? category ?? menu.categories[0]?.id ?? '',
-  );
-  const [groupIds, setGroupIds] = useState(item?.groupIds ?? []);
+  const [categoryId, setCategoryId] = useState(item?.categoryId ?? seed.categoryId);
+  const [groupIds, setGroupIds] = useState(item?.groupIds ?? seed.groupIds);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const createCategory = async () => {
+    const wanted = newCategory?.trim();
+    if (!wanted) return;
+    const created = await addCategory(wanted);
+    if (!created?.id) return;
+    setCategoryId(created.id);
+    setNewCategory(null);
+  };
   const [active, setActive] = useState(item?.active ?? true);
   const [description, setDescription] = useState(item?.description ?? '');
 
@@ -399,6 +612,8 @@ function ItemForm({
         event.preventDefault();
         const basePrice = amountOf(price);
         if (basePrice === null) return;
+        const submitter = event.nativeEvent.submitter as HTMLButtonElement | null;
+        const again = submitter?.value === 'next';
         const fields = {
           name,
           basePrice,
@@ -418,13 +633,41 @@ function ItemForm({
             { ...fields, sortOrder: menu.items.length + 1 },
             `Đã thêm món ${name}`,
           );
-          // Giữ bảng mở để chụp ảnh ngay cho món mới.
-          if (created?.id) onCreated(created.id);
-          else if (created) onClose();
+          if (!created) return;
+          if (again) {
+            setName('');
+            setPrice('');
+            setDescription('');
+            setAdded(name);
+            nameInput.current?.focus();
+          } else if (created.id)
+            onCreated(created.id, name); // giữ bảng mở để chụp ảnh ngay
+          else onClose();
         })();
       }}
     >
       <SheetTitle onClose={onClose}>{item ? item.name : 'Món mới'}</SheetTitle>
+      {saved && (
+        <div className="space-y-2 rounded-2xl bg-green-50 p-3">
+          <p role="status" className="font-semibold text-green-800">
+            Đã lưu {saved} ✓ Thêm ảnh bên dưới hoặc nhập món tiếp.
+          </p>
+          <button
+            type="button"
+            className={`${btnSecondary} w-full`}
+            onClick={() => {
+              onNext({ categoryId, groupIds });
+            }}
+          >
+            Thêm món tiếp
+          </button>
+        </div>
+      )}
+      {added && (
+        <p role="status" className="rounded-2xl bg-green-50 p-3 font-semibold text-green-800">
+          Đã lưu {added} ✓ Nhập món tiếp theo.
+        </p>
+      )}
       {item ? (
         <PhotoField itemId={item.id} imagePath={item.imagePath} onSaved={onPhoto} />
       ) : (
@@ -433,6 +676,7 @@ function ItemForm({
       <label className="block font-semibold">
         Tên món
         <input
+          ref={nameInput}
           className={field}
           required
           maxLength={60}
@@ -442,6 +686,7 @@ function ItemForm({
           }}
         />
       </label>
+      <MoneyInput label="Giá" required value={price} onChange={setPrice} />
       <label className="block font-semibold">
         Mô tả ngắn (khách thấy)
         <input
@@ -453,7 +698,6 @@ function ItemForm({
           }}
         />
       </label>
-      <MoneyInput label="Giá" required value={price} onChange={setPrice} />
       <fieldset>
         <legend className="font-semibold">Nhóm món</legend>
         <div className="mt-1 flex flex-wrap gap-2">
@@ -468,9 +712,49 @@ function ItemForm({
               }}
             >
               {c.name}
+              {!c.active && ' (ẩn)'}
             </button>
           ))}
+          {newCategory === null && (
+            <button
+              type="button"
+              className={chip(false)}
+              onClick={() => {
+                setNewCategory('');
+              }}
+            >
+              + Nhóm mới
+            </button>
+          )}
         </div>
+        {newCategory !== null && (
+          <div className="mt-2 flex items-end gap-2">
+            <input
+              className={field}
+              aria-label="Tên nhóm món mới"
+              placeholder="Tên nhóm món mới"
+              maxLength={60}
+              autoFocus
+              value={newCategory}
+              onChange={(e) => {
+                setNewCategory(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault(); // Enter ở đây không được lưu cả món
+                void createCategory();
+              }}
+            />
+            <button
+              type="button"
+              className={btnSecondary}
+              disabled={busy}
+              onClick={() => void createCategory()}
+            >
+              Tạo
+            </button>
+          </div>
+        )}
       </fieldset>
       {menu.optionGroups.length > 0 && (
         <fieldset>
@@ -501,9 +785,15 @@ function ItemForm({
         <span className="font-semibold">Hiện trong thực đơn</span>
         <Switch checked={active} label="Đang bán" onChange={setActive} />
       </div>
+      {children}
       <div className="sticky bottom-0 space-y-2 bg-white py-2">
         <Alert>{error}</Alert>
-        <button className={`${btnPrimary} w-full`} disabled={busy}>
+        {!item && (
+          <button className={`${btnPrimary} w-full`} value="next" disabled={busy}>
+            {busy ? 'Đang lưu…' : 'Lưu & thêm món tiếp'}
+          </button>
+        )}
+        <button className={`${item ? btnPrimary : btnSecondary} w-full`} disabled={busy}>
           {busy ? 'Đang lưu…' : 'Lưu món'}
         </button>
       </div>
@@ -519,6 +809,7 @@ function NameForm({
   error,
   onSave,
   onClose,
+  children,
 }: {
   title: string;
   label: string;
@@ -527,6 +818,7 @@ function NameForm({
   error: string | null;
   onSave: (name: string) => Promise<void>;
   onClose: () => void;
+  children?: ReactNode;
 }) {
   const [name, setName] = useState(initial);
   return (
@@ -555,6 +847,7 @@ function NameForm({
       <button className={`${btnPrimary} w-full`} disabled={busy}>
         {busy ? 'Đang lưu…' : 'Lưu'}
       </button>
+      {children}
     </form>
   );
 }
@@ -564,12 +857,14 @@ function GroupForm({
   busy,
   error,
   save,
+  onCreated,
   onClose,
 }: {
   group: Group | null;
   busy: boolean;
   error: string | null;
   save: Save;
+  onCreated: (id: string) => void;
   onClose: () => void;
 }) {
   const [name, setName] = useState(group?.name ?? '');
@@ -594,7 +889,10 @@ function GroupForm({
           const done = await (group
             ? save(`option-groups/${group.id}`, 'PATCH', fields, `Đã lưu nhóm ${name}`)
             : save('option-groups', 'POST', fields, `Đã thêm nhóm ${name}`));
-          if (done) onClose();
+          if (!done) return;
+          // Nhóm mới chưa có gì để chọn: mở luôn ô thêm tùy chọn.
+          if (!group && done.id) onCreated(done.id);
+          else onClose();
         })();
       }}
     >
@@ -683,6 +981,7 @@ function GroupForm({
 function OptionForm({
   option,
   groupId,
+  nextOrder,
   busy,
   error,
   save,
@@ -690,6 +989,7 @@ function OptionForm({
 }: {
   option: Option | null;
   groupId: string;
+  nextOrder: number;
   busy: boolean;
   error: string | null;
   save: Save;
@@ -697,6 +997,8 @@ function OptionForm({
 }) {
   const [name, setName] = useState(option?.name ?? '');
   const [price, setPrice] = useState(moneyText(option?.priceDelta ?? 0));
+  const [added, setAdded] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
   return (
     <form
       className="space-y-3"
@@ -705,18 +1007,39 @@ function OptionForm({
         event.preventDefault();
         const priceDelta = amountOf(price || '0');
         if (priceDelta === null) return;
+        const submitter = event.nativeEvent.submitter as HTMLButtonElement | null;
+        const again = submitter?.value === 'next';
         void (async () => {
           const done = await (option
             ? save(`options/${option.id}`, 'PATCH', { name, priceDelta }, `Đã lưu ${name}`)
-            : save('options', 'POST', { groupId, name, priceDelta }, `Đã thêm ${name}`));
-          if (done) onClose();
+            : save(
+                'options',
+                'POST',
+                { groupId, name, priceDelta, sortOrder: nextOrder },
+                `Đã thêm ${name}`,
+              ));
+          if (!done) return;
+          if (!again) {
+            onClose();
+            return;
+          }
+          setName('');
+          setPrice(moneyText(0));
+          setAdded(name);
+          nameInput.current?.focus();
         })();
       }}
     >
       <SheetTitle onClose={onClose}>{option ? option.name : 'Tùy chọn mới'}</SheetTitle>
+      {added && (
+        <p role="status" className="rounded-2xl bg-green-50 p-3 font-semibold text-green-800">
+          Đã thêm {added} ✓
+        </p>
+      )}
       <label className="block font-semibold">
         Tên tùy chọn
         <input
+          ref={nameInput}
           className={field}
           required
           maxLength={60}
@@ -728,7 +1051,12 @@ function OptionForm({
       </label>
       <MoneyInput label="Giá thêm" value={price} onChange={setPrice} />
       <Alert>{error}</Alert>
-      <button className={`${btnPrimary} w-full`} disabled={busy}>
+      {!option && (
+        <button className={`${btnPrimary} w-full`} value="next" disabled={busy}>
+          {busy ? 'Đang lưu…' : 'Lưu & thêm tiếp'}
+        </button>
+      )}
+      <button className={`${option ? btnPrimary : btnSecondary} w-full`} disabled={busy}>
         {busy ? 'Đang lưu…' : 'Lưu'}
       </button>
       {option && (

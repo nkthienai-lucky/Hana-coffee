@@ -1,22 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Menu, MenuItem, Order, Quote } from '../../shared/api';
-import { addLine } from '../../shared/cart';
+import { addLine, lineProblem, reorderLines } from '../../shared/cart';
 import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
 import { defaultOptions, priced, type CartLine, syncCart } from '../cart';
 import { useLive } from '../useLive';
+import Bestsellers from './Bestsellers';
 import Cup from '../Cup';
 import Thumb from '../Thumb';
 import Sheet from '../Sheet';
 import Calls from './Calls';
 import DrinkSheet from './DrinkSheet';
-import GuestCart from './GuestCart';
+import GuestCart, { optionNames } from './GuestCart';
 import OrderCard, { TITLE } from './OrderCard';
+import Unpaid from './Unpaid';
 import { Loading, Notice, SpilledCup } from './States';
 import './guest.css';
 
-/** Bảng đang mở: giỏ, chọn món (thêm mới hoặc sửa một dòng), hoặc gọi quán. */
-type Open = { kind: 'cart' } | { kind: 'calls' } | { kind: 'drink'; itemId: string; line?: number };
+/** Bảng đang mở: giỏ, chọn món (thêm mới hoặc sửa một dòng), gọi thêm như trước, hoặc gọi quán. */
+type Open =
+  | { kind: 'cart' }
+  | { kind: 'calls' }
+  | { kind: 'repeat'; itemId: string }
+  | { kind: 'drink'; itemId: string; line?: number };
 
 // Giỏ sống qua lần tải lại trang, riêng từng bàn; khóa gửi đơn đi cùng để không tạo đơn đôi.
 interface Saved {
@@ -110,6 +116,7 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
   const [called, setCalled] = useState<('STAFF' | 'BILL')[]>([]);
   const [announce, setAnnounce] = useState('');
   const [bumps, setBumps] = useState(0);
+  const [promoOpen, setPromoOpen] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const online = useOnline();
   const orders = useLive({
@@ -217,6 +224,37 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
     setOpen(null);
   }, []);
 
+  const markCalled = (kind: 'STAFF' | 'BILL') => {
+    setCalled((list) => [...list, kind]);
+    // Mỗi loại lời gọi có đồng hồ riêng: 30 giây sau mới gọi lại được.
+    window.setTimeout(() => {
+      setCalled((list) => list.filter((k) => k !== kind));
+    }, 30_000);
+  };
+
+  /** Đưa món của một đơn về giỏ theo giá hiện tại; món không còn thì nói rõ tên. */
+  const reorder = (order: Order) => {
+    if (!menu) return;
+    const { added, skipped } = reorderLines(order.items, menu);
+    setMessage(skipped.length > 0 ? `Không thêm được: ${skipped.join(', ')}.` : null);
+    if (added.length === 0) return;
+    changeCart(added.reduce(addLine<CartLine>, cart));
+    setBumps((n) => n + 1);
+    setOpen({ kind: 'cart' });
+  };
+
+  const cancel = async (order: Order) => {
+    try {
+      await api(`/guest/orders/${order.id}/cancel`, { method: 'POST' });
+      return true;
+    } catch (error) {
+      setMessage(errorText(error));
+      return false;
+    } finally {
+      void orders.refresh();
+    }
+  };
+
   const send = async () => {
     setSending(true);
     setUnsure(true);
@@ -319,6 +357,37 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
     quantity: 1,
     note: '',
   });
+  const problems = cart.map((l) => lineProblem(l, menu));
+  const blocked = problems.some((x) => x !== null);
+  const unpaid = myOrders
+    .filter((o) => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED')
+    .reduce((sum, o) => sum + o.total, 0);
+  const finished = myOrders.filter((o) => o.status === 'SERVED' || o.status === 'CANCELLED');
+  const older = finished.slice(1);
+  const card = (order: Order) => (
+    <OrderCard
+      key={order.id}
+      order={order}
+      justSent={order.id === sentId}
+      disabled={sending}
+      onReorder={() => {
+        reorder(order);
+      }}
+      onCancel={() => {
+        if (confirm(`Hủy đơn #${String(order.orderNo)}?`)) void cancel(order);
+      }}
+      onRedo={() => {
+        const { skipped } = reorderLines(order.items, menu);
+        const lost = skipped.length > 0 ? ` Không lấy lại được: ${skipped.join(', ')}.` : '';
+        if (!confirm(`Hủy đơn #${String(order.orderNo)} và đưa món về giỏ để sửa?${lost}`)) return;
+        void cancel(order).then((done) => {
+          if (done) reorder(order);
+        });
+      }}
+    />
+  );
+  const repeatLine =
+    open?.kind === 'repeat' ? cart.findLast((l) => l.item.id === open.itemId) : undefined;
   const art = items.filter((i) => !i.imagePath).slice(0, 3);
   const subtotal = orderTotal(cart.map(priced));
   const discount = current?.quote?.discount ?? 0;
@@ -392,27 +461,40 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
           </p>
         )}
 
+        {unpaid > 0 && (
+          <Unpaid
+            total={unpaid}
+            called={called.includes('BILL')}
+            onCalled={() => {
+              markCalled('BILL');
+            }}
+          />
+        )}
+
         {myOrders.length > 0 && (
           <div ref={ordersRef} className="space-y-3">
-            {myOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                justSent={order.id === sentId}
-                onCancel={() => {
-                  if (!confirm(`Hủy đơn #${String(order.orderNo)}?`)) return;
-                  api(`/guest/orders/${order.id}/cancel`, { method: 'POST' }).then(
-                    () => orders.refresh(),
-                    (error: unknown) => {
-                      setMessage(errorText(error));
-                      void orders.refresh();
-                    },
-                  );
-                }}
-              />
-            ))}
+            {myOrders.filter((o) => !older.includes(o)).map(card)}
+            {older.length > 0 && (
+              <details>
+                <summary className="min-h-11 py-2 text-sm font-semibold text-brand">
+                  Đơn trước ({older.length})
+                </summary>
+                <div className="space-y-3">{older.map(card)}</div>
+              </details>
+            )}
           </div>
         )}
+
+        <Bestsellers
+          items={(menu.bestsellers ?? [])
+            .flatMap((id) => items.find((i) => i.id === id) ?? [])
+            .filter(orderable)}
+          disabled={sending}
+          onPick={(item, button) => {
+            if (item.optionGroups.length > 0) setOpen({ kind: 'drink', itemId: item.id });
+            else add(newLine(item), button);
+          }}
+        />
 
         {items.length === 0 ? (
           <p className="rounded-3xl border-2 border-dashed p-8 text-center text-muted">
@@ -427,8 +509,20 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
               setOpen({ kind: 'drink', itemId: item.id });
             }}
             onAdd={(item, button) => {
-              if (item.optionGroups.length > 0) setOpen({ kind: 'drink', itemId: item.id });
-              else add(newLine(item), button);
+              if (item.optionGroups.length === 0) add(newLine(item), button);
+              else if (cart.some((l) => l.item.id === item.id))
+                setOpen({ kind: 'repeat', itemId: item.id });
+              else setOpen({ kind: 'drink', itemId: item.id });
+            }}
+            onLess={(item) => {
+              const index = cart.findLastIndex((l) => l.item.id === item.id);
+              const line = cart[index];
+              if (!line) return;
+              changeCart(
+                line.quantity > 1
+                  ? cart.map((l, i) => (i === index ? { ...l, quantity: l.quantity - 1 } : l))
+                  : cart.filter((_, i) => i !== index),
+              );
             }}
           />
         )}
@@ -480,17 +574,33 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
       )}
 
       {open?.kind === 'calls' && (
-        <Calls
-          called={called}
-          onCalled={(kind) => {
-            setCalled((list) => [...list, kind]);
-            // Mỗi loại lời gọi có đồng hồ riêng: 30 giây sau mới gọi lại được.
-            window.setTimeout(() => {
-              setCalled((list) => list.filter((k) => k !== kind));
-            }, 30_000);
-          }}
-          onClose={closeSheet}
-        />
+        <Calls called={called} onCalled={markCalled} onClose={closeSheet} />
+      )}
+
+      {open?.kind === 'repeat' && repeatLine && (
+        <Sheet label={repeatLine.item.name} locked={false} onClose={closeSheet}>
+          <h2 className="font-display text-2xl font-bold text-brand">{repeatLine.item.name}</h2>
+          <p className="text-muted">
+            {[optionNames(repeatLine), repeatLine.note].filter(Boolean).join(' · ')}
+          </p>
+          <button
+            className="bg-hero min-h-14 w-full rounded-2xl font-extrabold text-cream"
+            onClick={() => {
+              add({ ...repeatLine, quantity: 1 });
+              closeSheet();
+            }}
+          >
+            Thêm 1 như trước
+          </button>
+          <button
+            className="min-h-12 w-full rounded-2xl border font-semibold"
+            onClick={() => {
+              setOpen({ kind: 'drink', itemId: repeatLine.item.id });
+            }}
+          >
+            Chọn khác
+          </button>
+        </Sheet>
       )}
 
       {drink && open?.kind === 'drink' && (
@@ -558,6 +668,8 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
           <GuestCart
             cart={cart}
             disabled={sending}
+            problems={problems}
+            swappable={cart.map((l) => items.some((i) => i.id === l.item.id && orderable(i)))}
             onChange={(index, line) => {
               changeCart(cart.map((l, i) => (i === index ? line : l)));
             }}
@@ -573,18 +685,31 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
                 setOpen({ kind: 'drink', itemId: line.item.id, line: index });
             }}
           />
-          <input
-            className="min-h-12 w-full rounded-[14px] border px-4 uppercase placeholder:normal-case"
-            aria-label="Mã giảm giá"
-            placeholder="Mã giảm giá (nếu có)"
-            maxLength={20}
-            disabled={sending}
-            value={promoCode}
-            onChange={(e) => {
-              setPromoCode(e.target.value);
-              setKey(crypto.randomUUID());
-            }}
-          />
+          {promoCode !== '' || promoOpen ? (
+            <input
+              autoFocus={promoOpen}
+              className="min-h-12 w-full rounded-[14px] border px-4 uppercase placeholder:normal-case"
+              aria-label="Mã giảm giá"
+              placeholder="Mã giảm giá (nếu có)"
+              maxLength={20}
+              disabled={sending}
+              value={promoCode}
+              onChange={(e) => {
+                setPromoCode(e.target.value);
+                setKey(crypto.randomUUID());
+              }}
+            />
+          ) : (
+            <button
+              className="min-h-11 text-sm font-semibold text-brand"
+              disabled={sending}
+              onClick={() => {
+                setPromoOpen(true);
+              }}
+            >
+              Có mã giảm giá?
+            </button>
+          )}
           {current?.error && (
             <p role="alert" className="text-sm text-red-700">
               {current.error}
@@ -608,9 +733,14 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
             {!menu.acceptingOrders && (
               <p className="text-sm text-muted">Quán đang tạm ngừng nhận đơn nên chưa gửi được.</p>
             )}
+            {blocked && (
+              <p className="text-sm font-semibold text-red-700">
+                Bỏ hoặc đổi món đang báo đỏ rồi mới gửi được.
+              </p>
+            )}
             <button
               className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
-              disabled={sending || !menu.acceptingOrders || cart.length === 0}
+              disabled={sending || !menu.acceptingOrders || cart.length === 0 || blocked}
               onClick={() => void send()}
             >
               {sending ? (
@@ -652,12 +782,14 @@ function MenuSections({
   sending,
   onOpen,
   onAdd,
+  onLess,
 }: {
   categories: Menu['categories'];
   cart: CartLine[];
   sending: boolean;
   onOpen: (item: MenuItem) => void;
   onAdd: (item: MenuItem, button: HTMLElement) => void;
+  onLess: (item: MenuItem) => void;
 }) {
   const [seen, setSeen] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -748,16 +880,33 @@ function MenuSections({
                       </span>
                     </span>
                   </button>
-                  <button
-                    className="grid min-h-11 min-w-11 shrink-0 place-items-center self-end rounded-full bg-brand text-2xl leading-none text-cream disabled:bg-gray-200 disabled:px-3 disabled:text-xs disabled:text-gray-700"
-                    disabled={!open || sending}
-                    aria-label={`Thêm ${item.name}`}
-                    onClick={(e) => {
-                      onAdd(item, e.currentTarget);
-                    }}
-                  >
-                    {open ? '+' : 'Tạm hết'}
-                  </button>
+                  <span className="flex shrink-0 items-center gap-1 self-end">
+                    {item.optionGroups.length === 0 && picked > 0 && (
+                      <>
+                        <button
+                          className="size-11 rounded-full border border-brand text-2xl leading-none text-brand disabled:opacity-40"
+                          disabled={sending}
+                          aria-label={`Giảm ${item.name}`}
+                          onClick={() => {
+                            onLess(item);
+                          }}
+                        >
+                          −
+                        </button>
+                        <span className="w-6 text-center font-extrabold">{picked}</span>
+                      </>
+                    )}
+                    <button
+                      className="grid min-h-11 min-w-11 shrink-0 place-items-center self-end rounded-full bg-brand text-2xl leading-none text-cream disabled:bg-gray-200 disabled:px-3 disabled:text-xs disabled:text-gray-700"
+                      disabled={!open || sending}
+                      aria-label={`Thêm ${item.name}`}
+                      onClick={(e) => {
+                        onAdd(item, e.currentTarget);
+                      }}
+                    >
+                      {open ? '+' : 'Tạm hết'}
+                    </button>
+                  </span>
                 </li>
               );
             })}

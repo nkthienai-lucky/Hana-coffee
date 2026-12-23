@@ -65,6 +65,7 @@
 | **TC-42** | Khách mở mã nhận món; quầy quét đơn chờ giao | Hiện đúng đơn; chỉ sang `SERVED` khi nhân viên bấm | BR-35 | E2E |
 | **TC-43** | Máy quầy không có mã admin tải ảnh; gửi tệp không phải ảnh; admin tải, xem rồi gỡ | Bị từ chối hai lần đầu; khách thấy ảnh rồi mất ảnh | BR-36 | Worker |
 | **TC-44** | Máy quầy, kể cả có mã admin, tải bản sao; chủ quán tải; xin bảng bí mật | Bị từ chối; đủ dòng qua các trang; không có bảng bí mật | BR-37 | Worker |
+| **TC-45** | Gọi 4 ly, rồi thêm 1 ly; một món 9 ly nhưng đơn bị hủy | Chưa đủ 5 ly thì danh sách rỗng; đủ thì chỉ có món đó, không có món của đơn hủy | BR-38 | Worker |
 
 ## 3. Kiểm trên máy thật
 

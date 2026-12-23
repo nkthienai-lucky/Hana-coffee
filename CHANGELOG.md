@@ -4,6 +4,10 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Quầy: thu tiền mang đi theo từng đơn, thêm món từ phiếu bàn, nút "Pha xong", chống bấm đúp, thu tiền ngay trên thẻ, lý do hủy "Nhập nhầm" và "Khách đổi ý".
+- Chủ quán: thêm nhiều món liên tiếp, tạo sẵn size M/L, tạo nhanh nhiều bàn, sắp xếp nhóm và món, danh sách việc cần cài lần đầu; sửa thứ tự size bị xáo.
+
+- Trang khách: gọi lại món hoặc "Hủy & sửa lại", thẻ đơn thu gọn kèm số chưa trả và nút xin tính tiền, "Thêm 1 như trước", báo đỏ món không còn gửi được, và hàng "Được gọi nhiều" từ đơn thật (`BR-38`).
 - Gỡ cron của staging để nhường chỗ cho production.
 - Workflow `Release` tự lấy số phiên bản và tạo tag sau khi deploy.
 

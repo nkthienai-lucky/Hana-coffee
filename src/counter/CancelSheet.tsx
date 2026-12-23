@@ -6,25 +6,34 @@ const REJECT_REASONS = [
   ['OUT_OF_STOCK', 'Hết món'],
   ['NO_CUSTOMER', 'Không có khách'],
   ['SHOP_CLOSED', 'Quán đóng'],
+  ['MISTAKE', 'Nhập nhầm'],
+  ['CUSTOMER_CHANGED', 'Khách đổi ý'],
 ] as const;
 
 /** Mọi lần hủy có lý do; đơn đã bắt đầu pha cần mã admin (BR-09). */
 export default function CancelSheet({
   title,
   needsAdmin,
+  canRedo,
+  error,
+  busy,
   onCancel,
   onClose,
 }: {
   title: string;
   needsAdmin: boolean;
-  onCancel: (reason: string, adminCode?: string) => void;
+  canRedo: boolean;
+  error: string | null;
+  busy: boolean;
+  onCancel: (reason: string, adminCode?: string, again?: boolean) => void;
   onClose: () => void;
 }) {
   const [code, setCode] = useState('');
   const [other, setOther] = useState('');
-  const locked = needsAdmin && !/^\d{6}$/.test(code);
+  const [again, setAgain] = useState(false);
+  const locked = busy || (needsAdmin && !/^\d{6}$/.test(code));
   const cancel = (reason: string) => {
-    onCancel(reason, needsAdmin ? code : undefined);
+    onCancel(reason, needsAdmin ? code : undefined, again);
   };
   return (
     <Sheet label={title} locked={false} onClose={onClose}>
@@ -44,6 +53,24 @@ export default function CancelSheet({
                 setCode(e.target.value);
               }}
             />
+          </label>
+        )}
+        {error && (
+          <p role="alert" className="font-semibold text-red-700">
+            {error}
+          </p>
+        )}
+        {canRedo && (
+          <label className="flex min-h-12 items-center gap-3 font-semibold">
+            <input
+              type="checkbox"
+              className="size-6 accent-brand"
+              checked={again}
+              onChange={(e) => {
+                setAgain(e.target.checked);
+              }}
+            />
+            Hủy rồi làm lại đơn này
           </label>
         )}
         <div className="grid grid-cols-2 gap-2">

@@ -1,4 +1,4 @@
-import { syncCart } from '../../shared/cart';
+import { lineProblem, reorderLines, syncCart } from '../../shared/cart';
 import { readFileSync } from 'node:fs';
 import { orderable, parseMoney } from '../../shared/price';
 import { describe, expect, it } from 'vitest';
@@ -85,5 +85,52 @@ describe('giỏ khi thực đơn đổi', () => {
       categories: [{ id: 'c', name: 'c', items: [item([option('m', true)])] }],
     };
     expect(syncCart(cart, menu)[0]?.optionIds).toEqual(['m']);
+  });
+});
+
+describe('gọi lại món và dòng giỏ không gửi được', () => {
+  const option = { id: 'o1', name: 'L', priceDelta: 5000, isDefault: false, soldOut: false };
+  const size = { id: 'g1', name: 'Size', minSelect: 1, maxSelect: 1, options: [option] };
+  const item = {
+    id: 'i1',
+    name: 'Trà',
+    description: null,
+    imagePath: null,
+    basePrice: 30000,
+    soldOut: false,
+    optionGroups: [size],
+  };
+  const menu = (items: (typeof item)[]) => ({
+    shop: { name: 'HANA' },
+    acceptingOrders: true,
+    categories: [{ id: 'c1', name: 'Trà', items }],
+  });
+  const line = {
+    itemId: 'i1',
+    name: 'Trà',
+    options: [{ id: 'o1', group: 'Size', name: 'L', priceDelta: 5000 }],
+    unitPrice: 35000,
+    quantity: 2,
+    note: null,
+  };
+
+  it('giữ tùy chọn và số ly, bỏ món không còn đúng như cũ', () => {
+    expect(reorderLines([line], menu([item]))).toEqual({
+      added: [{ item, optionIds: ['o1'], quantity: 2, note: '' }],
+      skipped: [],
+    });
+    const gone = {
+      ...item,
+      optionGroups: [{ ...size, options: [{ ...option, soldOut: true }] }],
+    };
+    expect(reorderLines([line], menu([gone])).skipped).toEqual(['Trà']);
+    expect(reorderLines([line], menu([])).skipped).toEqual(['Trà']);
+  });
+
+  it('nêu lý do của dòng giỏ', () => {
+    const cart = { item, optionIds: ['o1'] };
+    expect(lineProblem(cart, menu([item]))).toBeNull();
+    expect(lineProblem(cart, menu([{ ...item, soldOut: true }]))).toBe('Món này tạm hết.');
+    expect(lineProblem(cart, menu([]))).toBe('Món này không còn bán.');
   });
 });

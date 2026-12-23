@@ -16,7 +16,11 @@ export default function OrderCard({
   action,
   actionClass,
   cancelling,
+  cancelError,
+  disabled,
   onAdvance,
+  onQuick,
+  onCollect,
   onPrint,
   onAskCancel,
   onCancel,
@@ -27,10 +31,14 @@ export default function OrderCard({
   action: string;
   actionClass: string;
   cancelling: boolean;
+  cancelError: string | null;
+  disabled: boolean;
   onAdvance: () => void;
+  onQuick: (() => void) | undefined;
+  onCollect: () => void;
   onPrint: () => void;
   onAskCancel: () => void;
-  onCancel: (reason: string, adminCode?: string) => void;
+  onCancel: (reason: string, adminCode?: string, again?: boolean) => void;
   onCloseCancel: () => void;
 }) {
   const minutes = Math.max(0, Math.floor((now - order.createdAt) / 60_000));
@@ -115,16 +123,39 @@ export default function OrderCard({
           </button>
         )}
       </div>
-      <button
-        className={`mt-2 min-h-14 w-full rounded-xl text-lg font-extrabold text-white transition active:scale-[.97] ${actionClass}`}
-        onClick={onAdvance}
-      >
-        {action}
-      </button>
+      {order.status !== 'PENDING' && order.paymentStatus === 'UNPAID' && order.total > 0 && (
+        <button
+          className="mt-2 min-h-12 w-full rounded-xl border-2 border-brand bg-white font-bold text-brand"
+          onClick={onCollect}
+        >
+          Chưa trả · Thu
+        </button>
+      )}
+      <div className="mt-2 flex gap-2">
+        <button
+          className={`min-h-14 grow rounded-xl text-lg font-extrabold text-white transition active:scale-[.97] disabled:opacity-60 ${actionClass}`}
+          disabled={disabled}
+          onClick={onAdvance}
+        >
+          {action}
+        </button>
+        {onQuick && (
+          <button
+            className="min-h-14 rounded-xl border-2 border-brand bg-white px-3 font-bold text-brand disabled:opacity-60"
+            disabled={disabled}
+            onClick={onQuick}
+          >
+            Pha xong
+          </button>
+        )}
+      </div>
       {cancelling && (
         <CancelSheet
           title={`Hủy đơn #${String(order.orderNo)} · ${order.tableName ?? 'Mang đi'}`}
           needsAdmin={order.status === 'PREPARING' || order.status === 'READY'}
+          canRedo={order.paymentStatus !== 'PAID'}
+          error={cancelError}
+          busy={disabled}
           onCancel={onCancel}
           onClose={onCloseCancel}
         />

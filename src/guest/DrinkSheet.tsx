@@ -8,6 +8,8 @@ import Sheet from '../Sheet';
 import Thumb from '../Thumb';
 
 const NOTES = ['Ít đá', 'Không đá', 'Ít ngọt'];
+/** Các ghi chú loại trừ nhau. */
+const OPPOSITE: Record<string, string> = { 'Ít đá': 'Không đá', 'Không đá': 'Ít đá' };
 
 /** Chọn size, topping, ghi chú và số ly trước khi cho vào giỏ. */
 export default function DrinkSheet({
@@ -37,7 +39,7 @@ export default function DrinkSheet({
   return (
     <Sheet label={item.name} locked={false} onClose={onClose}>
       <div className="relative -mx-5 -mt-5">
-        <Thumb name={item.name} imagePath={item.imagePath} className="h-48 w-full" />
+        <Thumb name={item.name} imagePath={item.imagePath} className="h-28 w-full" />
         <span className="absolute top-2 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-black/25" />
         <button
           className="absolute top-3 right-3 size-11 rounded-full bg-white text-xl shadow"
@@ -49,7 +51,7 @@ export default function DrinkSheet({
       </div>
       <h2 className="font-display text-[26px] leading-tight font-bold text-brand">{item.name}</h2>
       {item.description && <p className="text-muted">{item.description}</p>}
-      <p className="font-extrabold">{money(item.basePrice)}</p>
+      <p className="font-extrabold">{money(unitPrice(priced(line)))}</p>
 
       {item.optionGroups.map((group) => {
         const picked = group.options.filter((o) => optionIds.includes(o.id)).length;
@@ -100,17 +102,7 @@ export default function DrinkSheet({
         );
       })}
 
-      <input
-        className="min-h-12 w-full rounded-[14px] border px-4"
-        aria-label={`Ghi chú ${item.name}`}
-        placeholder="Ghi chú cho quán"
-        maxLength={100}
-        value={note}
-        onChange={(e) => {
-          setNote(e.target.value);
-        }}
-      />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {NOTES.map((text) => (
           <button
             key={text}
@@ -121,7 +113,7 @@ export default function DrinkSheet({
               const parts = note.split(', ').filter(Boolean);
               const next = parts.includes(text)
                 ? parts.filter((p) => p !== text)
-                : [...parts, text];
+                : [...parts.filter((p) => p !== OPPOSITE[text]), text];
               setNote(next.join(', ').slice(0, 100));
             }}
           >
@@ -130,6 +122,16 @@ export default function DrinkSheet({
         ))}
       </div>
 
+      <input
+        className="min-h-12 w-full rounded-[14px] border px-4"
+        aria-label={`Ghi chú ${item.name}`}
+        placeholder="Ghi chú cho quán"
+        maxLength={100}
+        value={note}
+        onChange={(e) => {
+          setNote(e.target.value);
+        }}
+      />
       <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center gap-3 border-t bg-white p-4">
         {(
           [

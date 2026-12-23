@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { money } from '../api';
@@ -27,12 +27,7 @@ const PAY: Record<Order['paymentStatus'], string> = {
   REFUNDED: 'Đã hoàn',
 };
 
-const STEPS = [
-  ['Đã gửi', 'M4 12 20 4l-5 16-3-6z'],
-  ['Đã nhận', 'M5 13l4 4L19 7'],
-  ['Đang pha', 'M6 8h10v6a5 5 0 0 1-10 0zM16 9h2a2 2 0 0 1 0 5h-2M9 3v2M13 3v2'],
-  ['Xong', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.5-4.2 6.1-.8z'],
-] as const;
+const STEPS = ['Đã gửi', 'Đã nhận', 'Đang pha', 'Xong'] as const;
 
 const STEP_OF: Record<OrderStatus, number> = {
   PENDING: 0,
@@ -46,12 +41,29 @@ const STEP_OF: Record<OrderStatus, number> = {
 export default function OrderCard({
   order,
   justSent,
+  disabled,
   onCancel,
+  onRedo,
+  onReorder,
 }: {
   order: Order;
   justSent: boolean;
+  disabled: boolean;
   onCancel: () => void;
+  onRedo: () => void;
+  onReorder: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const cups = order.items.reduce((sum, line) => sum + line.quantity, 0);
+  const again = (
+    <button
+      className="min-h-11 rounded-full border border-brand px-4 text-sm font-semibold text-brand disabled:opacity-40"
+      disabled={disabled}
+      onClick={onReorder}
+    >
+      {cups === 1 ? 'Gọi thêm ly này' : 'Gọi lại đơn này'}
+    </button>
+  );
   const ready = order.status === 'READY';
   useEffect(() => {
     if (ready && 'vibrate' in navigator) navigator.vibrate([80, 60, 80]);
@@ -60,13 +72,16 @@ export default function OrderCard({
   if (order.status === 'SERVED' || order.status === 'CANCELLED') {
     return (
       <section
-        className={`flex min-h-14 items-center justify-between rounded-[20px] px-4 ${order.status === 'CANCELLED' ? 'bg-gray-100 text-muted' : 'shadow-card bg-white'}`}
+        className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[20px] px-4 py-2 ${order.status === 'CANCELLED' ? 'bg-gray-100 text-muted' : 'shadow-card bg-white'}`}
         data-testid="my-order"
       >
-        <span className="font-semibold">
-          Đơn #{order.orderNo}: {TITLE[order.status]}
+        <span className="grow">
+          <span className="block font-semibold">
+            Đơn #{order.orderNo}: {TITLE[order.status]}
+          </span>
+          <span className="text-sm">{money(order.total)}</span>
         </span>
-        <span className="text-sm">{money(order.total)}</span>
+        {again}
       </section>
     );
   }
@@ -80,32 +95,25 @@ export default function OrderCard({
       className={`shadow-card space-y-3 rounded-[20px] border-2 p-4 ${ready ? 'border-[#15803d] bg-green-50' : 'border-brand-soft bg-white'}`}
       data-testid="my-order"
     >
-      <p className={`font-display text-xl font-bold ${tone}`}>
-        Đơn #{order.orderNo}: {TITLE[order.status]}
-      </p>
-      <ol className="flex" aria-hidden="true">
-        {STEPS.map(([label, path], i) => (
-          <li key={label} className="relative flex flex-1 flex-col items-center gap-1">
-            {i > 0 && (
-              <span
-                className={`absolute top-4 right-1/2 h-0.5 w-full ${i <= now ? (ready ? 'bg-[#15803d]' : 'bg-brand') : 'bg-brand-soft'}`}
-              />
-            )}
+      <div className="flex items-start justify-between gap-2">
+        <p className={`font-display text-lg font-bold ${tone}`}>
+          Đơn #{order.orderNo}: {TITLE[order.status]}
+        </p>
+        <span className="text-right">
+          <span className="block font-extrabold">{money(order.total)}</span>
+          <span
+            className={`rounded-full px-2 text-xs font-semibold ${order.paymentStatus === 'PAID' ? 'bg-green-100 text-green-900' : 'bg-amber-100'}`}
+          >
+            {PAY[order.paymentStatus]}
+          </span>
+        </span>
+      </div>
+      <ol className="flex gap-1" aria-hidden="true">
+        {STEPS.map((label, i) => (
+          <li key={label} className="flex-1">
             <span
-              className={`relative grid size-9 place-items-center rounded-full ${i <= now ? (ready ? 'bg-[#15803d] text-white' : 'bg-brand text-cream') : 'bg-brand-soft text-brand'} ${i === now && !ready ? 'animate-pulse' : ''} ${i === now && ready ? 'animate-bounce' : ''}`}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={path} />
-              </svg>
-            </span>
+              className={`block h-1.5 rounded-full ${i <= now ? (ready ? 'bg-[#15803d]' : 'bg-brand') : 'bg-brand-soft'} ${i === now && !ready ? 'animate-pulse' : ''}`}
+            />
             <span className={`text-xs ${i === now ? 'font-extrabold' : 'text-muted'}`}>
               {label}
             </span>
@@ -114,37 +122,55 @@ export default function OrderCard({
       </ol>
       <p
         role={live ? 'status' : undefined}
-        className={`text-center font-semibold ${ready ? 'text-lg text-[#15803d]' : ''}`}
+        className={`font-semibold ${ready ? 'text-lg text-[#15803d]' : 'text-sm'}`}
       >
         {live ? 'Đã gửi, chờ quán nhận' : SUBLINE[order.status]}
       </p>
-      <ul className="space-y-1 border-t pt-3 text-sm">
-        {order.items.map((line, i) => (
-          <li key={i}>
-            {line.quantity}× {line.name}
-            {line.options.length > 0 && ` (${line.options.map((o) => o.name).join(', ')})`}
-            {line.note && <span className="block text-muted">{line.note}</span>}
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-center justify-between">
-        <span className="text-lg font-extrabold">{money(order.total)}</span>
-        <span
-          className={`rounded-full px-3 py-1 text-sm font-semibold ${order.paymentStatus === 'PAID' ? 'bg-green-100 text-green-900' : 'bg-amber-100'}`}
-        >
-          {PAY[order.paymentStatus]}
-        </span>
-      </div>
-      <details>
-        <summary className="min-h-12 rounded-[14px] border border-brand py-3 text-center font-semibold text-brand">
-          Mã nhận món
-        </summary>
-        <OrderQr orderId={order.id} />
-      </details>
-      {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (
-        <button className="min-h-11 w-full font-semibold text-red-700" onClick={onCancel}>
-          Hủy đơn
-        </button>
+      <button
+        className="min-h-11 w-full rounded-[14px] border border-brand text-sm font-semibold text-brand"
+        aria-label={`Chi tiết đơn #${String(order.orderNo)}`}
+        aria-expanded={expanded}
+        onClick={() => {
+          setExpanded(!expanded);
+        }}
+      >
+        {expanded ? 'Thu gọn ▴' : `Xem ${String(cups)} ly và mã nhận món ▾`}
+      </button>
+      {expanded && (
+        <>
+          <ul className="space-y-1 border-t pt-3 text-sm">
+            {order.items.map((line, i) => (
+              <li key={i}>
+                {line.quantity}× {line.name}
+                {line.options.length > 0 && ` (${line.options.map((o) => o.name).join(', ')})`}
+                {line.note && <span className="block text-muted">{line.note}</span>}
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary className="min-h-12 rounded-[14px] border border-brand py-3 text-center font-semibold text-brand">
+              Mã nhận món
+            </summary>
+            <OrderQr orderId={order.id} />
+          </details>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {again}
+            {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (
+              <>
+                <button
+                  className="min-h-11 text-sm font-semibold text-brand underline"
+                  disabled={disabled}
+                  onClick={onRedo}
+                >
+                  Hủy & sửa lại
+                </button>
+                <button className="min-h-11 text-sm font-semibold text-red-700" onClick={onCancel}>
+                  Hủy đơn
+                </button>
+              </>
+            )}
+          </div>
+        </>
       )}
     </section>
   );

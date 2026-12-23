@@ -27,7 +27,7 @@ export const transitionSchema = z.strictObject({
   to: z.enum(ORDER_STATUSES),
   reason: z
     .string()
-    .regex(/^(OUT_OF_STOCK|NO_CUSTOMER|SHOP_CLOSED|OTHER:[\s\S]{1,200})$/)
+    .regex(/^(OUT_OF_STOCK|NO_CUSTOMER|SHOP_CLOSED|MISTAKE|CUSTOMER_CHANGED|OTHER:[\s\S]{1,200})$/)
     .optional(),
 });
 

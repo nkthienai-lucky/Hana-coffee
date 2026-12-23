@@ -23,6 +23,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
   const [selected, setSelected] = useState<string | null>(null);
   const [rotating, setRotating] = useState<DiningTable | null>(null);
   const [printing, setPrinting] = useState<DiningTable[] | null>(null);
+  const [count, setCount] = useState('5');
   const { busy, error, setError, fail, run, toast } = useAction(onError);
 
   const load = useCallback(() => {
@@ -40,6 +41,20 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
       await api(`/owner/${path}`, { method, json });
       load();
     }, done);
+  /** Tạo liền nhiều bàn, đánh số tiếp sau số lớn nhất đang có. */
+  const createMany = () => {
+    const last = Math.max(0, ...tables.map((t) => Number(/^Bàn (\d+)$/.exec(t.name)?.[1] ?? 0)));
+    void run(async () => {
+      try {
+        for (let n = 1; n <= Number(count); n += 1)
+          await api('/owner/tables', {
+            json: { name: `Bàn ${String(last + n)}`, sortOrder: tables.length + n },
+          });
+      } finally {
+        load();
+      }
+    }, `Đã tạo ${count} bàn`);
+  };
   const close = () => {
     setSelected(null);
     setError(null);
@@ -77,6 +92,33 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
       >
         Thêm bàn
       </button>
+      <form
+        className="flex items-end gap-2"
+        aria-label="Tạo nhanh nhiều bàn"
+        onSubmit={(event) => {
+          event.preventDefault();
+          createMany();
+        }}
+      >
+        <label className="block grow font-semibold">
+          Số bàn cần tạo nhanh
+          <input
+            className={field}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={30}
+            required
+            value={count}
+            onChange={(e) => {
+              setCount(e.target.value);
+            }}
+          />
+        </label>
+        <button className={btnSecondary} disabled={busy}>
+          {busy ? 'Đang tạo…' : 'Tạo nhanh'}
+        </button>
+      </form>
       <button
         type="button"
         className={`${btnPrimary} w-full`}
@@ -215,6 +257,10 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
               >
                 Đóng
               </button>
+            </p>
+            <p className="mb-4 rounded-2xl bg-amber-50 p-3 font-semibold print:hidden">
+              Mã QR trỏ tới <span className="break-all">{location.origin}</span>. Kiểm tra đúng địa
+              chỉ quán dùng thật trước khi in.
             </p>
             <div className="grid grid-cols-2 gap-4">
               {printing.map((t) => (

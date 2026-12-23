@@ -106,7 +106,7 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | :--- | :--- | :--- |
 | `guest/enter` | `{code}` | `{table: {id, name}}` |
 | `GET guest/orders` | — | `{orders: [{id, orderNo, status, paymentStatus, total, items}]}` |
-| `menu` | — | `{shop: {name}, acceptingOrders, categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
+| `menu` | — | `{shop: {name}, acceptingOrders, bestsellers: [itemId], categories: [{id, name, items: [{id, name, description, imagePath, basePrice, soldOut, optionGroups: [{id, name, minSelect, maxSelect, options: [{id, name, priceDelta, isDefault, soldOut}]}]}]}]}` |
 | `counter/board` | — | `{acceptingOrders, calls: [{id, tableName, kind, createdAt}], orders: [{id, orderNo, tableName, serviceType, status, paymentStatus, total, note, nickname, createdAt, updatedAt, items}]}` |
 | `counter/orders` | `{serviceType, tableId?, items, note?, nickname?, promoCode?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
 | `GET counter/tables` | — | `{tables: [{id, name, session: {id, openedAt} \| null, orders}], takeaway: orders, payments: [{id, payCode, method, amount, status, vietQr, orderIds}]}` |
@@ -130,7 +130,7 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `owner/reports/daily` | `date=YYYY-MM-DD` | `{date, cash, bank, refunded, net, orderCount, cancelledCount, reviewCount, topItems: [{name, quantity, amount}]}` |
 | `health` | — | `{version, db: "ok"}` |
 
-- `reason` khi quầy từ chối hoặc hủy: `OUT_OF_STOCK`, `NO_CUSTOMER`, `SHOP_CLOSED` hoặc `OTHER:<tối đa 200 ký tự>`.
+- `reason` khi quầy từ chối hoặc hủy: `OUT_OF_STOCK`, `NO_CUSTOMER`, `SHOP_CLOSED`, `MISTAKE`, `CUSTOMER_CHANGED` hoặc `OTHER:<tối đa 200 ký tự>`.
 - `pay_code` sinh cho cả tiền mặt. Một đơn chỉ nằm trong một khoản `WAITING` hoặc `PAID`: chèn có điều kiện, vi phạm trả `HC-PAY-401`.
 - CSV: UTF-8 có BOM, cột `ngay,ma_don,cach_tra,so_tien,trang_thai,thoi_gian`.
 

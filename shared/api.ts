@@ -27,10 +27,14 @@ export interface MenuItem {
 export interface Menu {
   shop: Shop;
   acceptingOrders: boolean;
+  /** Mã món được gọi nhiều 14 ngày qua, nhiều nhất trước (BR-38). */
+  bestsellers?: string[];
   categories: { id: string; name: string; items: MenuItem[] }[];
 }
 
 export interface OrderLine {
+  /** Có trong phản hồi của server; dùng để gọi lại món. */
+  itemId?: string;
   name: string;
   /** `id` có từ `M2`, để trừ kho theo tùy chọn; đơn cũ không có. */
   options: { id?: string; group: string; name: string; priceDelta: number }[];

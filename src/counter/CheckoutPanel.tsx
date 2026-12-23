@@ -1,6 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { parseMoney } from '../../shared/price';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Board, Checkout, Order, Payment } from '../../shared/api';
 import { api, errorText, money } from '../api';
 import Sheet from '../Sheet';
@@ -9,7 +9,7 @@ import ShiftBar from './ShiftBar';
 import PrintSlip, { type PrintRequest } from './PrintSlip';
 
 type Table = Checkout['tables'][number];
-const TAKEAWAY = 'takeaway';
+export const TAKEAWAY = 'takeaway';
 
 const due = (orders: Order[]) =>
   orders
@@ -41,14 +41,28 @@ function qrImage(text: string): string {
 
 /** Bàn, thu tiền và đóng bàn (FR-07, FR-08, FR-22). */
 export default function CheckoutPanel({
+  active,
   version,
   calls,
+  selected,
+  pickedOrder,
+  focus,
+  onSelect,
+  onAddItems,
 }: {
+  active: boolean;
   version: number;
   calls: Board['calls'];
+  /** Id bàn, `TAKEAWAY`, hoặc tên bàn khi mở từ lời gọi. */
+  selected: string | null;
+  /** Đơn mang đi được tick sẵn khi mở từ thẻ đơn. */
+  pickedOrder: string | undefined;
+  /** Đổi mỗi lần được mở từ nơi khác. */
+  focus: number;
+  onSelect: (id: string) => void;
+  onAddItems: (tableId: string) => void;
 }) {
   const [data, setData] = useState<Checkout | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -68,7 +82,7 @@ export default function CheckoutPanel({
       setMessage(errorText(error));
     });
   }, []);
-  useEffect(load, [load, version]);
+  useEffect(load, [load, version, active]);
 
   const run = async (path: string, json?: unknown) => {
     setBusy(true);
@@ -99,7 +113,7 @@ export default function CheckoutPanel({
   };
 
   if (!data) return <p>{message ?? 'Đang tải…'}</p>;
-  const table = data.tables.find((t) => t.id === selected) ?? null;
+  const table = data.tables.find((t) => t.id === selected || t.name === selected) ?? null;
   const orders = selected === TAKEAWAY ? data.takeaway : (table?.orders ?? []);
 
   const seated = (openedAt: number) => Math.max(0, Math.floor((now - openedAt) / 60_000));
@@ -110,7 +124,7 @@ export default function CheckoutPanel({
     return 'border-transparent bg-green-700 text-white';
   };
   const pick = (id: string) => {
-    setSelected(id);
+    onSelect(id);
     setMessage(null);
   };
 
@@ -119,14 +133,12 @@ export default function CheckoutPanel({
       className="grid gap-3 md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_minmax(0,1fr)]"
       aria-label="Bàn và thu tiền"
     >
-      <div className="md:col-span-2">
-        <ShiftBar />
-      </div>
+      <div className="md:col-span-2">{active && <ShiftBar />}</div>
       <ul className="grid min-h-0 grid-cols-3 content-start gap-2 overflow-y-auto p-1">
         {data.tables.map((t) => (
           <li key={t.id}>
             <button
-              className={`flex min-h-30 w-full flex-col items-center justify-center rounded-3xl border-2 p-2 ${tile(t)} ${selected === t.id ? 'ring-4 ring-amber-400' : ''}`}
+              className={`flex min-h-30 w-full flex-col items-center justify-center rounded-3xl border-2 p-2 ${tile(t)} ${table?.id === t.id ? 'ring-4 ring-amber-400' : ''}`}
               onClick={() => {
                 pick(t.id);
               }}
@@ -166,7 +178,7 @@ export default function CheckoutPanel({
         {selected === null && <EmptyState>Chọn một bàn để xem phiếu tính tiền.</EmptyState>}
         {selected !== null && (
           <Bill
-            key={`bill-${selected}`}
+            key={`bill-${selected}-${String(focus)}`}
             title={table?.name ?? 'Mang đi cần xử lý'}
             minutes={table?.session ? seated(table.session.openedAt) : null}
             orders={orders}
@@ -175,7 +187,19 @@ export default function CheckoutPanel({
             )}
             busy={busy}
             run={run}
+            takeaway={selected === TAKEAWAY}
+            pickedOrder={pickedOrder}
           />
+        )}
+        {table && (
+          <button
+            className={`${btnSecondary} w-full border-2 border-brand text-brand`}
+            onClick={() => {
+              onAddItems(table.id);
+            }}
+          >
+            + Thêm món cho {table.name}
+          </button>
         )}
         {(orders.length > 0 || table?.session) && (
           <div className="flex flex-wrap items-start gap-2">
@@ -256,6 +280,8 @@ function Bill({
   payments,
   busy,
   run,
+  takeaway,
+  pickedOrder,
 }: {
   title: string;
   minutes: number | null;
@@ -263,14 +289,25 @@ function Bill({
   payments: Payment[];
   busy: boolean;
   run: (path: string, json?: unknown) => Promise<void>;
+  takeaway: boolean;
+  pickedOrder: string | undefined;
 }) {
-  const [skipped, setSkipped] = useState<string[]>([]);
+  // Bàn: thu cả bàn. Mang đi: mỗi đơn một khách, nên chỉ thu đơn được tick.
+  const [ticks, setTicks] = useState<Record<string, boolean>>(
+    pickedOrder ? { [pickedOrder]: true } : {},
+  );
+  const ticked = (id: string) => ticks[id] ?? !takeaway;
+  const first = payments[0]?.id;
+  const paying = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (first) paying.current?.scrollIntoView({ block: 'nearest' });
+  }, [first]);
   const waiting = new Set(payments.flatMap((p) => p.orderIds));
   const payable = orders.filter(
     (o) =>
       o.status !== 'CANCELLED' && o.paymentStatus === 'UNPAID' && o.total > 0 && !waiting.has(o.id),
   );
-  const chosen = payable.filter((o) => !skipped.includes(o.id));
+  const chosen = payable.filter((o) => ticked(o.id));
   const total = chosen.reduce((sum, o) => sum + o.total, 0);
   const pay = (method: Payment['method']) =>
     void run('payments', { orderIds: chosen.map((o) => o.id), method });
@@ -291,13 +328,9 @@ function Bill({
             <input
               type="checkbox"
               className="size-6 shrink-0 accent-brand"
-              checked={!skipped.includes(order.id)}
+              checked={ticked(order.id)}
               onChange={(e) => {
-                setSkipped(
-                  e.target.checked
-                    ? skipped.filter((id) => id !== order.id)
-                    : [...skipped, order.id],
-                );
+                setTicks({ ...ticks, [order.id]: e.target.checked });
               }}
             />
           )}
@@ -322,6 +355,9 @@ function Bill({
         </label>
       ))}
 
+      {payable.length > 0 && chosen.length === 0 && (
+        <p className="rounded-2xl bg-amber-100 p-3 font-semibold">Chọn đơn khách đang trả.</p>
+      )}
       {chosen.length > 0 && (
         <div className="sticky bottom-0 space-y-2 border-t bg-white py-2">
           <p className="flex items-baseline justify-between text-lg font-semibold">
@@ -352,7 +388,11 @@ function Bill({
       )}
 
       {payments.map((payment) => (
-        <div key={payment.id} className="space-y-3 rounded-2xl border-2 border-brand p-4">
+        <div
+          key={payment.id}
+          ref={payment.id === first ? paying : undefined}
+          className="space-y-3 rounded-2xl border-2 border-brand p-4"
+        >
           <p className="text-lg font-extrabold">
             {payment.method === 'CASH' ? 'Thu tiền mặt' : `Chuyển khoản · ${payment.payCode}`}
           </p>
@@ -425,6 +465,13 @@ function TableActions({
   run: (path: string, json?: unknown) => Promise<void>;
 }) {
   const session = table.session?.id ?? '';
+  // Cùng điều kiện với server (BR-24), để nói trước vì sao chưa đóng được.
+  const live = table.orders.filter((o) => o.status !== 'CANCELLED');
+  const blockers = [
+    live.some((o) => o.status !== 'SERVED') && 'còn món chưa giao',
+    live.some((o) => o.paymentStatus === 'UNPAID' && o.total > 0) && 'còn đơn chưa trả',
+    table.orders.some((o) => o.paymentStatus === 'REFUND_DUE') && 'còn tiền chờ hoàn',
+  ].filter(Boolean);
   return (
     <div className="contents">
       <select
@@ -452,9 +499,18 @@ function TableActions({
             </option>
           ))}
       </select>
-      <button className={btnSecondary} onClick={() => void run(`sessions/${session}/close`)}>
+      <button
+        className={blockers.length ? btnSecondary : `${btnPrimary} min-h-16 w-full text-xl`}
+        disabled={blockers.length > 0}
+        onClick={() => void run(`sessions/${session}/close`)}
+      >
         Đóng bàn
       </button>
+      {blockers.length > 0 && (
+        <p className="w-full text-sm font-semibold text-muted">
+          Chưa đóng được: {blockers.join(', ')}.
+        </p>
+      )}
     </div>
   );
 }
