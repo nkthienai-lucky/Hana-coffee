@@ -9,7 +9,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
 - Sửa: thông báo "Đã gửi, chờ quán nhận" tự mất khi đơn đổi trạng thái (#20).
-- Cổng `deploy-staging` chạy khi vào `main` và đã có secret Cloudflare.
+- Cổng `deploy-staging` chạy khi vào `main`: thiếu secret thì đỏ, deploy xong phải thấy đúng commit ở `/api/health`.
 
 ### Changed
 - Phạm vi `M1` gồm khuyến mãi, quản lý bàn, ca, in phiếu, gọi nhân viên, báo cáo Zalo; một admin và máy quầy không đăng nhập (`ADR-006`, `ADR-007`).
