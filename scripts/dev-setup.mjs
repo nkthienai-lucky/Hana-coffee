@@ -10,8 +10,10 @@ for (const [name, value] of Object.entries({
   PIN_PEPPER: 'local-only-pin-pepper',
   COUNTER_DEV_TOKEN: 'local-counter',
 })) {
-  if (!new RegExp(`^${name}=`, 'm').test(readFileSync('.dev.vars', 'utf8'))) {
-    appendFileSync('.dev.vars', `${name}=${value}\n`);
+  const current = readFileSync('.dev.vars', 'utf8');
+  if (!new RegExp(`^${name}=`, 'm').test(current)) {
+    const gap = current && !current.endsWith('\n') ? '\n' : '';
+    appendFileSync('.dev.vars', `${gap}${name}=${value}\n`);
   }
 }
 const wrangler = (...args) =>
