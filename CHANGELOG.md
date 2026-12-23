@@ -4,6 +4,10 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-23
+
+Bản phát hành production đầu tiên.
+
 - Nâng cấp giao diện toàn bộ: khách chọn size/topping trong bảng riêng và theo dõi đơn theo bước; quầy có thanh bên, thẻ đơn theo màu và độ trễ; trang chủ quán có màn "Hôm nay", thanh điều hướng và biểu đồ 7 ngày.
 
 - Làm lại giao diện theo phương án A: trang khách dạng lưới món, lọc theo nhóm, giỏ trượt từ dưới lên; mô tả món; ly minh họa khi chưa có ảnh; quầy và trang chủ quán cùng phong cách.

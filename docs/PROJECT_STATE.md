@@ -15,8 +15,8 @@
 | Giai đoạn | Đã đóng `M0` đến `M3` theo quyết định của chủ dự án (2026-12-23); tiếp theo là làm lại giao diện |
 | Cột mốc hiện tại | Không có cột mốc đang mở |
 | Chưa kiểm (đóng mà không làm) | Phép kiểm tay `SPEC-P0-M0` §5, trễ đơn trên 4G (§4), máy tính bảng, máy in, chuông, camera quét QR; màn chủ quán trên staging. Cần kiểm trước khi bán thật |
-| Hoãn lại | `FR-12` (tự xác nhận tiền), báo cáo Zalo với bot thật, phát hành production |
-| Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào. Workflow `Monitor` đã có, chỉ kiểm khi đặt biến `PRODUCTION_URL` |
+| Hoãn lại | `FR-12` (tự xác nhận tiền), báo cáo Zalo với bot thật |
+| Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Production: chủ dự án duyệt phát hành `v0.1.0` (2026-12-23), D1 `hana-coffee` đã tạo. Workflow `Monitor` đã có, chỉ kiểm khi đặt biến `PRODUCTION_URL` |
 | Bổ sung ngoài `FR` (2026-12-23) | Giao diện theo logo quán, thông tin quán, ảnh món (`BR-36`), bản sao lưu do chủ quán tải (`BR-37`): đã lên staging, chờ kiểm tay |
 
 ## 2. Giá trị trạng thái hợp lệ
