@@ -1,12 +1,12 @@
 name: Release
 
-# Phát hành production từ tag (SPEC-OPS-01 §4). Chạy tay, từ nhánh main.
+# Phát hành production (SPEC-OPS-01 §4). Chạy tay, từ nhánh main.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag cần phát hành, dạng vX.Y.Z
-        required: true
+        description: Để trống để phát hành phiên bản trong package.json; hoặc nhập vX.Y.Z
+        required: false
 
 permissions:
   contents: read
@@ -26,6 +26,7 @@ jobs:
       checks: read
       actions: read # đọc cài đặt environment
     outputs:
+      tag: ${{ steps.tag.outputs.tag }}
       sha: ${{ steps.tag.outputs.sha }}
       notes: ${{ steps.check.outputs.notes }}
     steps:
@@ -37,19 +38,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Tag nằm trên main
+      - name: Chọn tag và commit, commit phải nằm trên main
         id: tag
         env:
-          TAG: ${{ inputs.tag }} # qua env để không chèn được lệnh shell
+          INPUT: ${{ inputs.tag }} # qua env để không chèn được lệnh shell
         run: |
-          sha="$(git rev-parse --verify "refs/tags/$TAG^{commit}")"
+          target="$(bash scripts/release-target.sh "$INPUT")"
+          echo "$target" >>"$GITHUB_OUTPUT"
+          sha="${target##*sha=}"
           git merge-base --is-ancestor "$sha" origin/main
-          echo "sha=$sha" >>"$GITHUB_OUTPUT"
           git worktree add --detach "$RUNNER_TEMP/release" "$sha"
       - name: Phiên bản, changelog, D1, CI và người duyệt
         id: check
         env:
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ steps.tag.outputs.tag }}
           SHA: ${{ steps.tag.outputs.sha }}
           GITHUB_TOKEN: ${{ github.token }}
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
@@ -83,8 +85,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - env:
+      - uses: actions/checkout@v7
+      - run: bash scripts/release-publish.sh
+        env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ needs.check.outputs.tag }}
+          SHA: ${{ needs.check.outputs.sha }}
           NOTES: ${{ needs.check.outputs.notes }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes "$NOTES"

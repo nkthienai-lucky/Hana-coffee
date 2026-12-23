@@ -14,7 +14,7 @@
 | :--- | :--- | :--- | :--- |
 | Cục bộ | `wrangler dev` | SQLite cục bộ | Phát triển |
 | Staging | `hana-coffee-staging` | `hana-coffee-staging` | Mỗi lần vào `main` |
-| Production | `hana-coffee` | `hana-coffee` | Chạy tay từ tag |
+| Production | `hana-coffee` | `hana-coffee` | Chạy tay workflow `Release` |
 
 ## 2. Phiên bản
 SemVer, Conventional Commits. `0.1.0` là bản `M0`, `1.0.0` là ngày đầu bán thật sau cổng `M1`.
@@ -30,18 +30,19 @@ SemVer, Conventional Commits. `0.1.0` là bản `M0`, `1.0.0` là ngày đầu b
 | `bundle` | `M0` | JS trang khách dưới 100 KB gzip |
 | `e2e` | `M0` | `M0`: Playwright Chromium, chỉ `TC-10`; từ `M1`: mọi ca E2E trên Chromium và WebKit |
 | `deploy-staging` | `M0` | Migration, deploy; `/api/health` phải trả `<phiên bản>+<sha ngắn>`; thiếu secret thì đỏ |
-| `deploy-production` | `M0` (dùng thật từ `M1`) | Workflow `Release`: chạy tay, có bước duyệt |
+| `deploy-production` | `M0` (dùng thật từ `M1`) | Workflow `Release`: chạy tay, có bước duyệt, tự tạo tag |
 
 Token Cloudflare dùng cho CI chỉ có quyền Workers và D1 của dự án này.
 
 ## 4. Thứ tự phát hành
 1. Ngoài giờ mở cửa.
 2. Đổi `version` trong `package.json`, chuyển mục `[Unreleased]` của `CHANGELOG.md` thành `[X.Y.Z]`, merge qua PR.
-3. Khi CI của `main` xanh, gắn tag `vX.Y.Z` vào commit đó và đẩy tag.
-4. Chạy workflow `Release` từ `main`, nhập tag, rồi duyệt. Workflow ghi bookmark D1 Time Travel, chạy migration (chỉ thêm), deploy, kiểm `/api/health` và tạo GitHub Release.
-5. Đặt một đơn thử từ QR thật, rồi hủy với lý do "Đơn thử".
+3. Khi CI của `main` xanh, chạy workflow `Release` từ `main`, để trống ô tag, rồi duyệt. Workflow ghi bookmark D1 Time Travel, chạy migration (chỉ thêm), deploy, kiểm `/api/health`, rồi tạo tag `vX.Y.Z` cùng GitHub Release.
+4. Đặt một đơn thử từ QR thật, rồi hủy với lý do "Đơn thử".
 
 Trước lần đầu: tạo D1 `hana-coffee` và điền `database_id` vào `wrangler.jsonc` (`DOC-06` §4).
+
+Nếu deploy xong mà job `GitHub Release` đỏ: bấm "Re-run failed jobs" (không chạy workflow mới, vì lượt mới sẽ lấy commit mới hơn). Vẫn đỏ thì tự đẩy tag vào đúng commit đã deploy theo lệnh in trong log, rồi "Re-run failed jobs".
 
 ## 5. Rollback
 - **Code**: `npx wrangler rollback`. Vì migration chỉ thêm nên bản cũ vẫn chạy với schema mới.

@@ -127,3 +127,88 @@ test('không đè bản đang chạy bằng tag cũ hơn', () => {
   requireNotOlderThanLive('0.2.0', 'abc1234def', '0.2.0+abc1234'); // chạy lại đúng commit
   requireNotOlderThanLive('0.10.0', 'abc1234def', '0.9.0+999');
 });
+
+function releaseTarget(input, { tagged = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'hc-'));
+  const git = (...args) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    }).stdout.trim();
+  git('init', '-q');
+  writeFileSync(join(dir, 'package.json'), '{"version":"0.2.0"}');
+  git('add', '-A');
+  git('commit', '-qm', 'a');
+  const first = git('rev-parse', 'HEAD');
+  if (tagged) git('tag', '-a', 'v0.2.0', '-m', 'v0.2.0');
+  git('commit', '-qm', 'b', '--allow-empty');
+  const head = git('rev-parse', 'HEAD');
+  const run = spawnSync('bash', [resolve('scripts/release-target.sh'), input], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  rmSync(dir, { recursive: true, force: true });
+  return { run, first, head };
+}
+
+test('bỏ trống tag thì lấy phiên bản trong package.json ở commit đang chạy', () => {
+  const { run, head } = releaseTarget('');
+  assert.equal(run.stdout, `tag=v0.2.0\nsha=${head}\n`);
+});
+
+test('tag đã có thì dùng đúng commit của tag', () => {
+  const { run, first } = releaseTarget('', { tagged: true });
+  assert.equal(run.stdout, `tag=v0.2.0\nsha=${first}\n`);
+});
+
+test('tag sai dạng thì dừng, không in gì ra output', () => {
+  const { run } = releaseTarget('v1\nsha=abc');
+  assert.notEqual(run.status, 0);
+  assert.equal(run.stdout, '');
+});
+
+function publish({ tagAt, ghStatus = 0 }) {
+  const dir = mkdtempSync(join(tmpdir(), 'hc-'));
+  const git = (...args) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    }).stdout.trim();
+  git('init', '-q');
+  git('commit', '-qm', 'a', '--allow-empty');
+  const other = git('rev-parse', 'HEAD');
+  git('commit', '-qm', 'b', '--allow-empty');
+  const sha = git('rev-parse', 'HEAD');
+  if (tagAt) git('tag', '-a', 'v0.2.0', '-m', 'v0.2.0', tagAt === 'sha' ? sha : other);
+  writeFileSync(join(dir, 'gh'), `#!/bin/sh\necho "gh $*"\nexit ${ghStatus}\n`, { mode: 0o755 });
+  const run = spawnSync('bash', [resolve('scripts/release-publish.sh')], {
+    cwd: dir,
+    env: { PATH: `${dir}:${process.env.PATH}`, TAG: 'v0.2.0', SHA: sha, NOTES: 'n', REMOTE: dir },
+    encoding: 'utf8',
+  });
+  rmSync(dir, { recursive: true, force: true });
+  return { status: run.status, out: run.stdout + run.stderr, sha };
+}
+
+test('chưa có tag, hoặc tag đúng commit, thì tạo release', () => {
+  const fresh = publish({});
+  assert.equal(fresh.status, 0, fresh.out);
+  assert.match(fresh.out, new RegExp(`gh release create v0.2.0 --target ${fresh.sha}`));
+  // Tag đã có thì không gửi `--target`, để bước khôi phục không bị đòi quyền Workflows.
+  const tagged = publish({ tagAt: 'sha' });
+  assert.equal(tagged.status, 0, tagged.out);
+  assert.match(tagged.out, /gh release create v0.2.0 --verify-tag/);
+  assert.doesNotMatch(tagged.out, /--target/);
+});
+
+test('tag trỏ commit khác thì không tạo release', () => {
+  const run = publish({ tagAt: 'other' });
+  assert.equal(run.status, 1);
+  assert.doesNotMatch(run.out, /gh release create/);
+});
+
+test('tạo release hỏng thì in lệnh khôi phục', () => {
+  const run = publish({ ghStatus: 1 });
+  assert.equal(run.status, 1);
+  assert.match(run.out, new RegExp(`git tag -a v0.2.0 ${run.sha}`));
+});
