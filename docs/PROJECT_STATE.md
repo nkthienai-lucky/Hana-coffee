@@ -14,8 +14,8 @@
 | :--- | :--- |
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
 | Cột mốc hiện tại | `M0 — Nền móng` (`IN_PROGRESS`) |
-| Việc chặn `M0` | Không có ở tài liệu. Deploy staging cần tài khoản và token Cloudflare của chủ dự án. `OD-01` và `OD-02` cần chốt trước `M1` |
-| Kênh deploy | Staging đã deploy (2026-12-23, deploy tay; deploy từ CI chờ secret GitHub) |
+| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5) và ngưỡng CPU (`ADR-008`). `OD-02` cần chốt trước `M1` |
+| Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
 
 ## 2. Giá trị trạng thái hợp lệ
 - **Tài liệu**: `DRAFT` | `IN_REVIEW` | `APPROVED` | `DEPRECATED`
@@ -60,7 +60,7 @@ Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
 | :--- | :--- | :--- | :--- |
 | JS trang khách (gzip) | < 100 KB | 69,0 KB (`npm run check:bundle`, cục bộ) | PR của `M0` |
 | Dòng ghi D1 mỗi đơn | < 60 | 34,5 ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `9fe3728` |
-| CPU p99 mỗi request | < 8 ms | 25,7 ms — không đạt | `9fe3728` |
+| CPU p99 mỗi request | < 8 ms | 8 ms — chưa đạt (`ADR-008`) | `20cb711` |
 
 ## 7. Trạng thái tài liệu
 Toàn bộ `DOC-*`, `SPEC-*`, `ADR-*`, `RES-01` đang ở `DRAFT` phiên bản `v1.0`, chờ chủ dự án duyệt.
