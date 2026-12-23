@@ -25,6 +25,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ShopHub"] }],
   "env": {
     "staging": {
+      // Gói Free chỉ có 5 cron mỗi tài khoản; dành chỗ cho production.
+      "triggers": { "crons": [] },
       "vars": { "ENVIRONMENT": "staging", "VERSION": "0.1.0" },
       "d1_databases": [
         {
