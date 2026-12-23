@@ -61,6 +61,9 @@ Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
 | JS trang khách (gzip) | < 100 KB | 69,0 KB (`npm run check:bundle`, cục bộ) | PR của `M0` |
 | Dòng ghi D1 mỗi đơn | < 60 | 34,5 ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `9fe3728` |
 | CPU p90 mỗi request | < 8 ms, không request bị cắt | 5,9 và 6,1 ms, 0 lỗi — đạt (`ADR-008`) | `d064fc1` |
+| 100 đơn trong 576 giây trên staging | Không mất, không trùng | 100/100, 0 lỗi; tạo đơn p50 560 ms, p95 706 ms (đo từ máy chạy thử) — đạt | `1083776` |
+| Dòng ghi D1 khi chạy 100 đơn (tạo và nhận) | 300 đơn dưới 50% hạn mức | Khoảng 1.700 dòng; ngoại suy cả vòng đời 300 đơn khoảng 10% — đạt | `1083776` |
+| Khôi phục D1 Time Travel trên staging | Về đúng mốc | Đạt, lệnh trả về sau 1,5 giây (2026-12-23) | `1083776` |
 | `ShopHub` để yên 31 phút, 3 kết nối | Gần như không tăng | hoạt động 34 ms — đạt ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `d064fc1` |
 
 ## 7. Trạng thái tài liệu

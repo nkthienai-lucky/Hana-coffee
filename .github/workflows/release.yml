@@ -52,6 +52,7 @@ jobs:
           TAG: ${{ inputs.tag }}
           SHA: ${{ steps.tag.outputs.sha }}
           GITHUB_TOKEN: ${{ github.token }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
         run: node scripts/release-check.mjs "$RUNNER_TEMP/release"
 
   deploy:

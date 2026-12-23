@@ -51,6 +51,16 @@ export function requireNewer(version, releases) {
   }
 }
 
+/* Bản đang chạy có thể chưa có GitHub Release (job hỏng sau deploy), nên so thêm với /api/health. */
+export function requireNotOlderThanLive(version, sha, live) {
+  const [current, liveSha = ''] = String(live).split('+');
+  if (!/^\d+\.\d+\.\d+$/.test(current)) throw new Error(`Bản đang chạy không đọc được: "${live}"`);
+  const order = version.localeCompare(current, 'en', { numeric: true });
+  if (order < 0 || (order === 0 && !(liveSha && sha.startsWith(liveSha)))) {
+    throw new Error(`Production đang chạy ${live}, mới hơn hoặc khác với v${version}`);
+  }
+}
+
 export function requireReviewers(environment) {
   const rule = environment.protection_rules?.find((r) => r.type === 'required_reviewers');
   if (!rule?.reviewers?.length) {
@@ -60,6 +70,7 @@ export function requireReviewers(environment) {
 
 async function main(releaseDir) {
   const { TAG, SHA, GITHUB_REPOSITORY: repo, GITHUB_TOKEN, GITHUB_OUTPUT } = process.env;
+  const { PRODUCTION_URL } = process.env;
   const api = async (path) => {
     const response = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
       headers: {
@@ -82,6 +93,15 @@ async function main(releaseDir) {
   requireChecks((await api(`commits/${SHA}/check-runs?per_page=100`)).check_runs);
   requireReviewers(await api('environments/production'));
   requireNewer(version, await api('releases?per_page=100'));
+  if (PRODUCTION_URL) {
+    const health = await fetch(new URL('/api/health', PRODUCTION_URL), {
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!health.ok) throw new Error(`Không đọc được bản đang chạy: HTTP ${health.status}`);
+    requireNotOlderThanLive(version, SHA, (await health.json()).version);
+  } else {
+    console.log('::warning::Chưa đặt biến PRODUCTION_URL, không so được với bản đang chạy');
+  }
 
   appendFileSync(GITHUB_OUTPUT, `notes<<RELEASE_NOTES_${SHA}\n${notes}\nRELEASE_NOTES_${SHA}\n`);
   console.log(`[release-check] OK: ${TAG} (${SHA})`);

@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Hướng dẫn nhân viên (`DOC-08`); workflow `Release` chặn thêm tag cũ hơn bản đang chạy (biến `PRODUCTION_URL`).
+
 ### Added (M0)
 - Workflow `Release`: phát hành production từ tag, có người duyệt, bookmark D1 trước migration.
 - Hiệu năng: tạo đơn giảm từ 10 xuống 6 lượt gọi D1 để bớt CPU (#19).
