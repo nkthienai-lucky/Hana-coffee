@@ -11,7 +11,9 @@ if [[ -n "$at" && "$at" != "$SHA" ]]; then
   exit 1
 fi
 
-if ! gh release create "$TAG" --target "$SHA" --title "$TAG" --notes "$NOTES"; then
+if [[ -n "$at" ]]; then ref=(--verify-tag); else ref=(--target "$SHA"); fi
+
+if ! gh release create "$TAG" "${ref[@]}" --title "$TAG" --notes "$NOTES"; then
   # GITHUB_TOKEN không tạo được tag nếu `main` đã đổi file workflow sau commit này.
   echo "::error::Production đã chạy $SHA nhưng chưa tạo được release. Đẩy tag bằng tài khoản của bạn: git fetch origin && git tag -a $TAG $SHA -m $TAG && git push origin $TAG ; rồi bấm \"Re-run failed jobs\"."
   exit 1

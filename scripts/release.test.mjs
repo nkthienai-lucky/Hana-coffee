@@ -191,11 +191,14 @@ function publish({ tagAt, ghStatus = 0 }) {
 }
 
 test('chưa có tag, hoặc tag đúng commit, thì tạo release', () => {
-  for (const tagAt of [undefined, 'sha']) {
-    const run = publish({ tagAt });
-    assert.equal(run.status, 0, run.out);
-    assert.match(run.out, new RegExp(`gh release create v0.2.0 .*--target ${run.sha}`));
-  }
+  const fresh = publish({});
+  assert.equal(fresh.status, 0, fresh.out);
+  assert.match(fresh.out, new RegExp(`gh release create v0.2.0 --target ${fresh.sha}`));
+  // Tag đã có thì không gửi `--target`, để bước khôi phục không bị đòi quyền Workflows.
+  const tagged = publish({ tagAt: 'sha' });
+  assert.equal(tagged.status, 0, tagged.out);
+  assert.match(tagged.out, /gh release create v0.2.0 --verify-tag/);
+  assert.doesNotMatch(tagged.out, /--target/);
 });
 
 test('tag trỏ commit khác thì không tạo release', () => {
