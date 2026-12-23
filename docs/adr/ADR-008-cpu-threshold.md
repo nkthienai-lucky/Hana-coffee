@@ -11,7 +11,7 @@
 ## 1. Bối cảnh
 M0 yêu cầu p99 CPU dưới 8 ms; gói Free giới hạn 10 ms. Sau khi giảm lượt gọi D1 khi tạo đơn, p99 đo bằng GraphQL Analytics là 8,1 ms, trước đó 10,5 ms (241 và 240 request, một lượt mỗi bên, issue #19). Theo mẫu `wrangler tail`, route duy nhất lên tới 8 ms trở lên là tạo đơn (cao nhất 9 ms). Chưa thấy request lỗi.
 
-Sau đó số câu lệnh D1 mỗi đơn giảm tiếp (#31). Năm lượt đo mới ([số đo](../research/2026-12-23-m0-staging-measurements.md)) cho p99 từ 9,2 đến 22,4 ms, p90 từ 5,6 đến 7,0 ms, không request lỗi. p99 ở cỡ mẫu này dao động mạnh hơn phần code tối ưu được.
+Sau đó số câu lệnh D1 mỗi đơn giảm tiếp (#31). Năm lượt đo (ba lượt trước #31, hai lượt sau; [số đo](../research/2026-12-23-m0-staging-measurements.md)) cho p99 từ 9,2 đến 22,4 ms, p90 từ 5,6 đến 7,0 ms, không request lỗi. p99 ở cỡ mẫu này dao động mạnh hơn phần code tối ưu được.
 
 ## 2. Phương án (chờ chủ dự án chốt)
 | Phương án | Đánh đổi |
