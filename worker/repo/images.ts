@@ -32,9 +32,11 @@ export async function saveImage(
 
 export async function removeImage(db: D1Database, itemId: string, actor: string, now: number) {
   await db.batch([
-    db.prepare('DELETE FROM item_images WHERE item_id = ?').bind(itemId),
+    db
+      .prepare('UPDATE items SET image_path = NULL WHERE id = ? AND image_path IS NOT NULL')
+      .bind(itemId),
     audit(db, actor, 'DELETE', itemId, now),
-    db.prepare('UPDATE items SET image_path = NULL WHERE id = ?').bind(itemId),
+    db.prepare('DELETE FROM item_images WHERE item_id = ?').bind(itemId),
   ]);
 }
 

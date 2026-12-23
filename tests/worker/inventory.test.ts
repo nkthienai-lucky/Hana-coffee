@@ -173,6 +173,7 @@ describe('ảnh món', () => {
     const path = '/owner/items/itm_den/image';
     expect((await call('PUT', path, { data: jpeg }, device)).status).toBe(403);
     expect((await call('PUT', path, { data: btoa('<svg onload=x>') })).status).toBe(400);
+    expect((await call('PUT', path, { data: '/9j/A' })).status).toBe(400);
     expect((await call('PUT', '/owner/items/khong-co/image', { data: jpeg })).status).toBe(404);
     expect((await call('PUT', path, { data: jpeg })).status).toBe(200);
     const image = async () => {
