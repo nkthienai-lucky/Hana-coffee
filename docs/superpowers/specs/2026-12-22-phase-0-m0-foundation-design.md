@@ -33,7 +33,7 @@ Google OAuth, kích hoạt máy, mã admin, khuyến mãi, quản lý thực đ�
 | Phép đo | Cách làm | Ngưỡng |
 | :--- | :--- | :--- |
 | Dòng đọc, ghi mỗi đơn trọn vòng đời | `meta.rows_read`, `meta.rows_written` của D1 | Ghi dưới 60 |
-| CPU mỗi request | Bảng điều khiển Workers | p99 dưới 8 ms |
+| CPU mỗi request | Bảng điều khiển Workers | p90 dưới 8 ms, không request nào bị cắt vì quá CPU ([ADR-008](../../adr/ADR-008-cpu-threshold.md)) |
 | Trễ từ gửi đơn đến quầy | Dấu thời gian hai đầu, 4G thật | p95 dưới 2 giây |
 | Thời gian chạy của `ShopHub` | Mở 3 kết nối, để yên 30 phút | Gần như không tăng khi không có sự kiện |
 
