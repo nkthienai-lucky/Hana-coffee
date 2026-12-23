@@ -127,6 +127,18 @@ describe('gọi món', () => {
     expect(new Set(results.map((r) => r.body.order?.orderNo)).size).toBe(50);
   });
 
+  it('BR-13: 15 đơn gửi song song cũng chỉ 3 đơn chờ', async () => {
+    const cookie = await guestCookie();
+    const results = await Promise.all(
+      Array.from({ length: 15 }, () =>
+        call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 201)).toHaveLength(3);
+    expect(results.filter((r) => r.body.error?.code === 'HC-ORD-306')).toHaveLength(12);
+    expect(await count('SELECT count(*) AS n FROM order_items')).toBe(3);
+  });
+
   it('chặn đơn chờ thứ 4, nguồn lạ và quầy chưa đăng nhập', async () => {
     const cookie = await guestCookie();
     for (let i = 0; i < 3; i += 1) {

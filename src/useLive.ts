@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError } from './api';
 
 /**
  * Tải lại khi có tin WebSocket; hỏi lại định kỳ để mất WebSocket không mất dữ liệu (BR-17).
@@ -8,19 +9,26 @@ export function useLive<T>(options: {
   load: () => Promise<T>;
   pollMs: number;
   connectedPollMs: number;
+  /** Lỗi khiến việc hỏi lại và WebSocket dừng hẳn, ví dụ hết phiên. */
+  stopOn: string;
 }) {
-  const { role, pollMs, connectedPollMs } = options;
+  const { role, pollMs, connectedPollMs, stopOn } = options;
   const load = useRef(options.load);
   const [data, setData] = useState<T | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [connected, setConnected] = useState(false);
+  const latest = useRef(0);
+  const stopped = failure instanceof ApiError && failure.code === stopOn;
 
   const refresh = useCallback(async () => {
+    const sequence = ++latest.current;
     try {
-      setData(await load.current());
+      const next = await load.current();
+      if (sequence !== latest.current) return; // phản hồi cũ về muộn
+      setData(next);
       setFailure(null);
     } catch (error) {
-      setFailure(error);
+      if (sequence === latest.current) setFailure(error);
     }
   }, []);
 
@@ -29,41 +37,67 @@ export function useLive<T>(options: {
   });
 
   useEffect(() => {
+    if (stopped) return;
     let socket: WebSocket | undefined;
     let retry: number | undefined;
     let ping: number | undefined;
+    let pong: number | undefined;
     let delay = 1000;
-    let stopped = false;
+    let closed = false;
+    const clear = () => {
+      window.clearInterval(ping);
+      window.clearTimeout(pong);
+      pong = undefined;
+    };
     const connect = () => {
       const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-      socket = new WebSocket(`${scheme}://${location.host}/api/ws?role=${role}`);
-      socket.onopen = () => {
+      const current = new WebSocket(`${scheme}://${location.host}/api/ws?role=${role}`);
+      socket = current;
+      current.onopen = () => {
         delay = 1000;
         setConnected(true);
-        ping = window.setInterval(() => socket?.send('ping'), 30_000);
+        ping = window.setInterval(() => {
+          current.send('ping');
+          // Kết nối nửa mở: không có pong thì coi như mất.
+          pong ??= window.setTimeout(() => {
+            current.close();
+            setConnected(false);
+          }, 10_000);
+        }, 30_000);
         void refresh();
       };
-      socket.onmessage = (event) => {
-        if (event.data !== 'pong') void refresh();
+      current.onmessage = (event) => {
+        if (event.data === 'pong') {
+          window.clearTimeout(pong);
+          pong = undefined;
+        } else void refresh();
       };
-      socket.onclose = () => {
+      current.onclose = () => {
         setConnected(false);
-        window.clearInterval(ping);
-        if (stopped) return;
+        clear();
+        if (closed) return;
         retry = window.setTimeout(connect, delay * (0.8 + Math.random() * 0.4));
         delay = Math.min(delay * 2, 30_000);
       };
     };
+    const wake = () => {
+      if (!document.hidden) void refresh();
+    };
     connect();
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     return () => {
-      stopped = true;
+      closed = true;
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
       window.clearTimeout(retry);
-      window.clearInterval(ping);
+      clear();
       socket?.close();
     };
-  }, [role, refresh]);
+  }, [role, refresh, stopped]);
 
   useEffect(() => {
+    if (stopped) return;
     const first = window.setTimeout(() => void refresh(), 0);
     const timer = window.setInterval(
       () => {
@@ -75,7 +109,7 @@ export function useLive<T>(options: {
       window.clearTimeout(first);
       window.clearInterval(timer);
     };
-  }, [connected, pollMs, connectedPollMs, refresh]);
+  }, [connected, pollMs, connectedPollMs, refresh, stopped]);
 
   return { data, failure, connected, refresh };
 }

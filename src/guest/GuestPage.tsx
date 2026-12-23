@@ -69,6 +69,7 @@ function Ordering({ tableName }: { tableName: string }) {
     load: () => api<{ orders: Order[] }>('/guest/orders'),
     pollMs: 10_000,
     connectedPollMs: 60_000,
+    stopOn: 'HC-AUTH-107',
   });
 
   const loadMenu = () =>
@@ -130,6 +131,8 @@ function Ordering({ tableName }: { tableName: string }) {
         <p className="rounded bg-amber-100 p-2">Quán đang tạm ngừng nhận đơn.</p>
       )}
 
+      {orders.failure !== null && <p role="alert">{errorText(orders.failure)}</p>}
+
       {orders.data?.orders.map((order) => (
         <section key={order.id} className="rounded border p-3" data-testid="my-order">
           <p className="font-semibold">
@@ -151,7 +154,7 @@ function Ordering({ tableName }: { tableName: string }) {
                 </span>
                 <button
                   className="rounded bg-emerald-700 px-4 py-2 text-white disabled:bg-gray-400"
-                  disabled={item.soldOut}
+                  disabled={item.soldOut || sending}
                   aria-label={`Thêm ${item.name}`}
                   onClick={() => {
                     changeCart([...cart, { item, optionIds: defaultOptions(item), quantity: 1 }]);
@@ -178,7 +181,7 @@ function Ordering({ tableName }: { tableName: string }) {
                 return (
                   <button
                     key={option.id}
-                    disabled={option.soldOut}
+                    disabled={sending || (option.soldOut && !on)}
                     aria-pressed={on}
                     className={`rounded border px-2 py-1 ${on ? 'bg-emerald-100' : ''}`}
                     onClick={() => {
@@ -198,6 +201,7 @@ function Ordering({ tableName }: { tableName: string }) {
             )}
             <button
               aria-label={`Bỏ ${line.item.name}`}
+              disabled={sending}
               onClick={() => {
                 changeCart(cart.filter((_, i) => i !== index));
               }}

@@ -87,6 +87,7 @@ CREATE TABLE table_sessions (
   closed_at INTEGER
 );
 CREATE UNIQUE INDEX ux_session_open ON table_sessions(table_id) WHERE closed_at IS NULL; -- BR-24
+CREATE INDEX ix_session_table ON table_sessions(table_id);
 
 CREATE TABLE counters (
   business_date TEXT PRIMARY KEY,         -- YYYY-MM-DD theo giờ chốt ngày (BR-15)
@@ -136,6 +137,7 @@ CREATE TABLE orders (
   CHECK (status <> 'CANCELLED' OR cancel_reason IS NOT NULL)
 );
 CREATE INDEX ix_orders_session ON orders(session_id);
+CREATE INDEX ix_orders_guest ON orders(guest_id, created_at);
 CREATE INDEX ix_orders_live ON orders(status, created_at)
   WHERE status IN ('PENDING','CONFIRMED','PREPARING','READY');
 

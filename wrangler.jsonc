@@ -8,7 +8,7 @@
     "run_worker_first": ["/api/*"],
   },
   "observability": { "enabled": true },
-  "vars": { "ENVIRONMENT": "local", "VERSION": "0.1.0" },
+  "vars": { "ENVIRONMENT": "production", "VERSION": "0.1.0" },
   "d1_databases": [
     {
       "binding": "DB",

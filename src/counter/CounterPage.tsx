@@ -29,6 +29,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     load: () => api<Board>('/counter/board'),
     pollMs: 5_000,
     connectedPollMs: 60_000,
+    stopOn: 'HC-AUTH-101',
   });
   const [message, setMessage] = useState<string | null>(null);
 

@@ -5,7 +5,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 if (!existsSync('.dev.vars')) {
   writeFileSync(
     '.dev.vars',
-    'SESSION_SECRET=local-only-session-secret\nCOUNTER_DEV_TOKEN=local-counter\n',
+    'ENVIRONMENT=local\nSESSION_SECRET=local-only-session-secret\nCOUNTER_DEV_TOKEN=local-counter\n',
   );
 }
 const wrangler = (...args) =>

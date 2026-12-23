@@ -41,7 +41,8 @@ app.get('/menu', async (c) => {
 // Đăng nhập tạm của M0, gỡ ở M1 (SPEC-P0-M0 §2)
 app.post('/dev/counter-login', async (c) => {
   const expected = c.env.COUNTER_DEV_TOKEN;
-  if (!expected || c.env.ENVIRONMENT === 'production') throw new AppError('HC-SYS-905');
+  if (!expected || !['local', 'staging'].includes(c.env.ENVIRONMENT))
+    throw new AppError('HC-SYS-905');
   const { token } = await body(c, loginSchema);
   const [a, b] = await Promise.all(
     [token, expected].map((v) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))),

@@ -79,23 +79,6 @@ export async function createGuestOrder(
   const menu = await getMenu(db);
   if (!menu.acceptingOrders) throw new AppError('HC-ORD-301');
 
-  const recent = await db
-    .prepare(
-      `SELECT
-         (SELECT count(*) FROM orders o JOIN table_sessions s ON s.id = o.session_id
-          WHERE o.status = 'PENDING' AND s.table_id = ?1) AS pending,
-         (SELECT count(*) FROM orders o JOIN table_sessions s ON s.id = o.session_id
-          WHERE s.table_id = ?1 AND o.created_at > ?2) AS latest`,
-    )
-    .bind(table.id, now - 10 * 60_000)
-    .first<{ pending: number; latest: number }>();
-  if (
-    recent &&
-    (recent.pending >= MAX_PENDING_PER_TABLE || recent.latest >= MAX_ORDERS_PER_10_MIN)
-  ) {
-    throw new AppError('HC-ORD-306');
-  }
-
   const lines = priceLines(menu, input);
   const total = orderTotal(lines);
   if (total !== input.expectedTotal) throw new AppError('HC-ORD-304', { total }); // BR-01
@@ -110,8 +93,9 @@ export async function createGuestOrder(
     .first<number>('last_no');
   const id = `ord_${crypto.randomUUID()}`;
 
+  let inserted: boolean;
   try {
-    await db.batch([
+    const results = await db.batch([
       // BR-24: chỉ mục duy nhất giữ tối đa một phiên mở mỗi bàn
       db
         .prepare('INSERT OR IGNORE INTO table_sessions (id, table_id, opened_at) VALUES (?, ?, ?)')
@@ -120,9 +104,13 @@ export async function createGuestOrder(
         .prepare(
           `INSERT INTO orders (id, business_date, order_no, source, service_type, session_id,
              guest_id, nickname, note, subtotal, total, idempotency_key, created_at, updated_at)
-           VALUES (?1, ?2, ?3, 'QR', 'DINE_IN',
+           SELECT ?1, ?2, ?3, 'QR', 'DINE_IN',
              (SELECT id FROM table_sessions WHERE table_id = ?4 AND closed_at IS NULL),
-             ?5, ?6, ?7, ?8, ?8, ?9, ?10, ?10)`,
+             ?5, ?6, ?7, ?8, ?8, ?9, ?10, ?10
+           WHERE (SELECT count(*) FROM table_sessions s JOIN orders o ON o.session_id = s.id
+                  WHERE s.table_id = ?4 AND o.status = 'PENDING') < ?11
+             AND (SELECT count(*) FROM table_sessions s JOIN orders o ON o.session_id = s.id
+                  WHERE s.table_id = ?4 AND o.created_at > ?12) < ?13`,
         )
         .bind(
           id,
@@ -135,12 +123,16 @@ export async function createGuestOrder(
           total,
           key,
           now,
+          MAX_PENDING_PER_TABLE,
+          now - 10 * 60_000,
+          MAX_ORDERS_PER_10_MIN,
         ),
       ...lines.map((l) =>
         db
           .prepare(
             `INSERT INTO order_items (id, order_id, item_id, name, options, unit_price, quantity, note)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+             WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?2)`,
           )
           .bind(
             `oit_${crypto.randomUUID()}`,
@@ -156,15 +148,22 @@ export async function createGuestOrder(
       db
         .prepare(
           `INSERT INTO order_events (order_id, type, to_value, actor, created_at)
-           VALUES (?, 'STATUS', 'PENDING', 'guest', ?)`,
+           SELECT id, 'STATUS', 'PENDING', 'guest', ?2 FROM orders WHERE id = ?1`,
         )
         .bind(id, now),
     ]);
+    inserted = results[1]?.meta.changes !== 0;
   } catch (error) {
     // Yêu cầu song song cùng khóa đã thắng: trả đơn của nó (BR-06).
     const winner = await findByKey(db, key, guest.guestId);
     if (winner) return { order: winner, created: false };
     throw error;
+  }
+  if (!inserted) {
+    // Điều kiện BR-13 được kiểm trong cùng batch nên gửi song song không lọt.
+    const winner = await findByKey(db, key, guest.guestId);
+    if (winner) return { order: winner, created: false };
+    throw new AppError('HC-ORD-306');
   }
   const [order] = await selectOrders(db, 'o.id = ?', id);
   if (!order) throw new AppError('HC-SYS-901');

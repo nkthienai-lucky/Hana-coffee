@@ -12,6 +12,7 @@ export default defineConfig({
             wrangler: { configPath: './wrangler.jsonc' },
             miniflare: {
               bindings: {
+                ENVIRONMENT: 'local',
                 SESSION_SECRET: 'test-session-secret',
                 COUNTER_DEV_TOKEN: 'test-counter-token',
                 TEST_MIGRATIONS: await readD1Migrations('./migrations'),
