@@ -309,13 +309,21 @@ export async function discountOrder(
   const allowed = `id = ?1 AND status <> 'CANCELLED' AND payment_status = 'UNPAID' AND ?2 <= subtotal
     AND NOT EXISTS (SELECT 1 FROM payment_orders po JOIN payments p ON p.id = po.payment_id
       WHERE po.order_id = ?1 AND p.status = 'WAITING')`;
-  const [, updated] = await db.batch([
+  const [, , updated] = await db.batch([
     db
       .prepare(
         `INSERT INTO order_events (order_id, type, from_value, to_value, actor, reason, created_at)
          SELECT id, 'DISCOUNT', discount, ?2, ?3, ?4, ?5 FROM orders WHERE ${allowed}`,
       )
       .bind(orderId, amount, actor, reason, now),
+    // BR-19: đơn thành 0đ đổi trạng thái tiền nên có thêm sự kiện PAYMENT.
+    db
+      .prepare(
+        `INSERT INTO order_events (order_id, type, from_value, to_value, actor, created_at)
+         SELECT id, 'PAYMENT', 'UNPAID', 'PAID', ?3, ?4 FROM orders
+         WHERE ${allowed} AND subtotal = ?2`,
+      )
+      .bind(orderId, amount, actor, now),
     db
       .prepare(
         `UPDATE orders SET discount = ?2, total = subtotal - ?2, promotion_id = NULL,

@@ -60,10 +60,10 @@ guest.post('/quote', async (c) => {
 guest.post('/calls', async (c) => {
   const current = await session(c.env.SESSION_SECRET, getCookie(c, 'hc_guest'));
   const { kind } = await body(c, callSchema);
-  if (!(await createCall(c.env.DB, current.tableCode, kind, Date.now()))) {
-    throw new AppError('HC-TBL-201');
-  }
-  c.executionCtx.waitUntil(notify(c.env, 'call.changed', '', null));
+  const created = await createCall(c.env.DB, current.tableCode, kind, Date.now());
+  if (created === null) throw new AppError('HC-TBL-201');
+  // Bấm lại không phát thêm tin, để không tốn lượt đọc của quầy.
+  if (created) c.executionCtx.waitUntil(notify(c.env, 'call.changed', '', null));
   return c.json({ ok: true });
 });
 

@@ -76,6 +76,7 @@ export default function PrintSlip({
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
+                {bill && order.paymentStatus === 'PAID' && ' · ĐÃ TRẢ'}
               </p>
               {order.items.map((line, i) => (
                 <div key={i} className="flex justify-between gap-1">
@@ -95,15 +96,28 @@ export default function PrintSlip({
               )}
             </div>
           ))}
-          {bill && (
-            <p className="flex justify-between border-t border-black pt-1 text-base font-semibold">
-              <span>Tổng</span>
-              <span>{money(slip.orders.reduce((sum, o) => sum + o.total, 0))}</span>
-            </p>
-          )}
+          {bill && <Totals orders={slip.orders} />}
         </div>
       )}
     </div>,
     document.body,
+  );
+}
+
+/** Đơn đã trả không được cộng vào số phải thu, tránh thu hai lần. */
+function Totals({ orders }: { orders: Slip['orders'] }) {
+  const sum = (list: Slip['orders']) => list.reduce((total, o) => total + o.total, 0);
+  const paid = sum(orders.filter((o) => o.paymentStatus === 'PAID'));
+  const rows: [string, number][] = [['Tổng', sum(orders)]];
+  if (paid > 0) rows.push(['Đã trả', paid], ['Còn phải trả', sum(orders) - paid]);
+  return (
+    <div className="border-t border-black pt-1 text-base font-semibold">
+      {rows.map(([label, value]) => (
+        <p key={label} className="flex justify-between">
+          <span>{label}</span>
+          <span>{money(value)}</span>
+        </p>
+      ))}
+    </div>
   );
 }

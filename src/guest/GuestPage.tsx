@@ -82,7 +82,9 @@ function Ordering({ tableName }: { tableName: string }) {
     items: cart.map((l) => ({ itemId: l.item.id, optionIds: l.optionIds, quantity: l.quantity })),
     promoCode: promoCode.trim() || undefined,
   });
-  const quoteKey = `${quoteBody}|${menu ? JSON.stringify(menu.categories) : ''}`;
+  // Tăng khi server từ chối giá, để hỏi lại dù giỏ và thực đơn không đổi (khuyến mãi vừa hết).
+  const [quoteRound, setQuoteRound] = useState(0);
+  const quoteKey = `${String(quoteRound)}|${quoteBody}|${menu ? JSON.stringify(menu.categories) : ''}`;
   useEffect(() => {
     if (cart.length === 0) return;
     const timer = window.setTimeout(() => {
@@ -132,6 +134,7 @@ function Ordering({ tableName }: { tableName: string }) {
       await orders.refresh();
     } catch (error) {
       setMessage(errorText(error));
+      setQuoteRound((n) => n + 1);
       // Giá hoặc món đã đổi: tải lại thực đơn và giữ giỏ.
       if (error instanceof ApiError && ['HC-ORD-303', 'HC-ORD-304'].includes(error.code)) {
         const fresh = await api<Menu>('/menu');

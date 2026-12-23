@@ -1,24 +1,24 @@
 import type { Board } from '../../shared/api';
 
-/** Trả `false` khi mã bàn không còn dùng. Yêu cầu trùng bị chỉ mục duy nhất bỏ qua. */
+/** `null` khi mã bàn không còn dùng; `false` khi đã có yêu cầu đang chờ (BR-32). */
 export async function createCall(
   db: D1Database,
   tableCode: string,
   kind: 'STAFF' | 'BILL',
   now: number,
-): Promise<boolean> {
+): Promise<boolean | null> {
   const table = await db
     .prepare('SELECT id FROM dining_tables WHERE qr_code = ? AND active = 1')
     .bind(tableCode)
     .first<string>('id');
-  if (!table) return false;
-  await db
+  if (!table) return null;
+  const result = await db
     .prepare(
       'INSERT OR IGNORE INTO table_calls (id, table_id, kind, created_at) VALUES (?, ?, ?, ?)',
     )
     .bind(`cal_${crypto.randomUUID()}`, table, kind, now)
     .run();
-  return true;
+  return result.meta.changes > 0;
 }
 
 export async function openCalls(db: D1Database): Promise<Board['calls']> {
