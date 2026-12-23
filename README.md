@@ -30,6 +30,7 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 | `DOC-05` | [05-data-models.md](docs/05-data-models.md) | Mô hình dữ liệu, giải thích [schema-v1.sql](docs/specs/schema-v1.sql) |
 | `DOC-06` | [06-tech-stack-and-deployment.md](docs/06-tech-stack-and-deployment.md) | Stack, ngân sách quota, các bước deploy |
 | `DOC-07` | [07-roadmap-and-risk-register.md](docs/07-roadmap-and-risk-register.md) | Lộ trình `M0` → `M3`, sổ rủi ro |
+| `DOC-08` | [08-staff-guide.md](docs/08-staff-guide.md) | Hướng dẫn nhân viên tại quầy |
 
 ### 2. Đặc tả chính thức
 

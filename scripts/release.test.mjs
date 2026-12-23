@@ -10,6 +10,7 @@ import {
   checkRelease,
   requireChecks,
   requireNewer,
+  requireNotOlderThanLive,
   requireReviewers,
 } from './release-check.mjs';
 
@@ -117,4 +118,12 @@ test('không phát hành tag cũ hơn bản đã phát hành cao nhất', () => 
 
 test('mục changelog rỗng ở cuối file thì từ chối', () => {
   assert.throws(() => checkRelease({ ...release, changelog: '## [0.1.0]' }), /CHANGELOG/);
+});
+
+test('không đè bản đang chạy bằng tag cũ hơn', () => {
+  assert.throws(() => requireNotOlderThanLive('0.1.0', 'abc1234def', '0.2.0+999'), /đang chạy/);
+  assert.throws(() => requireNotOlderThanLive('0.2.0', 'abc1234def', '0.2.0+999'), /đang chạy/);
+  assert.throws(() => requireNotOlderThanLive('0.2.0', 'abc', 'hỏng'), /không đọc được/);
+  requireNotOlderThanLive('0.2.0', 'abc1234def', '0.2.0+abc1234'); // chạy lại đúng commit
+  requireNotOlderThanLive('0.10.0', 'abc1234def', '0.9.0+999');
 });

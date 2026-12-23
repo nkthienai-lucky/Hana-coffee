@@ -63,3 +63,5 @@ Trước lần đầu: tạo D1 `hana-coffee` và điền `database_id` vào `wr
 
 ## 8. Sự cố
 `SEV-1`: không nhận được đơn hoặc sai tiền → bán bằng giấy, rollback, tìm nguyên nhân sau. `SEV-2`: chậm, mất realtime. Mỗi sự cố `SEV-1` phải để lại một `TC` mới.
+
+Sau lần phát hành đầu, đặt biến repo `PRODUCTION_URL` (địa chỉ production) để workflow chặn tag cũ hơn bản đang chạy.
