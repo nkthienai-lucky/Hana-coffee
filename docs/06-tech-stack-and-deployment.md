@@ -72,7 +72,6 @@ npx wrangler deploy
 | :--- | :--- |
 | `CLOUDFLARE_API_TOKEN` | Token có quyền *Workers Scripts: Edit* và *D1: Edit* |
 | `CLOUDFLARE_ACCOUNT_ID` | ID tài khoản Cloudflare |
-| `STAGING_COUNTER_DEV_TOKEN` | Chuỗi ngẫu nhiên dài, dùng để vào màn quầy staging |
 
 - Đăng nhập admin cần một *OAuth client* loại **Web application** ở Google Cloud Console (miễn phí), rồi đặt 3 secret `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OWNER_EMAILS` cho Worker (dashboard → Worker → *Settings* → *Variables and Secrets*, loại **Secret**). Deploy sau đó giữ nguyên các secret này.
 - URI chuyển hướng Google: `https://<host>/api/auth/google/callback`.

@@ -43,6 +43,7 @@
 | `PATCH` | `/api/counter/items/:id/sold-out` | Máy quầy | `{soldOut}` |
 | `PATCH` | `/api/counter/options/:id/sold-out` | Máy quầy | `{soldOut}` (`BR-14`) |
 | `PATCH` | `/api/counter/accepting-orders` | Máy quầy | `{accepting}` → ghi `settings.accepting_orders`, phát `shop.changed` (`BR-23`) |
+| `GET` | `/api/owner/menu` | Admin | Toàn bộ thực đơn kể cả mục đang ẩn |
 | `GET` `POST` `PATCH` | `/api/owner/categories`, `/items`, `/option-groups`, `/options`, `/tables` (kèm `/:id`) | Admin | Quản lý; xóa là `active=false` |
 | `POST` | `/api/owner/tables/:id/rotate-code` | Admin | Đổi mã bàn (`BR-04`) |
 | `GET` `POST` `PATCH` | `/api/owner/promotions` (kèm `/:id`) | Admin | Khuyến mãi (`BR-26`) |

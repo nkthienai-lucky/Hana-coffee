@@ -38,3 +38,49 @@ export const activateSchema = z.strictObject({
 });
 
 export const adminCodeSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
+
+// Quản lý thực đơn (FR-01). Tiền là số nguyên VND không âm (BR-02).
+const name = z.string().trim().min(1).max(60);
+const money = z.int().min(0).max(10_000_000);
+const order = z.int().min(0).max(10_000);
+const id = z.string().min(1).max(64);
+
+export const categorySchema = z.strictObject({
+  name,
+  sortOrder: order.optional(),
+  active: z.boolean().optional(),
+});
+
+export const itemSchema = z.strictObject({
+  categoryId: id,
+  name,
+  description: z.string().trim().max(200).nullable().optional(),
+  imagePath: z
+    .string()
+    .regex(/^\/menu\/[\w.-]{1,80}$/)
+    .nullable()
+    .optional(),
+  basePrice: money,
+  sortOrder: order.optional(),
+  soldOut: z.boolean().optional(),
+  active: z.boolean().optional(),
+  groupIds: z.array(id).max(10).optional(),
+});
+
+export const optionGroupSchema = z.strictObject({
+  name,
+  minSelect: z.int().min(0).max(10),
+  maxSelect: z.int().min(1).max(10),
+});
+
+export const optionSchema = z.strictObject({
+  groupId: id,
+  name,
+  priceDelta: money,
+  isDefault: z.boolean().optional(),
+  soldOut: z.boolean().optional(),
+  sortOrder: order.optional(),
+});
+
+export const soldOutSchema = z.strictObject({ soldOut: z.boolean() });
+export const acceptingSchema = z.strictObject({ accepting: z.boolean() });

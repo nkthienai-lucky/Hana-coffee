@@ -1,7 +1,8 @@
 import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Order } from '../../shared/api';
+import type { Menu, Order } from '../../shared/api';
+import { sign } from '../../worker/session';
 
 const ORIGIN = 'https://hana.test';
 const testEnv = env as unknown as {
@@ -219,5 +220,73 @@ describe('danh sách đơn', () => {
     };
     expect(await quantities('/counter/board', await counterCookie())).toEqual([[1], [2]]);
     expect(await quantities('/guest/orders', cookie)).toEqual([[2], [1]]);
+  });
+});
+
+describe('quản lý thực đơn', () => {
+  const patch = async (path: string, cookie: string, json: unknown) => {
+    const worker = (exports as unknown as { default: Fetcher }).default;
+    const response = await worker.fetch(`${ORIGIN}/api${path}`, {
+      method: 'PATCH',
+      headers: { Origin: ORIGIN, Cookie: cookie },
+      body: JSON.stringify(json),
+    });
+    return response.status;
+  };
+  const adminCookie = async () => {
+    await testEnv.DB.prepare(
+      "INSERT OR IGNORE INTO staff (id, display_name, created_at) VALUES ('stf_owner', 'Chủ', 0)",
+    ).run();
+    await testEnv.DB.prepare('DELETE FROM devices').run();
+    const device = await counterCookie();
+    const id = await testEnv.DB.prepare('SELECT id FROM devices').first<string>('id');
+    const session = await sign('test-session-secret', {
+      kind: 'admin',
+      deviceId: id ?? '',
+      exp: Date.now() + 60_000,
+    });
+    return `${device}; hc_admin=${session}`;
+  };
+
+  it('TC-03: đổi giá và tên món không đổi đơn đã đặt', async () => {
+    const guest = await guestCookie();
+    await call('/guest/orders', { cookie: guest, key: crypto.randomUUID(), json: cart });
+    const admin = await adminCookie();
+    expect(await patch('/owner/items/itm_tradao', admin, { name: 'Đổi', basePrice: 99000 })).toBe(
+      200,
+    );
+    const stored = (await call('/guest/orders', { cookie: guest })).body as unknown as {
+      orders: Order[];
+    };
+    expect(stored.orders[0]?.items[0]).toMatchObject({ name: 'Trà đào cam sả', unitPrice: 42000 });
+    expect(await count("SELECT count(*) AS n FROM audit_log WHERE entity = 'item'")).toBe(1);
+  });
+
+  it('cần quyền admin; dữ liệu sai bị từ chối và không ghi nhật ký', async () => {
+    const device = await counterCookie();
+    expect(await patch('/owner/items/itm_tradao', device, { basePrice: 1 })).toBe(403);
+    const admin = await adminCookie();
+    expect(await patch('/owner/items/itm_tradao', admin, { basePrice: -1 })).toBe(400);
+    expect(await patch('/owner/items/itm_tradao', admin, { categoryId: 'khong-co' })).toBe(400);
+    expect(await patch('/owner/items/khong-co', admin, { basePrice: 1 })).toBe(404);
+    expect(await patch('/owner/option-groups/grp_top', admin, { minSelect: 3 })).toBe(400);
+    expect(await count('SELECT count(*) AS n FROM audit_log')).toBe(0);
+  });
+
+  it('gắn nhóm tùy chọn, ẩn món và tạm hết tùy chọn', async () => {
+    const admin = await adminCookie();
+    expect(await patch('/owner/items/itm_den', admin, { groupIds: ['grp_size', 'grp_top'] })).toBe(
+      200,
+    );
+    expect(await patch('/owner/items/itm_sua', admin, { active: false })).toBe(200);
+    expect(await patch('/counter/options/opt_size_l/sold-out', admin, { soldOut: true })).toBe(200);
+    const menu = (await call('/menu')).body as unknown as Menu;
+    const items = menu.categories.flatMap((c) => c.items);
+    expect(items.find((i) => i.id === 'itm_sua')).toBeUndefined();
+    const black = items.find((i) => i.id === 'itm_den');
+    expect(black?.optionGroups.map((g) => g.id)).toEqual(['grp_size', 'grp_top']);
+    expect(black?.optionGroups[0]?.options.find((o) => o.id === 'opt_size_l')?.soldOut).toBe(true);
+    await patch('/counter/options/opt_size_l/sold-out', admin, { soldOut: false });
+    await patch('/owner/items/itm_sua', admin, { active: true });
   });
 });

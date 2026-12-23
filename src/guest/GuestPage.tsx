@@ -71,6 +71,9 @@ function Ordering({ tableName }: { tableName: string }) {
     pollMs: 10_000,
     connectedPollMs: 60_000,
     stopOn: ['HC-AUTH-107'],
+    onMessage: (type) => {
+      if (type === 'menu.changed' || type === 'shop.changed') void loadMenu();
+    },
   });
 
   const loadMenu = () =>

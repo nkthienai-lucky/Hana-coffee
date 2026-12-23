@@ -3,7 +3,7 @@
 set -euo pipefail
 source scripts/deploy-lib.sh
 
-require_env CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID COUNTER_DEV_TOKEN
+require_env CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
 d1() { npx wrangler d1 "$@" --config wrangler.jsonc --env staging --remote; }
 d1 migrations apply DB
@@ -13,7 +13,6 @@ CLOUDFLARE_ENV=staging npm run build
 
 secrets="$(mktemp)"
 trap 'rm -f "$secrets"' EXIT
-printf 'COUNTER_DEV_TOKEN=%s\n' "$COUNTER_DEV_TOKEN" >"$secrets"
 add_generated_secrets staging "$secrets"
 
 deploy_and_verify "$secrets"

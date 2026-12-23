@@ -1,11 +1,13 @@
 import { Hono } from 'hono';
 import type { Board } from '../../shared/api';
-import { transitionSchema } from '../../shared/schemas';
+import { AppError } from '../../shared/errors';
+import { acceptingSchema, soldOutSchema, transitionSchema } from '../../shared/schemas';
 import { requireDevice } from '../auth/access';
 import { transitionOrder } from '../domain/transition';
 import { body, type App } from '../http';
-import { notify } from '../notify';
+import { notify, notifyAll } from '../notify';
 import { getSetting } from '../repo/menu';
+import { setAccepting, update } from '../repo/menuAdmin';
 import { selectOrders } from '../repo/orders';
 
 export const counter = new Hono<App>();
@@ -37,4 +39,28 @@ counter.post('/orders/:id/transition', async (c) => {
   });
   c.executionCtx.waitUntil(notify(c.env, 'order.changed', order.id, guestId));
   return c.json({ order });
+});
+
+for (const resource of ['items', 'options'] as const) {
+  counter.patch(`/${resource}/:id/sold-out`, async (c) => {
+    const { soldOut } = await body(c, soldOutSchema);
+    const found = await update(
+      c.env.DB,
+      resource,
+      c.req.param('id'),
+      { soldOut },
+      `device:${c.get('deviceId')}`,
+      Date.now(),
+    );
+    if (!found) throw new AppError('HC-SYS-905');
+    c.executionCtx.waitUntil(notifyAll(c.env, 'menu.changed'));
+    return c.json({ ok: true });
+  });
+}
+
+counter.patch('/accepting-orders', async (c) => {
+  const { accepting } = await body(c, acceptingSchema);
+  await setAccepting(c.env.DB, accepting, `device:${c.get('deviceId')}`, Date.now());
+  c.executionCtx.waitUntil(notifyAll(c.env, 'shop.changed'));
+  return c.json({ ok: true });
 });
