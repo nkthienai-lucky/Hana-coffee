@@ -1,21 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { api, ApiError, errorText } from '../api';
-import ShopForm from './ShopForm';
-import BackupButton from './BackupButton';
-import BankForm from './BankForm';
+import { Alert, Confirm, Loading } from '../menu/kit';
+import InventoryAdmin from '../menu/InventoryAdmin';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
-import InventoryAdmin from '../menu/InventoryAdmin';
 import ReportsAdmin from '../menu/ReportsAdmin';
-import ZaloLinks from './ZaloLinks';
 import TablesAdmin from '../menu/TablesAdmin';
-
-interface Device {
-  id: string;
-  label: string;
-  createdAt: number;
-  revokedAt: number | null;
-}
+import { btnPrimary } from '../ui';
+import AdminCode from './AdminCode';
+import BackupButton from './BackupButton';
+import BankForm from './BankForm';
+import Devices, { type Device } from './Devices';
+import ShopForm from './ShopForm';
+import Today from './Today';
+import ZaloLinks from './ZaloLinks';
+import './owner.css';
 
 const ON_COUNTER =
   'Trình duyệt này đang là máy quầy nên không quản trị được. Dùng điện thoại khác, hoặc xóa dữ liệu trang web rồi đăng nhập lại.';
@@ -25,12 +24,64 @@ const LOGIN_ERRORS: Record<string, string> = {
   'HC-AUTH-104': 'Tài khoản Google này không được phép.',
 };
 
-/** Trang của admin trên điện thoại riêng: kích hoạt máy, mã admin, thu hồi máy. */
+const TABS = [
+  ['', 'Hôm nay', 'M3 11 12 3l9 8M5 10v11h5v-6h4v6h5V10'],
+  ['thuc-don', 'Thực đơn', 'M5 8h12v5a6 6 0 0 1-12 0zM17 9h2a2.5 2.5 0 0 1 0 5h-2M4 21h15'],
+  ['doanh-thu', 'Doanh thu', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['kho', 'Kho', 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10'],
+  ['them', 'Thêm', 'M5 12h.01M12 12h.01M19 12h.01'],
+] as const;
+
+const MORE: [string, [string, string, string][]][] = [
+  [
+    'Quán',
+    [
+      ['quan', 'Thông tin quán', 'Tên, địa chỉ, số điện thoại'],
+      ['tai-khoan', 'Tài khoản nhận tiền', 'Để khách quét mã chuyển khoản'],
+      ['ban', 'Bàn và mã QR', 'Thêm bàn, in mã gọi món'],
+      ['khuyen-mai', 'Khuyến mãi', 'Giảm giá, giờ vàng, mã'],
+    ],
+  ],
+  [
+    'Máy và bảo mật',
+    [
+      ['may', 'Máy quầy', 'Kích hoạt hoặc khóa máy'],
+      ['ma-admin', 'Mã admin', '6 số cho việc quan trọng ở quầy'],
+    ],
+  ],
+  [
+    'Khác',
+    [
+      ['zalo', 'Báo cáo qua Zalo', 'Nhận doanh thu mỗi ngày'],
+      ['sao-luu', 'Sao lưu', 'Tải dữ liệu về máy'],
+    ],
+  ],
+];
+
+const readRoute = () => location.hash.replace(/^#\/?/, '');
+
+/** Đường dẫn sau dấu # để nút Back của Android quay về đúng màn trước. */
+function useRoute() {
+  const [route, setRoute] = useState(readRoute);
+  useEffect(() => {
+    const change = () => {
+      setRoute(readRoute());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('hashchange', change);
+    return () => {
+      window.removeEventListener('hashchange', change);
+    };
+  }, []);
+  return route;
+}
+
+/** Trang của admin trên điện thoại riêng. */
 export default function OwnerPage() {
+  const route = useRoute();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [signedOut, setSignedOut] = useState(false);
-  const [code, setCode] = useState<string | null>(null);
-  const [adminCode, setAdminCode] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const [message, setMessage] = useState<string | null>(
     () => LOGIN_ERRORS[new URLSearchParams(location.search).get('loi') ?? ''] ?? null,
   );
@@ -40,6 +91,14 @@ export default function OwnerPage() {
     else if (error instanceof ApiError && error.code === 'HC-AUTH-104') setMessage(ON_COUNTER);
     else setMessage(errorText(error));
   }, []);
+
+  // Lỗi thường đã hiện ngay trong màn con; ở đây chỉ xử lý lỗi đăng nhập.
+  const authFail = useCallback(
+    (error: unknown) => {
+      if (error instanceof ApiError && /^HC-AUTH-10[14]$/.test(error.code)) fail(error);
+    },
+    [fail],
+  );
 
   const load = useCallback(() => {
     api('/owner/me')
@@ -52,184 +111,148 @@ export default function OwnerPage() {
 
   if (signedOut) {
     return (
-      <main className="shadow-card mx-auto my-12 max-w-sm space-y-4 rounded-3xl bg-white p-6 text-center">
-        <img src="/icon-192.png" alt="" className="mx-auto size-24 rounded-3xl" />
-        <h1 className="font-display text-2xl font-bold text-brand">Chủ quán</h1>
-        {message && <p role="alert">{message}</p>}
-        <a
-          className="bg-hero block rounded-2xl py-3 font-extrabold text-cream"
-          href="/api/auth/google/start"
-        >
-          Đăng nhập bằng Google
-        </a>
+      <main className="bg-hero grid min-h-dvh place-items-center p-6 text-center text-cream">
+        <div className="w-full max-w-sm space-y-4">
+          <img src="/icon-192.png" alt="" className="mx-auto size-28 rounded-3xl" />
+          <h1 className="font-display text-3xl font-bold">Chủ quán</h1>
+          <p>Xem doanh thu và quản lý quán</p>
+          {message && <p role="alert">{message}</p>}
+          <a
+            className="block min-h-14 rounded-2xl bg-cream py-4 font-extrabold text-brand"
+            href="/api/auth/google/start"
+          >
+            Đăng nhập bằng Google
+          </a>
+        </div>
       </main>
     );
   }
-  if (!devices) return <p className="p-6 text-center">{message ?? 'Đang tải…'}</p>;
+  if (!devices) {
+    return (
+      <main className="mx-auto max-w-md p-4">
+        {message ? <Alert>{message}</Alert> : <Loading label="Đang tải…" />}
+      </main>
+    );
+  }
+
+  const [section = '', sub = ''] = route.split('/');
+  const tab = TABS.find(([id]) => id === section) ?? TABS[0];
+  const subRow = MORE.flatMap(([, rows]) => rows).find(([id]) => id === sub);
+  const title = section === 'them' && subRow ? subRow[1] : tab[1];
+
+  const screens: Record<string, ReactNode> = {
+    quan: <ShopForm />,
+    'tai-khoan': <BankForm />,
+    ban: <TablesAdmin onError={authFail} />,
+    'khuyen-mai': <PromoAdmin onError={authFail} />,
+    may: <Devices devices={devices} reload={load} onError={authFail} />,
+    'ma-admin': <AdminCode onError={authFail} />,
+    zalo: <ZaloLinks />,
+    'sao-luu': <BackupButton />,
+  };
 
   return (
-    <main className="mx-auto max-w-md space-y-3 p-4">
-      <header className="bg-hero -mx-4 -mt-4 flex items-center gap-3 rounded-b-3xl px-5 py-5 text-cream">
-        <img src="/icon-192.png" alt="" className="size-12 rounded-2xl" />
-        <h1 className="font-display grow text-2xl font-bold">Chủ quán</h1>
-        <button
-          className="text-sm underline"
-          onClick={() => {
+    <main className="mx-auto max-w-md space-y-4 p-4 pb-28">
+      <header className="bg-hero -mx-4 -mt-4 flex items-center gap-3 rounded-b-3xl px-5 py-4 text-cream">
+        {section === 'them' && subRow ? (
+          <a href="#/them" className="grid min-h-12 min-w-12 place-items-center text-2xl">
+            <span aria-hidden="true">‹</span>
+            <span className="sr-only">Quay lại</span>
+          </a>
+        ) : (
+          <img src="/icon-192.png" alt="" className="size-12 rounded-2xl" />
+        )}
+        <h1 className="font-display grow text-2xl font-bold">{title}</h1>
+      </header>
+      <Alert>{message}</Alert>
+
+      {tab[0] === '' && <Today devices={devices} fail={fail} />}
+      {tab[0] === 'thuc-don' && <MenuAdmin onError={authFail} />}
+      {tab[0] === 'doanh-thu' && <ReportsAdmin onError={authFail} />}
+      {tab[0] === 'kho' && <InventoryAdmin onError={authFail} />}
+      {tab[0] === 'them' &&
+        (screens[sub] ?? (
+          <nav className="space-y-4" aria-label="Thêm">
+            {MORE.map(([group, rows]) => (
+              <section key={group}>
+                <h2 className="mb-1 px-2 text-sm font-semibold text-muted">{group}</h2>
+                <ul className="shadow-card divide-y overflow-hidden rounded-3xl bg-white">
+                  {rows.map(([id, label, hint]) => (
+                    <li key={id}>
+                      <a
+                        href={`#/them/${id}`}
+                        className="flex min-h-16 items-center justify-between gap-3 px-4 py-2"
+                      >
+                        <span>
+                          <span className="block font-semibold">{label}</span>
+                          <span className="block text-sm text-muted">{hint}</span>
+                        </span>
+                        <span aria-hidden="true" className="text-xl text-muted">
+                          ›
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            <button
+              type="button"
+              className={`${btnPrimary} w-full`}
+              onClick={() => {
+                setLeaving(true);
+              }}
+            >
+              Đăng xuất
+            </button>
+          </nav>
+        ))}
+
+      {leaving && (
+        <Confirm
+          title="Đăng xuất?"
+          action="Đăng xuất"
+          onClose={() => {
+            setLeaving(false);
+          }}
+          onConfirm={() => {
             api('/auth/google/logout', { method: 'POST' }).then(() => {
               setSignedOut(true);
             }, fail);
           }}
-        >
-          Đăng xuất
-        </button>
-      </header>
-      {message && <p role="status">{message}</p>}
+        />
+      )}
 
-      <section className="shadow-card space-y-2 rounded-3xl bg-white p-4">
-        <h2 className="font-semibold text-brand">Kích hoạt máy quầy</h2>
-        <button
-          className="bg-hero min-h-12 w-full rounded-2xl font-extrabold text-cream"
-          onClick={() => {
-            api<{ code: string }>('/owner/devices/activation-codes', { method: 'POST' }).then(
-              (r) => {
-                setCode(r.code);
-              },
-              fail,
-            );
-          }}
-        >
-          Tạo mã
-        </button>
-        {code && (
-          <p>
-            Nhập mã <strong data-testid="activation-code">{code}</strong> trên máy quầy trong 5
-            phút.
-          </p>
-        )}
-      </section>
-
-      <form
-        className="shadow-card space-y-2 rounded-3xl bg-white p-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          api('/owner/admin-code', { method: 'PUT', json: { code: adminCode } }).then(() => {
-            setAdminCode('');
-            setMessage('Đã đặt mã admin.');
-          }, fail);
-        }}
+      <nav
+        className="owner-nav fixed inset-x-0 bottom-0 z-20 border-t bg-white"
+        aria-label="Mục chính"
       >
-        <label className="block font-semibold">
-          Mã admin mới (6 số)
-          <input
-            className="mt-1 w-full rounded-xl border p-2 font-normal"
-            type="password"
-            inputMode="numeric"
-            pattern="\d{6}"
-            required
-            value={adminCode}
-            onChange={(e) => {
-              setAdminCode(e.target.value);
-            }}
-          />
-        </label>
-        <button className="w-full rounded-xl border py-2">Đặt mã</button>
-      </form>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Sao lưu</summary>
-        <div className="pt-3">
-          <BackupButton />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Thông tin quán</summary>
-        <div className="pt-3">
-          <ShopForm />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Doanh thu và ca</summary>
-        <div className="pt-3">
-          <ReportsAdmin />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Kho nguyên liệu</summary>
-        <div className="pt-3">
-          <InventoryAdmin />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Báo cáo qua Zalo</summary>
-        <div className="pt-3">
-          <ZaloLinks />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Thực đơn</summary>
-        <div className="pt-3">
-          <MenuAdmin />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Bàn và mã QR</summary>
-        <div className="pt-3">
-          <TablesAdmin />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Khuyến mãi</summary>
-        <div className="pt-3">
-          <PromoAdmin />
-        </div>
-      </details>
-
-      <details className="shadow-card rounded-3xl bg-white p-4">
-        <summary className="font-semibold text-brand">Tài khoản nhận tiền</summary>
-        <div className="pt-3">
-          <BankForm />
-        </div>
-      </details>
-
-      <section className="space-y-2">
-        <h2 className="font-semibold text-brand">Máy đã kích hoạt</h2>
-        <button className="text-sm underline" onClick={load}>
-          Tải lại
-        </button>
-        <ul className="space-y-2">
-          {devices.map((d) => (
-            <li key={d.id} className="flex items-center justify-between rounded-xl border p-3">
-              <span>
-                {d.label}
-                <span className="block text-sm">
-                  {new Date(d.createdAt).toLocaleString('vi-VN')}
-                </span>
-              </span>
-              {d.revokedAt === null ? (
-                <button
-                  className="rounded-xl border px-3 py-1"
-                  onClick={() => {
-                    if (confirm(`Thu hồi ${d.label}?`)) {
-                      api(`/owner/devices/${d.id}/revoke`, { method: 'POST' }).then(load, fail);
-                    }
-                  }}
+        <ul className="mx-auto grid max-w-md grid-cols-5">
+          {TABS.map(([id, label, path]) => (
+            <li key={id}>
+              <a
+                href={`#/${id}`}
+                aria-current={tab[0] === id ? 'page' : undefined}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-semibold ${tab[0] === id ? 'text-brand' : 'text-muted'}`}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-6"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={tab[0] === id ? 2.4 : 1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  Thu hồi
-                </button>
-              ) : (
-                <span className="text-sm">Đã thu hồi</span>
-              )}
+                  <path d={path} />
+                </svg>
+                {label}
+              </a>
             </li>
           ))}
         </ul>
-      </section>
+      </nav>
     </main>
   );
 }

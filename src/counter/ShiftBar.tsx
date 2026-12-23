@@ -52,20 +52,20 @@ export default function ShiftBar() {
 
   return (
     <form
-      className="flex flex-wrap items-center gap-2 rounded-xl border bg-white p-2"
+      className="shadow-card flex flex-wrap items-center gap-2 rounded-2xl bg-white px-3 py-2"
       aria-label="Ca làm"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <span className="grow">
+      <span className="grow font-semibold">
         {shift
           ? `Ca mở lúc ${new Date(shift.openedAt).toLocaleTimeString('vi-VN')}, đầu ca ${money(shift.openingCash)}`
           : 'Chưa mở ca'}
       </span>
       <input
-        className="w-40 rounded-xl border p-2"
+        className="min-h-12 w-44 rounded-2xl border px-3"
         aria-label={shift ? 'Tiền đếm được' : 'Tiền đầu ca'}
         placeholder={shift ? 'Tiền đếm được' : 'Tiền đầu ca'}
         inputMode="numeric"
@@ -75,7 +75,9 @@ export default function ShiftBar() {
           setAmount(e.target.value);
         }}
       />
-      <button className="rounded-xl border px-4 py-2">{shift ? 'Chốt ca' : 'Mở ca'}</button>
+      <button className="min-h-12 rounded-2xl border bg-white px-4 font-semibold">
+        {shift ? 'Chốt ca' : 'Mở ca'}
+      </button>
       {message && <p className="w-full">{message}</p>}
     </form>
   );

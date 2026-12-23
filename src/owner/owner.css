@@ -1,0 +1,4 @@
+/* Trang chủ quán: chừa chỗ cho thanh điều hướng đáy. */
+.owner-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}

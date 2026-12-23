@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { parseMoney } from '../../shared/price';
 import type { Promotion } from '../../shared/promotion';
-import { api, errorText, money } from '../api';
+import { api, money } from '../api';
+import Sheet from '../Sheet';
+import { btnPrimary, card, EmptyState, field } from '../ui';
+import {
+  Alert,
+  amountOf,
+  chip,
+  Loading,
+  MoneyInput,
+  SheetTitle,
+  Switch,
+  Tabs,
+  useAction,
+} from './kit';
 
 type Row = Promotion & { active: boolean };
-const EMPTY = { name: '', kind: 'PERCENT', value: '', minTotal: '', code: '', from: '', to: '' };
+const DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const EVERY_DAY = 127;
 
 const minutes = (time: string) => {
   const [h = 0, m = 0] = time.split(':').map(Number);
@@ -13,19 +26,22 @@ const minutes = (time: string) => {
 const clock = (value: number) =>
   `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 
+function sentence(p: Omit<Promotion, 'id' | 'startsAt' | 'endsAt' | 'name'>): string {
+  const parts = [p.minTotal > 0 ? `Đơn từ ${money(p.minTotal)}` : 'Mọi đơn'];
+  if (p.fromMinute !== null && p.toMinute !== null)
+    parts.push(`${clock(p.fromMinute)}–${clock(p.toMinute)}`);
+  if (p.daysMask !== EVERY_DAY)
+    parts.push(DAYS.filter((_, i) => p.daysMask & (1 << i)).join(', ') || 'không ngày nào');
+  parts.push(p.code ? `nhập mã ${p.code}` : 'tự áp dụng');
+  return parts.join(' · ');
+}
+
 /** Khuyến mãi (FR-17), cần quyền admin. */
 export default function PromoAdmin({ onError }: { onError?: (error: unknown) => void }) {
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [form, setForm] = useState(EMPTY);
-  const [message, setMessage] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const { busy, error, setError, fail, run, toast } = useAction(onError);
 
-  const fail = useCallback(
-    (error: unknown) => {
-      setMessage(errorText(error));
-      onError?.(error);
-    },
-    [onError],
-  );
   const load = useCallback(() => {
     api<{ promotions: Row[] }>('/owner/promotions').then((r) => {
       setRows(r.promotions);
@@ -33,139 +49,254 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
   }, [fail]);
   useEffect(load, [load]);
 
-  const set = (field: keyof typeof EMPTY) => (e: { target: { value: string } }) => {
-    setForm({ ...form, [field]: e.target.value });
+  if (!rows) return error ? <Alert>{error}</Alert> : <Loading label="Đang tải khuyến mãi…" />;
+  const close = () => {
+    setAdding(false);
+    setError(null);
   };
-
-  const add = () => {
-    const value = parseMoney(form.value);
-    const minTotal = form.minTotal ? parseMoney(form.minTotal) : 0;
-    if (value === null || minTotal === null || (form.kind === 'PERCENT' && value > 100)) {
-      setMessage('Mức giảm chưa đúng.');
-      return;
-    }
-    setMessage(null);
-    api('/owner/promotions', {
-      json: {
-        name: form.name,
-        kind: form.kind,
-        value,
-        minTotal,
-        code: form.code.trim().toUpperCase() || null,
-        fromMinute: minutes(form.from),
-        toMinute: minutes(form.to),
-      },
-    }).then(() => {
-      setForm(EMPTY);
-      load();
-    }, fail);
-  };
-
-  if (!rows) return <p>{message ?? 'Đang tải khuyến mãi…'}</p>;
-  const input = 'w-full rounded-xl border p-2';
 
   return (
-    <section className="space-y-2">
-      <h2 className="font-semibold">Khuyến mãi</h2>
-      {message && <p role="alert">{message}</p>}
-      <ul className="space-y-1">
+    <section className="space-y-3" aria-label="Khuyến mãi">
+      {toast}
+      {!adding && <Alert>{error}</Alert>}
+      {rows.length === 0 && <EmptyState>Chưa có khuyến mãi nào.</EmptyState>}
+      <ul className="space-y-3">
         {rows.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded-xl border p-2">
-            <span className={`grow ${p.active ? '' : 'text-gray-500 line-through'}`}>
-              {p.name} · giảm {p.kind === 'PERCENT' ? `${String(p.value)}%` : money(p.value)}
-              {p.minTotal > 0 && ` · từ ${money(p.minTotal)}`}
-              {p.code && ` · mã ${p.code}`}
-              {p.fromMinute !== null &&
-                p.toMinute !== null &&
-                ` · ${clock(p.fromMinute)}–${clock(p.toMinute)}`}
-            </span>
-            <button
-              className="underline"
-              aria-label={`${p.active ? 'Tắt' : 'Bật'} ${p.name}`}
-              onClick={() => {
-                api(`/owner/promotions/${p.id}`, {
-                  method: 'PATCH',
-                  json: { active: !p.active },
-                }).then(load, fail);
-              }}
+          <li key={p.id} className={`${card} flex items-center gap-3`}>
+            <span
+              className={`font-display shrink-0 text-2xl font-bold ${p.active ? 'text-brand' : 'text-muted'}`}
             >
-              {p.active ? 'Tắt' : 'Bật'}
-            </button>
+              -{p.kind === 'PERCENT' ? `${String(p.value)}%` : money(p.value)}
+            </span>
+            <span className="min-w-0 grow">
+              <span className="block font-semibold">{p.name}</span>
+              <span className="block text-sm text-muted">{sentence(p)}</span>
+              {!p.active && <span className="text-sm text-red-700">Đang tắt</span>}
+            </span>
+            <Switch
+              checked={p.active}
+              label={`Bật ${p.name}`}
+              disabled={busy}
+              onChange={(active) =>
+                void run(
+                  async () => {
+                    await api(`/owner/promotions/${p.id}`, { method: 'PATCH', json: { active } });
+                    load();
+                  },
+                  active ? `Đã bật ${p.name}` : `Đã tắt ${p.name}`,
+                )
+              }
+            />
           </li>
         ))}
       </ul>
-      <form
-        className="space-y-2 rounded-xl border p-2"
-        aria-label="Thêm khuyến mãi"
-        onSubmit={(event) => {
-          event.preventDefault();
-          add();
+      <button
+        type="button"
+        className={`${btnPrimary} w-full`}
+        onClick={() => {
+          setError(null);
+          setAdding(true);
         }}
       >
+        Tạo khuyến mãi
+      </button>
+      {adding && (
+        <Sheet label="Khuyến mãi mới" locked={busy} onClose={close}>
+          <PromoForm
+            busy={busy}
+            error={error}
+            onClose={close}
+            onSave={(fields) => {
+              void run(async () => {
+                await api('/owner/promotions', { json: fields });
+                load();
+                setAdding(false);
+              }, `Đã tạo ${fields.name}`);
+            }}
+          />
+        </Sheet>
+      )}
+    </section>
+  );
+}
+
+function PromoForm({
+  busy,
+  error,
+  onSave,
+  onClose,
+}: {
+  busy: boolean;
+  error: string | null;
+  onSave: (fields: Omit<Promotion, 'id' | 'startsAt' | 'endsAt'>) => void;
+  onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
+  const [value, setValue] = useState('');
+  const [minTotal, setMinTotal] = useState('');
+  const [useCode, setUseCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [timed, setTimed] = useState(false);
+  const [from, setFrom] = useState('14:00');
+  const [to, setTo] = useState('16:00');
+  const [daysMask, setDaysMask] = useState(EVERY_DAY);
+
+  const amount = kind === 'PERCENT' ? Number(value) || null : amountOf(value);
+  const min = minTotal ? amountOf(minTotal) : 0;
+  const valid =
+    amount !== null &&
+    amount > 0 &&
+    (kind !== 'PERCENT' || amount <= 100) &&
+    min !== null &&
+    daysMask > 0;
+  const fields = {
+    name,
+    kind,
+    value: amount ?? 0,
+    minTotal: min ?? 0,
+    code: useCode ? code.trim().toUpperCase() || null : null,
+    fromMinute: timed ? minutes(from) : null,
+    toMinute: timed ? minutes(to) : null,
+    daysMask,
+  };
+
+  return (
+    <form
+      className="space-y-3"
+      aria-label="Thêm khuyến mãi"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid) onSave(fields);
+      }}
+    >
+      <SheetTitle onClose={onClose}>Khuyến mãi mới</SheetTitle>
+      <label className="block font-semibold">
+        Tên khuyến mãi
         <input
-          className={input}
-          aria-label="Tên khuyến mãi"
-          placeholder="Tên khuyến mãi"
+          className={field}
           required
           maxLength={60}
-          value={form.name}
-          onChange={set('name')}
+          placeholder="Giờ vàng buổi chiều"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
         />
-        <div className="flex gap-2">
-          <select
-            className="rounded-xl border p-2"
-            aria-label="Kiểu giảm"
-            value={form.kind}
-            onChange={set('kind')}
-          >
-            <option value="PERCENT">Giảm %</option>
-            <option value="AMOUNT">Giảm tiền</option>
-          </select>
+      </label>
+      <Tabs
+        label="Kiểu giảm"
+        items={[
+          ['PERCENT', 'Giảm %'],
+          ['AMOUNT', 'Giảm tiền'],
+        ]}
+        value={kind}
+        onChange={(next) => {
+          setKind(next);
+          setValue('');
+        }}
+      />
+      {kind === 'PERCENT' ? (
+        <label className="block font-semibold">
+          Giảm bao nhiêu phần trăm
           <input
-            className={input}
+            className={field}
             aria-label="Mức giảm"
-            placeholder="Mức giảm"
-            inputMode="numeric"
+            type="number"
+            min={1}
+            max={100}
             required
-            value={form.value}
-            onChange={set('value')}
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+            }}
           />
-        </div>
+        </label>
+      ) : (
+        <MoneyInput label="Mức giảm" required value={value} onChange={setValue} />
+      )}
+      <MoneyInput
+        label="Đơn tối thiểu (bỏ trống nếu không cần)"
+        value={minTotal}
+        onChange={setMinTotal}
+      />
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">Khách phải nhập mã</span>
+        <Switch checked={useCode} label="Cần mã" onChange={setUseCode} />
+      </div>
+      {useCode && (
         <input
-          className={input}
-          aria-label="Đơn tối thiểu"
-          placeholder="Đơn tối thiểu (để trống nếu không cần)"
-          inputMode="numeric"
-          value={form.minTotal}
-          onChange={set('minTotal')}
-        />
-        <input
-          className={`${input} uppercase`}
+          className={`${field} uppercase`}
           aria-label="Mã khuyến mãi"
-          placeholder="Mã (để trống là tự áp)"
+          placeholder="VD: HANA10 (3 đến 20 chữ, số)"
+          required
           pattern="[A-Za-z0-9]{3,20}"
-          value={form.code}
-          onChange={set('code')}
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+          }}
         />
+      )}
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">Chỉ trong giờ vàng</span>
+        <Switch checked={timed} label="Chỉ trong giờ vàng" onChange={setTimed} />
+      </div>
+      {timed && (
         <div className="flex items-center gap-2">
-          Giờ vàng
           <input
-            className="rounded-xl border p-2"
+            className={field}
             type="time"
             aria-label="Từ giờ"
-            value={form.from}
-            onChange={set('from')}
+            required
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+            }}
           />
+          đến
           <input
-            className="rounded-xl border p-2"
+            className={field}
             type="time"
             aria-label="Đến giờ"
-            value={form.to}
-            onChange={set('to')}
+            required
+            value={to}
+            onChange={(e) => {
+              setTo(e.target.value);
+            }}
           />
         </div>
-        <button className="rounded-xl border px-4 py-2">Thêm khuyến mãi</button>
-      </form>
-    </section>
+      )}
+      <fieldset>
+        <legend className="font-semibold">Ngày áp dụng</legend>
+        <div className="mt-1 flex flex-wrap gap-1">
+          {DAYS.map((day, i) => {
+            const on = (daysMask & (1 << i)) !== 0;
+            return (
+              <button
+                type="button"
+                key={day}
+                className={`${chip(on)} min-w-12 px-2!`}
+                aria-pressed={on}
+                onClick={() => {
+                  setDaysMask(daysMask ^ (1 << i));
+                }}
+              >
+                {day}
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      {valid && (
+        <p className="rounded-2xl bg-brand-soft p-3">
+          <strong>Giảm {kind === 'PERCENT' ? `${String(amount)}%` : money(amount)}</strong> ·{' '}
+          {sentence(fields)}
+        </p>
+      )}
+      <Alert>{error}</Alert>
+      <button className={`${btnPrimary} w-full`} disabled={busy || !valid}>
+        {busy ? 'Đang lưu…' : 'Thêm khuyến mãi'}
+      </button>
+    </form>
   );
 }

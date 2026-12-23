@@ -1,5 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { Order } from '../../shared/api';
+import Sheet from '../Sheet';
+import { btnPrimary, btnSecondary } from '../ui';
+import Icon from './Icon';
 import Scanner from './Scanner';
 
 const STATUS: Partial<Record<Order['status'], string>> = {
@@ -28,62 +31,65 @@ export default function ScanDelivery({
     setCode(null);
   };
 
-  if (!open) {
-    return (
+  return (
+    <>
       <button
-        className="rounded-xl border px-3 py-2"
+        className={`${btnSecondary} flex items-center gap-2`}
+        aria-label="Quét QR giao đơn"
         onClick={() => {
           setOpen(true);
         }}
       >
-        Quét QR giao đơn
+        <Icon name="scan" />
+        Quét QR
       </button>
-    );
-  }
-  return (
-    <section className="space-y-2 rounded-xl border p-3" aria-label="Quét QR giao đơn">
-      {code === null && <Scanner onFound={found} />}
-      {code !== null && !order && <p role="alert">Không thấy mã này trong các đơn đang làm.</p>}
-      {order && (
-        <div className="space-y-2">
-          <p className="text-lg font-semibold">
-            Đơn #{order.orderNo} · {order.tableName ?? 'Mang đi'} · {STATUS[order.status]}
-          </p>
-          <ul>
-            {order.items.map((line, i) => (
-              <li key={i}>
-                {line.quantity} {line.name} {line.options.map((o) => o.name).join(', ')}
-              </li>
-            ))}
-          </ul>
-          {order.status === 'READY' && (
-            <button
-              className="w-full rounded-xl bg-brand py-3 text-white"
-              onClick={() => {
-                onServe(order);
-                close();
-              }}
-            >
-              Đã giao đơn #{order.orderNo}
-            </button>
+      {open && (
+        <Sheet label="Quét QR giao đơn" locked={false} onClose={close}>
+          <p className="font-display text-2xl font-bold text-brand">Quét mã nhận món</p>
+          {code === null && <Scanner onFound={found} />}
+          {code !== null && !order && <p role="alert">Không thấy mã này trong các đơn đang làm.</p>}
+          {order && (
+            <div className="space-y-2">
+              <p className="text-lg font-semibold">
+                Đơn #{order.orderNo} · {order.tableName ?? 'Mang đi'} · {STATUS[order.status]}
+              </p>
+              <ul>
+                {order.items.map((line, i) => (
+                  <li key={i}>
+                    {line.quantity} {line.name} {line.options.map((o) => o.name).join(', ')}
+                  </li>
+                ))}
+              </ul>
+              {order.status === 'READY' && (
+                <button
+                  className={`${btnPrimary} min-h-14 w-full`}
+                  onClick={() => {
+                    onServe(order);
+                    close();
+                  }}
+                >
+                  Đã giao đơn #{order.orderNo}
+                </button>
+              )}
+            </div>
           )}
-        </div>
+          <div className="flex gap-2">
+            {code !== null && (
+              <button
+                className={`${btnSecondary} grow`}
+                onClick={() => {
+                  setCode(null);
+                }}
+              >
+                Quét tiếp
+              </button>
+            )}
+            <button className={`${btnSecondary} grow`} onClick={close}>
+              Đóng
+            </button>
+          </div>
+        </Sheet>
       )}
-      <div className="flex gap-3">
-        {code !== null && (
-          <button
-            className="underline"
-            onClick={() => {
-              setCode(null);
-            }}
-          >
-            Quét tiếp
-          </button>
-        )}
-        <button className="underline" onClick={close}>
-          Đóng
-        </button>
-      </div>
-    </section>
+    </>
   );
 }

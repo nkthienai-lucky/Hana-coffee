@@ -45,7 +45,7 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
   await counter.goto('/quay');
   await counter.getByLabel('Token quầy').fill('local-counter');
   await counter.getByRole('button', { name: 'Vào quầy' }).click();
-  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await expect(counter.getByText('Đã kết nối')).toBeVisible();
 
   await guest.goto('/t/dev-table-2-Lp4sVn8c');
   await guest.getByRole('button', { name: 'Thêm Bạc xỉu' }).click();
@@ -124,9 +124,10 @@ test('TC-37, TC-38: khách gọi nhân viên; quầy xử lý và mở phiếu p
   await counter.goto('/quay');
   await counter.getByLabel('Token quầy').fill('local-counter');
   await counter.getByRole('button', { name: 'Vào quầy' }).click();
-  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await expect(counter.getByText('Đã kết nối')).toBeVisible();
 
   await guest.goto('/t/dev-table-3-Hq6tBd3w');
+  await guest.getByRole('button', { name: 'Gọi quán' }).click();
   await guest.getByRole('button', { name: 'Xin tính tiền' }).click();
   await expect(guest.getByText('Đã báo quán')).toBeVisible();
   const call = counter.getByText('Bàn 3: xin tính tiền');
@@ -153,7 +154,7 @@ test('TC-22: khách tự hủy đơn đang chờ, quầy bỏ thẻ đơn', asyn
   await counter.goto('/quay');
   await counter.getByLabel('Token quầy').fill('local-counter');
   await counter.getByRole('button', { name: 'Vào quầy' }).click();
-  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await expect(counter.getByText('Đã kết nối')).toBeVisible();
   await guest.goto('/t/dev-table-2-Lp4sVn8c');
   await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
   await guest.getByRole('button', { name: /Xem giỏ/ }).click();
@@ -189,7 +190,7 @@ test('TC-42: quầy quét mã nhận món rồi giao đúng đơn', async ({ bro
   await counter.goto('/quay');
   await counter.getByLabel('Token quầy').fill('local-counter');
   await counter.getByRole('button', { name: 'Vào quầy' }).click();
-  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await expect(counter.getByText('Đã kết nối')).toBeVisible();
   await guest.goto('/t/dev-table-3-Hq6tBd3w');
   await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
   const sent = guest.waitForResponse(

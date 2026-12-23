@@ -11,17 +11,17 @@
 In trang này và để cạnh máy quầy.
 
 ## 1. Đầu ca
-1. Mở app Hana trên máy tính bảng, kiểm thấy **● Đang kết nối**.
-2. Bấm **Bật chuông**. Bấm **Thực đơn**: nếu thấy **Đã ngừng nhận đơn QR (bấm để mở)** thì bấm để mở.
+1. Mở app Hana trên máy tính bảng, kiểm thấy **● Đã kết nối**.
+2. Bấm **Bật chuông**. Bấm **Thực đơn** (góc dưới thanh bên trái): nếu thấy **Đã ngừng nhận đơn QR (bấm để mở)** thì bấm để mở.
 3. Vào **Bàn và thu tiền**, nhập **Tiền đầu ca** (số tiền lẻ trong hộc), bấm **Mở ca**.
 
 ## 2. Đơn khách gọi bằng QR (tab **Đơn**)
 - Đơn mới kêu chuông: bấm **Nhận**, hoặc **Từ chối** và chọn lý do.
-- Đi tiếp theo nút xanh trên thẻ đơn cho tới khi giao.
-- **In phiếu pha** nếu cần giấy cho người pha.
+- Đi tiếp theo nút lớn dưới thẻ đơn cho tới khi giao. Thẻ viền đỏ là đơn chờ quá 10 phút.
+- Nút hình máy in trên thẻ: in phiếu pha chế.
 - Giao món: có thể bấm **Quét QR giao đơn** rồi quét **Mã nhận món** trên máy khách.
-- Khách gọi: làm xong bấm **Đã xử lý**.
-- **Hủy đơn**: luôn chọn lý do. Đơn đã bắt đầu pha cần **mã admin**.
+- Khách gọi: dải vàng ở trên cùng; làm xong bấm **Đã xử lý**.
+- **Hủy đơn**: nút **⋯** trên thẻ, luôn chọn lý do. Đơn đã bắt đầu pha cần **mã admin**.
 
 ## 3. Khách gọi tại quầy (tab **Tạo đơn**)
 Chọn món, chọn bàn (hoặc mang đi), bấm **Tạo đơn**.
@@ -38,14 +38,15 @@ Khách đổi cách trả: bấm **Đổi cách trả**. Đổi hoặc gộp bà
 Đơn đã trả mà hủy: trả tiền cho khách, rồi nhờ admin ghi **Đã hoàn**.
 
 ## 5. Hết món, quá tải
-Bấm **Thực đơn** ở góc trên (bấm lần nữa để về màn đơn):
+Bấm **Thực đơn** ở góc dưới bên trái (xong bấm **Đóng**):
 - Bấm tên món hoặc tùy chọn để báo hết, bấm lần nữa để bán lại.
 - Đông quá thì bấm **Đang nhận đơn QR (bấm để tạm ngừng)**; hết đông thì bấm **Đã ngừng nhận đơn QR (bấm để mở)**.
 
 ## Việc của chủ quán
-- **Ảnh món**: mở mục quản lý món, bấm **Sửa** ở món, chọn ảnh ở **Ảnh món**. Ảnh tự cắt vuông.
-- **Tên, địa chỉ, số điện thoại** in trên phiếu: trang `/chu`, mục **Thông tin quán**.
-- **Sao lưu** hằng tuần: trang `/chu`, mục **Sao lưu**, bấm **Tải bản sao lưu** lúc quán đã nghỉ. Cất tệp ở nơi riêng.
+Mở `/chu` trên điện thoại riêng; thanh dưới có **Hôm nay · Thực đơn · Doanh thu · Kho · Thêm**.
+- **Ảnh món**: **Thực đơn**, chạm vào món, bấm **Chụp / chọn ảnh**. Ảnh tự cắt vuông.
+- **Tên, địa chỉ, số điện thoại** in trên phiếu: **Thêm**, **Thông tin quán**.
+- **Sao lưu** hằng tuần: **Thêm**, **Sao lưu**, làm lúc quán đã nghỉ. Cất tệp ở nơi riêng.
 
 ## 6. Cuối ca
 Đếm tiền trong hộc, vào **Bàn và thu tiền**, nhập **Tiền đếm được**, bấm **Chốt ca**.
