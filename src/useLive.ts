@@ -10,7 +10,7 @@ export function useLive<T>(options: {
   pollMs: number;
   connectedPollMs: number;
   /** Lỗi khiến việc hỏi lại và WebSocket dừng hẳn, ví dụ hết phiên. */
-  stopOn: string;
+  stopOn: string[];
 }) {
   const { role, pollMs, connectedPollMs, stopOn } = options;
   const load = useRef(options.load);
@@ -18,7 +18,7 @@ export function useLive<T>(options: {
   const [failure, setFailure] = useState<unknown>(null);
   const [connected, setConnected] = useState(false);
   const latest = useRef(0);
-  const stopped = failure instanceof ApiError && failure.code === stopOn;
+  const stopped = failure instanceof ApiError && stopOn.includes(failure.code);
 
   const refresh = useCallback(async () => {
     const sequence = ++latest.current;
@@ -72,10 +72,11 @@ export function useLive<T>(options: {
           pong = undefined;
         } else void refresh();
       };
-      current.onclose = () => {
+      current.onclose = (event) => {
         setConnected(false);
         clear();
         if (closed) return;
+        if (event.code === 4401) void refresh(); // hết quyền: tải lại để nhận mã lỗi
         retry = window.setTimeout(connect, delay * (0.8 + Math.random() * 0.4));
         delay = Math.min(delay * 2, 30_000);
       };

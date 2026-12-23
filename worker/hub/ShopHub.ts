@@ -10,11 +10,18 @@ export class ShopHub extends DurableObject<Env> {
   }
 
   override fetch(request: Request): Response {
-    const tag = new URL(request.url).searchParams.get('tag');
-    if (!tag) return new Response(null, { status: 400 });
+    const tags = new URL(request.url).searchParams.getAll('tag');
+    if (tags.length === 0) return new Response(null, { status: 400 });
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1], [tag]);
+    this.ctx.acceptWebSocket(pair[1], tags);
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /** Máy bị thu hồi: đóng kết nối đang mở (SPEC-API-01 §3). */
+  kick(deviceId: string): void {
+    for (const socket of this.ctx.getWebSockets(`device:${deviceId}`)) {
+      socket.close(4401, 'revoked');
+    }
   }
 
   broadcast(message: LiveMessage, guestId: string | null): void {

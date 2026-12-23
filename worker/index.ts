@@ -1,13 +1,18 @@
 import { Hono } from 'hono';
-import { getCookie, setCookie } from 'hono/cookie';
+import { getCookie } from 'hono/cookie';
 import { routePath } from 'hono/route';
 import { AppError, ERRORS } from '../shared/errors';
 import { loginSchema } from '../shared/schemas';
-import { body, cookieOptions, type App } from './http';
+import { requireDevice, setDeviceCookie } from './auth/access';
+import { randomToken, sha256 } from './auth/crypto';
+import { body, type App } from './http';
+import { createDevDevice } from './repo/auth';
 import { getMenu } from './repo/menu';
+import { admin, device, owner } from './routes/admin';
 import { counter } from './routes/counter';
+import { google } from './routes/google';
 import { guest } from './routes/guest';
-import { sign, verify } from './session';
+import { verify } from './session';
 
 export { ShopHub } from './hub/ShopHub';
 
@@ -48,12 +53,14 @@ app.post('/dev/counter-login', async (c) => {
     [token, expected].map((v) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))),
   );
   if (!a || !b || !crypto.subtle.timingSafeEqual(a, b)) throw new AppError('HC-AUTH-101');
-  const maxAge = 14 * 60 * 60;
-  const session = await sign(c.env.SESSION_SECRET, {
-    kind: 'device',
-    exp: Date.now() + maxAge * 1000,
-  });
-  setCookie(c, 'hc_device', session, cookieOptions(c, maxAge));
+  const deviceToken = randomToken();
+  await createDevDevice(
+    c.env.DB,
+    `dev_${crypto.randomUUID()}`,
+    await sha256(deviceToken),
+    Date.now(),
+  );
+  setDeviceCookie(c, deviceToken);
   return c.json({ ok: true });
 });
 
@@ -61,24 +68,26 @@ app.get('/ws', async (c) => {
   if (c.req.header('Upgrade') !== 'websocket') throw new AppError('HC-SYS-903');
   const secret = c.env.SESSION_SECRET;
   // Trang khách và quầy có thể mở trên cùng trình duyệt nên vai được chọn rõ ràng.
-  let tag: string;
+  const tags: string[] = [];
   if (c.req.query('role') === 'counter') {
-    if (!(await verify(secret, getCookie(c, 'hc_device'), 'device'))) {
-      throw new AppError('HC-AUTH-101');
-    }
-    tag = 'counter';
+    const current = await requireDevice(c);
+    tags.push('counter', `device:${current.id}`);
   } else {
     const current = await verify(secret, getCookie(c, 'hc_guest'), 'guest');
     if (!current) throw new AppError('HC-AUTH-107');
-    tag = `guest:${current.guestId}`;
+    tags.push(`guest:${current.guestId}`);
   }
   const url = new URL(c.req.url);
-  url.search = new URLSearchParams({ tag }).toString();
+  url.search = new URLSearchParams(tags.map((tag) => ['tag', tag])).toString();
   return c.env.SHOP_HUB.get(c.env.SHOP_HUB.idFromName('shop')).fetch(new Request(url, c.req.raw));
 });
 
 app.route('/guest', guest);
 app.route('/counter', counter);
+app.route('/owner', owner);
+app.route('/device', device);
+app.route('/admin', admin);
+app.route('/auth/google', google);
 
 app.notFound((c) =>
   c.json({ error: { code: 'HC-SYS-905', message: ERRORS['HC-SYS-905'].message } }, 404),

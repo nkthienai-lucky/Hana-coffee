@@ -48,6 +48,7 @@
 | `GET` `POST` `PATCH` | `/api/owner/promotions` (kèm `/:id`) | Admin | Khuyến mãi (`BR-26`) |
 | `PUT` | `/api/owner/admin-code` | `hc_owner` | Đặt mã admin, mở khóa |
 | `GET` | `/api/owner/shifts` | Admin | Các ca, tiền phải có và chênh lệch |
+| `GET` | `/api/owner/me` | `hc_owner` | Kiểm phiên admin cho trang `/chu` |
 | `POST` | `/api/owner/devices/activation-codes` | `hc_owner` | Mã kích hoạt 8 ký tự ngẫu nhiên (bảng chữ như `pay_code`, khoảng 40 bit), một lần, hạn 5 phút; DB chỉ lưu SHA-256 |
 | `POST` | `/api/device/activate` | Mã kích hoạt | `{code, label}` → đặt `hc_device` (`BR-20`) |
 | `GET` | `/api/owner/devices` | Admin | Danh sách máy |
@@ -68,6 +69,7 @@
 | `GET` `DELETE` | `/api/owner/zalo/links` (kèm `/:chatId`) | `hc_owner` | Xem, gỡ tài khoản nhận báo cáo |
 | `POST` | `/api/webhooks/zalo` | Token bí mật | Nhận tin liên kết từ admin (`ADR-006`) |
 | `GET` | `/api/auth/google/start`, `/callback` | — | Đăng nhập chủ quán |
+| `POST` | `/api/auth/google/logout` | — | Đăng xuất admin |
 | `GET` | `/api/health` | Công khai | Phiên bản và kết nối D1 |
 
 ### 2.1. Tạo đơn

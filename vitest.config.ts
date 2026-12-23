@@ -14,7 +14,11 @@ export default defineConfig({
               bindings: {
                 ENVIRONMENT: 'local',
                 SESSION_SECRET: 'test-session-secret',
+                PIN_PEPPER: 'test-pin-pepper',
                 COUNTER_DEV_TOKEN: 'test-counter-token',
+                GOOGLE_CLIENT_ID: 'test-client',
+                GOOGLE_CLIENT_SECRET: 'test-secret',
+                OWNER_EMAILS: 'chu@example.com',
                 TEST_MIGRATIONS: await readD1Migrations('./migrations'),
                 TEST_SEED: readFileSync('./seed/dev.sql', 'utf8'),
               },

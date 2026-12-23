@@ -31,3 +31,10 @@ export const transitionSchema = z.strictObject({
 });
 
 export const loginSchema = z.strictObject({ token: z.string().min(1).max(200) });
+
+export const activateSchema = z.strictObject({
+  code: z.string().min(1).max(16),
+  label: z.string().trim().min(1).max(40),
+});
+
+export const adminCodeSchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });

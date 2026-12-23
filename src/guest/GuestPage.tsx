@@ -70,7 +70,7 @@ function Ordering({ tableName }: { tableName: string }) {
     load: () => api<{ orders: Order[] }>('/guest/orders'),
     pollMs: 10_000,
     connectedPollMs: 60_000,
-    stopOn: 'HC-AUTH-107',
+    stopOn: ['HC-AUTH-107'],
   });
 
   const loadMenu = () =>

@@ -14,6 +14,6 @@ CLOUDFLARE_ENV=staging npm run build
 secrets="$(mktemp)"
 trap 'rm -f "$secrets"' EXIT
 printf 'COUNTER_DEV_TOKEN=%s\n' "$COUNTER_DEV_TOKEN" >"$secrets"
-add_session_secret staging "$secrets"
+add_generated_secrets staging "$secrets"
 
 deploy_and_verify "$secrets"

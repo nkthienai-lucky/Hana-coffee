@@ -32,6 +32,7 @@ interface AppError {
 | **HC-AUTH-105** | 401 | Không | Máy đã bị thu hồi | Máy này không còn quyền. Kích hoạt lại bằng mã mới của admin. |
 | **HC-AUTH-106** | 410 | Không | Mã kích hoạt máy sai, hết hạn hoặc đã dùng | Mã không dùng được, tạo mã mới. |
 | **HC-AUTH-107** | 401 | Không | Phiên khách hết hạn hoặc thiếu | Quét lại mã QR trên bàn. |
+| **HC-AUTH-108** | 409 | Không | Chưa đặt mã admin | Chưa đặt mã admin. Chủ quán đặt ở trang /chu. |
 | **HC-TBL-201** | 410 | Không | Mã bàn sai hoặc đã đổi | Mã bàn không còn dùng, nhờ nhân viên hỗ trợ. |
 | **HC-TBL-202** | 409 | Không | Đóng bàn khi còn đơn hoặc tiền chưa xong | Bàn còn đơn chưa xong hoặc chưa thanh toán. |
 | **HC-TBL-203** | 409 | Không | Bàn đích đang có khách, hoặc bàn nguồn có khoản đang chờ | Chưa chuyển được bàn. |

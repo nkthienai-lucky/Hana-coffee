@@ -16,6 +16,6 @@ d1 migrations apply DB --remote
 
 secrets="$(mktemp)"
 trap 'rm -f "$secrets"' EXIT
-add_session_secret "" "$secrets"
+add_generated_secrets "" "$secrets"
 
 deploy_and_verify "$secrets"
