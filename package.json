@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint . && prettier --check src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs scripts/check-health.mjs scripts/release.test.mjs *.ts *.js",
-    "format": "prettier --write src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs scripts/check-health.mjs scripts/release.test.mjs *.ts *.js",
+    "lint": "eslint . && prettier --check src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs scripts/check-health.mjs scripts/release.test.mjs scripts/release-check.mjs *.ts *.js",
+    "format": "prettier --write src worker shared tests scripts/check-bundle.mjs scripts/dev-setup.mjs scripts/check-health.mjs scripts/release.test.mjs scripts/release-check.mjs *.ts *.js",
     "typecheck": "tsc -p tsconfig.web.json && tsc -p tsconfig.worker.json",
     "test": "vitest run && node --test \"scripts/*.test.mjs\"",
     "e2e": "playwright test",

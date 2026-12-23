@@ -29,17 +29,23 @@ SemVer, Conventional Commits. `0.1.0` là bản `M0`, `1.0.0` là ngày đầu b
 | `unit` | `M0` | Vitest cho `shared/` và Worker |
 | `bundle` | `M0` | JS trang khách dưới 100 KB gzip |
 | `e2e` | `M0` | `M0`: Playwright Chromium, chỉ `TC-10`; từ `M1`: mọi ca E2E trên Chromium và WebKit |
-| `deploy-staging` | `M0` | Migration, deploy, gọi `/api/health` |
-| `deploy-production` | `M1` | Chạy tay, có bước duyệt |
+| `deploy-staging` | `M0` | Migration, deploy; `/api/health` phải trả `<phiên bản>+<sha ngắn>`; thiếu secret thì đỏ |
+| `deploy-production` | `M0` (dùng thật từ `M1`) | Workflow `Release`: chạy tay, có bước duyệt |
 
 Token Cloudflare dùng cho CI chỉ có quyền Workers và D1 của dự án này.
 
 ## 4. Thứ tự phát hành
-1. Ngoài giờ mở cửa. 2. Xuất bản sao D1. 3. Chạy migration (chỉ thêm). 4. Deploy. 5. Đặt một đơn thử từ QR thật, rồi hủy với lý do "Đơn thử".
+1. Ngoài giờ mở cửa.
+2. Đổi `version` trong `package.json`, chuyển mục `[Unreleased]` của `CHANGELOG.md` thành `[X.Y.Z]`, merge qua PR.
+3. Khi CI của `main` xanh, gắn tag `vX.Y.Z` vào commit đó và đẩy tag.
+4. Chạy workflow `Release` từ `main`, nhập tag, rồi duyệt. Workflow ghi bookmark D1 Time Travel, chạy migration (chỉ thêm), deploy, kiểm `/api/health` và tạo GitHub Release.
+5. Đặt một đơn thử từ QR thật, rồi hủy với lý do "Đơn thử".
+
+Trước lần đầu: tạo D1 `hana-coffee` và điền `database_id` vào `wrangler.jsonc` (`DOC-06` §4).
 
 ## 5. Rollback
 - **Code**: `npx wrangler rollback`. Vì migration chỉ thêm nên bản cũ vẫn chạy với schema mới.
-- **Dữ liệu**: D1 Time Travel, tối đa 7 ngày ở gói Free. Khôi phục ghi đè toàn bộ DB, nên xuất bản hiện tại trước và nhập lại các đơn phát sinh sau mốc khôi phục.
+- **Dữ liệu**: D1 Time Travel, tối đa 7 ngày ở gói Free. Bookmark trước mỗi lần phát hành nằm trong log của job `Deploy production`. Khôi phục ghi đè toàn bộ DB, nên xuất bản hiện tại trước và nhập lại các đơn phát sinh sau mốc khôi phục.
 
 ## 6. Sao lưu
 - Hằng tuần: `npx wrangler d1 export hana-coffee --remote --output backup-YYYY-MM-DD.sql`, cất ngoài Git.
