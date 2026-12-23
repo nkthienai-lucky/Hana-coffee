@@ -1,0 +1,68 @@
+import type { Menu, MenuItem, MenuOptionGroup } from '../../shared/api';
+
+export async function getSetting<T>(db: D1Database, key: string, fallback: T): Promise<T> {
+  const value = await db
+    .prepare('SELECT value FROM settings WHERE key = ?')
+    .bind(key)
+    .first<string>('value');
+  return value === null ? fallback : (JSON.parse(value) as T);
+}
+
+export async function getMenu(db: D1Database): Promise<Menu> {
+  const [categories, items, links, groups, options] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT id, name FROM categories WHERE active = 1 ORDER BY sort_order, id'),
+    db.prepare(
+      `SELECT id, category_id, name, description, image_path, base_price, sold_out
+       FROM items WHERE active = 1 ORDER BY sort_order, id`,
+    ),
+    db.prepare('SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id'),
+    db.prepare('SELECT id, name, min_select, max_select FROM option_groups'),
+    db.prepare(
+      `SELECT id, group_id, name, price_delta, is_default, sold_out
+       FROM options ORDER BY sort_order, id`,
+    ),
+  ]);
+
+  const groupById = new Map<string, MenuOptionGroup>(
+    (groups?.results ?? []).map((g) => [
+      g['id'] as string,
+      {
+        id: g['id'] as string,
+        name: g['name'] as string,
+        minSelect: g['min_select'] as number,
+        maxSelect: g['max_select'] as number,
+        options: [],
+      },
+    ]),
+  );
+  for (const o of options?.results ?? []) {
+    groupById.get(o['group_id'] as string)?.options.push({
+      id: o['id'] as string,
+      name: o['name'] as string,
+      priceDelta: o['price_delta'] as number,
+      isDefault: o['is_default'] === 1,
+      soldOut: o['sold_out'] === 1,
+    });
+  }
+  const toItem = (i: Record<string, unknown>): MenuItem => ({
+    id: i['id'] as string,
+    name: i['name'] as string,
+    description: i['description'] as string | null,
+    imagePath: i['image_path'] as string | null,
+    basePrice: i['base_price'] as number,
+    soldOut: i['sold_out'] === 1,
+    optionGroups: (links?.results ?? [])
+      .filter((l) => l['item_id'] === i['id'])
+      .flatMap((l) => groupById.get(l['group_id'] as string) ?? []),
+  });
+
+  return {
+    shop: await getSetting(db, 'shop', { name: 'Hana Coffee' }),
+    acceptingOrders: await getSetting(db, 'accepting_orders', false),
+    categories: (categories?.results ?? []).map((c) => ({
+      id: c['id'] as string,
+      name: c['name'] as string,
+      items: (items?.results ?? []).filter((i) => i['category_id'] === c['id']).map(toItem),
+    })),
+  };
+}
