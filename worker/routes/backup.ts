@@ -13,6 +13,9 @@ export const backup = new Hono<App>();
 /** Bảng WITHOUT ROWID nhỏ, đọc theo vị trí. */
 const NO_ROWID = new Set(['item_option_groups', 'payment_orders', 'recipe_lines']);
 
+/** Không đưa vào tệp: mã QR của bàn (gọi món được) và dữ liệu khách phải xóa khi chốt ngày (BR-16). */
+const HIDDEN = new Set(['_row', 'qr_code', 'nickname', 'note', 'guest_id']);
+
 backup.get('/export/:table', async (c) => {
   await requireOwner(c);
   const table = BACKUP_TABLES.find((name) => name === c.req.param('table'));
@@ -22,7 +25,7 @@ backup.get('/export/:table', async (c) => {
   const size = table === 'item_images' ? 10 : 500;
   // Tên bảng lấy từ danh sách cố định ở trên, không lấy chuỗi của máy gửi.
   const query = NO_ROWID.has(table)
-    ? `SELECT * FROM ${table} ORDER BY 1, 2 LIMIT ?2 OFFSET ?1`
+    ? `SELECT * FROM ${table} ORDER BY ${table === 'recipe_lines' ? '1, 2, 3' : '1, 2'} LIMIT ?2 OFFSET ?1`
     : `SELECT rowid AS _row, * FROM ${table} WHERE rowid > ?1 ORDER BY rowid LIMIT ?2`;
   const { results } = await c.env.DB.prepare(query).bind(after, size).all();
   const last = results.at(-1);
@@ -32,8 +35,10 @@ backup.get('/export/:table', async (c) => {
       : NO_ROWID.has(table)
         ? after + results.length
         : Number(last?.['_row']);
-  const rows = results.map((row) =>
-    Object.fromEntries(Object.entries(row).filter(([key]) => key !== '_row')),
+  const kept =
+    table === 'settings' ? results.filter((row) => row['key'] !== 'zalo_chat_ids') : results;
+  const rows = kept.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([key]) => !HIDDEN.has(key))),
   );
   return c.json({ rows, next } satisfies BackupPage);
 });

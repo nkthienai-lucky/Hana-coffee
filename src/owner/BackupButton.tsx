@@ -21,7 +21,8 @@ export default function BackupButton() {
           rows.push(...page.rows);
           after = page.next;
         }
-        data[table] = rows;
+        // Có đơn mới giữa hai trang thì một dòng có thể lặp lại: bỏ bản trùng.
+        data[table] = [...new Map(rows.map((row) => [JSON.stringify(row), row])).values()];
       }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(
@@ -30,7 +31,9 @@ export default function BackupButton() {
       link.download = `hana-sao-luu-${businessDate(Date.now())}.json`;
       link.click();
       URL.revokeObjectURL(link.href);
-      setMessage('Đã tải. Cất tệp ở nơi riêng, ví dụ Google Drive của bạn.');
+      setMessage(
+        'Đã tải. Cất tệp ở nơi riêng (có số tài khoản và doanh thu). Nên tải lúc quán đã nghỉ.',
+      );
     } catch (error) {
       setMessage(errorText(error));
     } finally {

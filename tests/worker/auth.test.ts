@@ -208,6 +208,10 @@ describe('sao lưu', () => {
     const first = await page('audit_log', 0);
     const second = await page('audit_log', first.next ?? 0);
     expect(first.rows).toHaveLength(500);
+    await testEnv.DB.prepare(
+      "INSERT OR IGNORE INTO dining_tables (id, name, qr_code) VALUES ('t1', 'B1', 'bi-mat')",
+    ).run();
+    expect(JSON.stringify((await page('dining_tables', 0)).rows)).not.toContain('bi-mat');
     expect(second.next).toBeNull();
     expect(first.rows.length + second.rows.length).toBeGreaterThanOrEqual(501);
     // Bảng WITHOUT ROWID đi đường đọc khác.
