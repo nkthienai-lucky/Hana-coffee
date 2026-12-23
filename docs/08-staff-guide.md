@@ -42,6 +42,11 @@ Bấm **Thực đơn** ở góc trên (bấm lần nữa để về màn đơn):
 - Bấm tên món hoặc tùy chọn để báo hết, bấm lần nữa để bán lại.
 - Đông quá thì bấm **Đang nhận đơn QR (bấm để tạm ngừng)**; hết đông thì bấm **Đã ngừng nhận đơn QR (bấm để mở)**.
 
+## Việc của chủ quán
+- **Ảnh món**: mở mục quản lý món, bấm **Sửa** ở món, chọn ảnh ở **Ảnh món**. Ảnh tự cắt vuông.
+- **Tên, địa chỉ, số điện thoại** in trên phiếu: trang `/chu`, mục **Thông tin quán**.
+- **Sao lưu** hằng tuần: trang `/chu`, mục **Sao lưu**, bấm **Tải bản sao lưu** lúc quán đã nghỉ. Cất tệp ở nơi riêng.
+
 ## 6. Cuối ca
 Đếm tiền trong hộc, vào **Bàn và thu tiền**, nhập **Tiền đếm được**, bấm **Chốt ca**.
 

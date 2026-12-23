@@ -15,7 +15,8 @@
 | Giai đoạn | Đang làm `M0`; staging đã chạy |
 | Cột mốc hiện tại | `M0 — Nền móng` (chờ kiểm tay) và `M1` (đã viết xong lát 1 đến 5; còn kiểm tay) |
 | Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `M1` được làm song song, theo quyết định của chủ dự án (2026-12-23) |
-| Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào |
+| Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào. Workflow `Monitor` đã có, chỉ kiểm khi đặt biến `PRODUCTION_URL` |
+| Bổ sung ngoài `FR` (2026-12-23) | Giao diện theo logo quán, thông tin quán, ảnh món (`BR-36`), bản sao lưu do chủ quán tải (`BR-37`): đã lên staging, chờ kiểm tay |
 
 ## 2. Giá trị trạng thái hợp lệ
 - **Tài liệu**: `DRAFT` | `IN_REVIEW` | `APPROVED` | `DEPRECATED`
@@ -39,7 +40,7 @@
 | FR-12 | Tự xác nhận tiền (để sau, theo quyết định của chủ dự án) | `M2` | `PLANNED` |
 | FR-18 | Trừ nguyên liệu | `M2` | `IN_QA` |
 | FR-19 | Quét QR đơn | `M3` | `IN_QA` |
-| FR-20 | Nhiều quán | `M3` | `PLANNED` |
+| FR-20 | Nhiều quán (đã bỏ: chủ dự án xác nhận chỉ 1 quán) | `M3` | `PLANNED` |
 
 ## 5. Quyết định mở
 
@@ -63,6 +64,7 @@ Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
 | JS trang khách (gzip) | < 100 KB | 69,0 KB (`npm run check:bundle`, cục bộ) | PR của `M0` |
 | Dòng ghi D1 mỗi đơn | < 60 | 34,5 ([RES-03](research/2026-12-23-m0-staging-measurements.md)) | `9fe3728` |
 | CPU p90 mỗi request | < 8 ms, không request bị cắt | 5,9 và 6,1 ms, 0 lỗi — đạt (`ADR-008`) | `d064fc1` |
+| JS trang khách (gzip), sau giao diện mới | < 100 KB | 78,0 KB | `a9aa5bf` |
 | 100 đơn trong 576 giây trên staging | Không mất, không trùng | 100/100, 0 lỗi; tạo đơn p50 560 ms, p95 706 ms (đo từ máy chạy thử) — đạt | `1083776` |
 | Dòng ghi D1 khi chạy 100 đơn (tạo và nhận) | 300 đơn dưới 50% hạn mức | Khoảng 1.700 dòng; ngoại suy cả vòng đời 300 đơn khoảng 10% — đạt | `1083776` |
 | Khôi phục D1 Time Travel trên staging | Về đúng mốc | Đạt, lệnh trả về sau 1,5 giây (2026-12-23) | `1083776` |
