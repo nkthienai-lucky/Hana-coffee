@@ -16,7 +16,7 @@
 | **BR-02** | Tiền là số nguyên VND, không âm. | Không sai số |
 | **BR-03** | Đơn lưu bản chụp tên món, tùy chọn và giá lúc đặt. | Đổi thực đơn không đổi lịch sử |
 | **BR-04** | Mã bàn do server sinh ngẫu nhiên, ít nhất 60 bit, không chứa số bàn. Đổi mã thì mã cũ hết hiệu lực ngay. | Không đoán được |
-| **BR-05** | Đơn từ QR bắt đầu ở `PENDING`; quầy nhận rồi mới pha. Ngoại lệ: chế độ trả trước tự chuyển `CONFIRMED` khi đã trả đủ. | Chặn đơn phá |
+| **BR-05** | Đơn từ QR bắt đầu ở `PENDING`; quầy nhận rồi mới pha. Ngoại lệ: chế độ trả trước (từ `M2`) tự chuyển `CONFIRMED` khi đã trả đủ. | Chặn đơn phá |
 | **BR-06** | Tạo đơn bắt buộc có `Idempotency-Key`. Gửi lại cùng khóa trả về đơn cũ, chỉ khi cùng máy khách (hoặc cùng máy quầy với đơn quầy); khác thì từ chối, không trả dữ liệu. | Mạng yếu không tạo đơn đôi |
 | **BR-07** | Chỉ chuyển trạng thái theo §2, bằng cập nhật có điều kiện trên trạng thái cũ. | Hai người bấm cùng lúc |
 | **BR-08** | Trạng thái đơn và trạng thái tiền độc lập. | Dùng chung cho trả trước và trả sau |

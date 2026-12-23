@@ -28,7 +28,7 @@ sequenceDiagram
     Q->>A: Xác nhận đã nhận tiền, đóng bàn
 ```
 
-**Trả trước** (bật trong cài đặt): sau khi gửi đơn, khách thấy VietQR ngay. Đơn chỉ vào hàng chờ pha khi đã trả. Ở `M1` nhân viên vẫn phải tự nhìn tiền vào, nên trả trước chỉ thật sự nhanh khi có `FR-12`.
+**Trả trước** (bật trong cài đặt): sau khi gửi đơn, khách thấy VietQR ngay. Đơn chỉ vào hàng chờ pha khi đã trả. Ở `M1` nhân viên vẫn phải tự nhìn tiền vào, nên trả trước chỉ thật sự nhanh khi có `FR-12`. *(Chốt 2026-12-23: `M1` chỉ trả sau; trả trước làm ở `M2`, `OD-02`.)*
 
 ## 2. Việc trong ngày
 
