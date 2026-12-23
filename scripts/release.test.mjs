@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+import { checkHealth } from './check-health.mjs';
+
+const respond = (version) => async () => Response.json({ version, db: 'ok' });
+const fast = { attempts: 2, delayMs: 0 };
+
+test('health đúng phiên bản thì qua', async () => {
+  await checkHealth('https://x.test', '0.1.0+abc1234', {
+    ...fast,
+    fetch: respond('0.1.0+abc1234'),
+  });
+});
+
+test('health còn bản cũ thì thất bại', async () => {
+  await assert.rejects(
+    checkHealth('https://x.test', '0.1.0+abc1234', { ...fast, fetch: respond('0.1.0') }),
+    /0\.1\.0\+abc1234/,
+  );
+});
+
+test('health lỗi mạng rồi hồi lại thì qua', async () => {
+  let calls = 0;
+  const flaky = async () => {
+    calls += 1;
+    if (calls === 1) throw new Error('ECONNRESET');
+    return Response.json({ version: 'v', db: 'ok' });
+  };
+  await checkHealth('https://x.test', 'v', { ...fast, fetch: flaky });
+});
+
+test('deploy staging thiếu secret thì đỏ', () => {
+  const run = spawnSync('bash', ['scripts/deploy-staging.sh'], {
+    env: { PATH: process.env.PATH, CLOUDFLARE_API_TOKEN: 'x' },
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stdout + run.stderr, /::error::.*CLOUDFLARE_ACCOUNT_ID COUNTER_DEV_TOKEN/);
+});

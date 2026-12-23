@@ -66,7 +66,7 @@ npx wrangler secret put ZALO_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
-**Staging** deploy tự động từ CI. Đặt ba secret ở GitHub (Settings → Secrets and variables → Actions):
+**Staging** deploy tự động từ CI khi vào `main`. Thiếu secret thì job đỏ. Sau deploy, `/api/health` phải trả đúng `<phiên bản>+<sha ngắn>`. Đặt ba secret ở GitHub (Settings → Secrets and variables → Actions):
 
 | Secret | Giá trị |
 | :--- | :--- |

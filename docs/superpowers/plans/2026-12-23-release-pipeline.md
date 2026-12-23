@@ -26,7 +26,7 @@
 5. Environment `production` chưa có người duyệt → từ chối (Task 2).
 
 ## Task 1: CD staging (PR 1)
-**File:** tạo `scripts/check-health.mjs`, `scripts/deploy-lib.sh`, `tests/scripts/release.test.mjs`; sửa `scripts/deploy-staging.sh`, `package.json` (`test` chạy thêm `node --test "tests/scripts/*.test.mjs"`), `DOC-06` §4, `CHANGELOG.md`.
+**File:** tạo `scripts/check-health.mjs`, `scripts/deploy-lib.sh`, `scripts/release.test.mjs`; sửa `scripts/deploy-staging.sh`, `package.json` (`test` chạy thêm `node --test "scripts/*.test.mjs"`), `DOC-06` §4, `CHANGELOG.md`.
 
 **Giao diện:**
 - `checkHealth(url, expected, {fetch, attempts, delayMs}): Promise<void>`; CLI `node scripts/check-health.mjs <baseUrl> <version>`.
