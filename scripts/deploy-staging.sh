@@ -16,7 +16,14 @@ CLOUDFLARE_ENV=staging npm run build
 secrets="$(mktemp)"
 trap 'rm -f "$secrets"' EXIT
 # SESSION_SECRET chỉ tạo một lần để phiên đang mở không bị mất sau mỗi lần deploy.
-existing="$(npx wrangler secret list --config wrangler.jsonc --env staging 2>/dev/null || true)"
+# Chỉ bỏ qua lỗi "Worker chưa tồn tại" (lần deploy đầu); lỗi khác phải dừng để không đổi khóa phiên.
+if ! existing="$(npx wrangler secret list --config wrangler.jsonc --env staging 2>&1)"; then
+  if ! grep -qE '10007|does not exist|not found' <<<"$existing"; then
+    echo "$existing" >&2
+    exit 1
+  fi
+  existing=""
+fi
 {
   printf 'COUNTER_DEV_TOKEN=%s\n' "$COUNTER_DEV_TOKEN"
   if ! grep -q SESSION_SECRET <<<"$existing"; then
