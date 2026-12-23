@@ -9,7 +9,7 @@
 | **Tài liệu liên quan** | [số đo](../research/2026-12-23-m0-staging-measurements.md) · [SPEC-P0-M0](../superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
 
 ## 1. Bối cảnh
-M0 yêu cầu p99 CPU dưới 8 ms; gói Free giới hạn 10 ms. Sau khi giảm lượt gọi D1 khi tạo đơn, p99 đo được là 8 ms và cao nhất 9 ms (n=105, issue #19). Route duy nhất chạm ngưỡng là tạo đơn. Chưa thấy request lỗi.
+M0 yêu cầu p99 CPU dưới 8 ms; gói Free giới hạn 10 ms. Sau khi giảm lượt gọi D1 khi tạo đơn, p99 đo bằng GraphQL Analytics là 8,1 ms, trước đó 10,5 ms (241 và 240 request, một lượt mỗi bên, issue #19). Theo mẫu `wrangler tail`, route duy nhất lên tới 8 ms trở lên là tạo đơn (cao nhất 9 ms). Chưa thấy request lỗi.
 
 ## 2. Phương án (chờ chủ dự án chốt)
 | Phương án | Đánh đổi |
