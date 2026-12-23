@@ -63,6 +63,7 @@ function Ordering({ tableName }: { tableName: string }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [sentId, setSentId] = useState<string | null>(null);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const orders = useLive({
     role: 'guest',
@@ -81,6 +82,11 @@ function Ordering({ tableName }: { tableName: string }) {
   }, []);
 
   const total = orderTotal(cart.map(priced));
+  // Thông báo đã gửi chỉ còn đúng khi đơn vẫn chờ quán nhận.
+  const sent = orders.data?.orders.find((o) => o.id === sentId);
+  const notice =
+    message ??
+    (sentId !== null && (sent?.status ?? 'PENDING') === 'PENDING' ? STATUS.PENDING : null);
 
   const changeCart = (next: CartLine[]) => {
     setCart(next);
@@ -90,8 +96,9 @@ function Ordering({ tableName }: { tableName: string }) {
   const send = async () => {
     setSending(true);
     setMessage(null);
+    setSentId(null);
     try {
-      await api('/guest/orders', {
+      const { order } = await api<{ order: Order }>('/guest/orders', {
         headers: { 'Idempotency-Key': key },
         json: {
           items: cart.map((l) => ({
@@ -103,7 +110,7 @@ function Ordering({ tableName }: { tableName: string }) {
         },
       });
       changeCart([]);
-      setMessage('Đã gửi, chờ quán nhận');
+      setSentId(order.id);
       await orders.refresh();
     } catch (error) {
       setMessage(errorText(error));
@@ -169,7 +176,7 @@ function Ordering({ tableName }: { tableName: string }) {
       ))}
 
       <footer className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 border-t bg-white p-4">
-        {message && <p role="status">{message}</p>}
+        {notice !== null && <p role="status">{notice}</p>}
         {cart.map((line, index) => (
           <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="grow">

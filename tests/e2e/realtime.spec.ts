@@ -33,6 +33,7 @@ test('TC-10: mất WebSocket, quầy cập nhật trong 6 giây và khách trong
   await expect(guest.getByTestId('my-order').first()).toContainText('Quán đã nhận', {
     timeout: 11_000,
   });
+  await expect(guest.getByRole('status')).toHaveCount(0);
   await guestContext.close();
   await counterContext.close();
 });
