@@ -5,7 +5,7 @@
 | **Doc ID** | `STATE-01` |
 | **Phiên bản** | `v1.0` |
 | **Trạng thái** | `DRAFT` |
-| **Cập nhật lần cuối** | `2026-12-22` |
+| **Cập nhật lần cuối** | `2026-12-23` |
 | **Tài liệu liên quan** | [README.md](../README.md) · [07-roadmap-and-risk-register.md](07-roadmap-and-risk-register.md) |
 
 ## 1. Hiện trạng

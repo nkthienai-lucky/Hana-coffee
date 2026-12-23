@@ -2,7 +2,7 @@
 
 **Hana Coffee** là web app quản lý đặt đồ uống cho **một quán nhỏ**: khách quét QR trên bàn để gọi món ngay trong trình duyệt, quầy nhận đơn tức thì, chủ quán quản lý thực đơn, bàn, thanh toán và doanh thu. Khách không cài app, không đăng nhập.
 
-> **Trạng thái**: đang làm `M0`: đã chạy được luồng gọi món → quầy ở cục bộ, **chưa deploy**. Tiến độ xem ở [PROJECT_STATE.md](docs/PROJECT_STATE.md).
+> **Trạng thái**: đang làm `M0`: luồng gọi món → quầy đã chạy trên staging; còn số đo và kiểm tay. Tiến độ xem ở [PROJECT_STATE.md](docs/PROJECT_STATE.md).
 
 ## "0đ" nghĩa là gì
 
