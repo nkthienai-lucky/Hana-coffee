@@ -64,3 +64,10 @@ Tỷ lệ tương phản phải được kiểm tự động khi đưa vào code
 
 ## 7. Câu chữ
 Ngắn, lịch sự, nói việc cần làm. Không đưa mã trạng thái hay thuật ngữ kỹ thuật ra giao diện; mã lỗi hiện nhỏ bên dưới để báo hỗ trợ. Tiền viết `42.000đ`, giờ viết `10:03`.
+
+## Phong cách "A" (chủ dự án chọn 2026-12-23)
+
+- Chữ: Be Vietnam Pro cho nội dung, Playfair Display cho tiêu đề; tự phục vụ từ app, không gọi máy chủ font ngoài.
+- Trang khách: đầu trang đỏ bo góc, thẻ "Gọi nhân viên / Xin tính tiền", chip lọc nhóm món, lưới 2 cột, thanh "Xem giỏ" nổi; giỏ, mã giảm giá và nút "Gửi đơn" nằm trong bảng trượt.
+- Món chưa có ảnh hiện ly minh họa vẽ sẵn, màu đoán theo tên món.
+- Thẻ bo 16–24px, đổ bóng nhẹ (thay quy định 12px ở trên).

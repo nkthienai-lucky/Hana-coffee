@@ -31,7 +31,7 @@ export function CartLines({
   onChange: (next: CartLine[]) => void;
 }) {
   return (
-    <div className="max-h-[40vh] space-y-2 overflow-auto">
+    <div className="space-y-3">
       {cart.map((line, index) => (
         <div key={index} className="flex flex-wrap items-center gap-2 border-b pb-2 text-sm">
           <span className="min-w-0 grow basis-3/4 text-base font-semibold">

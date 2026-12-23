@@ -131,9 +131,9 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
 
   return (
     <main className="space-y-3 p-4">
-      <header className="-mx-4 -mt-4 flex flex-wrap items-center gap-3 bg-brand px-4 py-2 font-semibold text-cream">
+      <header className="bg-hero -mx-4 -mt-4 flex flex-wrap items-center gap-3 rounded-b-3xl px-4 py-3 font-semibold text-cream">
         <img src="/icon-192.png" alt="" className="size-11 rounded-lg" />
-        <span>Quầy</span>
+        <span className="font-display text-xl">Quầy</span>
         <nav className="flex gap-1 font-normal">
           {TABS.map(([id, label]) => (
             <button
@@ -232,18 +232,20 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
           <section
             key={column.status}
             aria-label={column.title}
-            className="space-y-2 rounded-2xl bg-brand-soft/50 p-2"
+            className="min-h-64 space-y-2 rounded-3xl bg-brand-soft/60 p-2"
           >
-            <h2 className="flex justify-between px-1 text-lg font-bold text-brand">
+            <h2 className="font-display flex items-center justify-between px-2 pt-1 text-xl font-bold text-brand">
               {column.title}
-              <span>{board.data?.orders.filter((o) => o.status === column.status).length}</span>
+              <span className="grid min-w-8 place-items-center rounded-full bg-brand px-2 font-sans text-sm text-cream">
+                {board.data?.orders.filter((o) => o.status === column.status).length}
+              </span>
             </h2>
             {board.data?.orders
               .filter((o) => o.status === column.status)
               .map((order) => (
                 <article
                   key={order.id}
-                  className={`rounded-xl border bg-white p-3 shadow-sm ${waiting((now - order.createdAt) / 60_000)}`}
+                  className={`shadow-card rounded-2xl border bg-white p-3 ${waiting((now - order.createdAt) / 60_000)}`}
                 >
                   <p className="flex items-baseline justify-between text-2xl font-bold">
                     <span>
@@ -256,7 +258,8 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                   <ul className="my-1 text-lg">
                     {order.items.map((line, i) => (
                       <li key={i}>
-                        {line.quantity} {line.name} {line.options.map((o) => o.name).join(', ')}
+                        <strong className="text-brand">{line.quantity}</strong> {line.name}{' '}
+                        {line.options.map((o) => o.name).join(', ')}
                         {line.note && <em className="block text-sm">Ghi chú: {line.note}</em>}
                       </li>
                     ))}
@@ -335,7 +338,8 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
     });
   };
   return (
-    <main className="mx-auto max-w-sm space-y-6 p-6">
+    <main className="shadow-card mx-auto my-8 max-w-sm space-y-6 rounded-3xl bg-white p-6">
+      <img src="/icon-192.png" alt="" className="mx-auto size-24 rounded-3xl" />
       {message && <p role="alert">{message}</p>}
       <form
         className="space-y-3"
@@ -344,7 +348,9 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
           submit('/device/activate', { code, label });
         }}
       >
-        <h1 className="font-semibold">Kích hoạt máy quầy</h1>
+        <h1 className="font-display text-center text-2xl font-bold text-brand">
+          Kích hoạt máy quầy
+        </h1>
         <label className="block">
           Mã kích hoạt
           <input
@@ -370,7 +376,9 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
             }}
           />
         </label>
-        <button className="w-full rounded-xl bg-brand py-2 text-white">Kích hoạt</button>
+        <button className="bg-hero min-h-12 w-full rounded-2xl font-extrabold text-cream">
+          Kích hoạt
+        </button>
         <p className="text-sm">Chủ quán tạo mã ở trang /chu trên điện thoại của mình.</p>
       </form>
       {DEV_LOGIN && (

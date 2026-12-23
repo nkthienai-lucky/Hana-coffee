@@ -52,9 +52,14 @@ export default function OwnerPage() {
 
   if (signedOut) {
     return (
-      <main className="mx-auto max-w-sm space-y-4 p-6 text-center">
+      <main className="shadow-card mx-auto my-12 max-w-sm space-y-4 rounded-3xl bg-white p-6 text-center">
+        <img src="/icon-192.png" alt="" className="mx-auto size-24 rounded-3xl" />
+        <h1 className="font-display text-2xl font-bold text-brand">Chủ quán</h1>
         {message && <p role="alert">{message}</p>}
-        <a className="block rounded-xl bg-brand py-3 text-white" href="/api/auth/google/start">
+        <a
+          className="bg-hero block rounded-2xl py-3 font-extrabold text-cream"
+          href="/api/auth/google/start"
+        >
           Đăng nhập bằng Google
         </a>
       </main>
@@ -63,9 +68,10 @@ export default function OwnerPage() {
   if (!devices) return <p className="p-6 text-center">{message ?? 'Đang tải…'}</p>;
 
   return (
-    <main className="mx-auto max-w-sm space-y-6 p-6">
-      <header className="flex justify-between">
-        <h1 className="font-semibold text-brand">Chủ quán</h1>
+    <main className="mx-auto max-w-md space-y-3 p-4">
+      <header className="bg-hero -mx-4 -mt-4 flex items-center gap-3 rounded-b-3xl px-5 py-5 text-cream">
+        <img src="/icon-192.png" alt="" className="size-12 rounded-2xl" />
+        <h1 className="font-display grow text-2xl font-bold">Chủ quán</h1>
         <button
           className="text-sm underline"
           onClick={() => {
@@ -79,10 +85,10 @@ export default function OwnerPage() {
       </header>
       {message && <p role="status">{message}</p>}
 
-      <section className="space-y-2">
+      <section className="shadow-card space-y-2 rounded-3xl bg-white p-4">
         <h2 className="font-semibold text-brand">Kích hoạt máy quầy</h2>
         <button
-          className="w-full rounded-xl bg-brand py-2 text-white"
+          className="bg-hero min-h-12 w-full rounded-2xl font-extrabold text-cream"
           onClick={() => {
             api<{ code: string }>('/owner/devices/activation-codes', { method: 'POST' }).then(
               (r) => {
@@ -103,7 +109,7 @@ export default function OwnerPage() {
       </section>
 
       <form
-        className="space-y-2"
+        className="shadow-card space-y-2 rounded-3xl bg-white p-4"
         onSubmit={(event) => {
           event.preventDefault();
           api('/owner/admin-code', { method: 'PUT', json: { code: adminCode } }).then(() => {
@@ -129,63 +135,63 @@ export default function OwnerPage() {
         <button className="w-full rounded-xl border py-2">Đặt mã</button>
       </form>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Sao lưu</summary>
         <div className="pt-3">
           <BackupButton />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Thông tin quán</summary>
         <div className="pt-3">
           <ShopForm />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Doanh thu và ca</summary>
         <div className="pt-3">
           <ReportsAdmin />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Kho nguyên liệu</summary>
         <div className="pt-3">
           <InventoryAdmin />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Báo cáo qua Zalo</summary>
         <div className="pt-3">
           <ZaloLinks />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Thực đơn</summary>
         <div className="pt-3">
           <MenuAdmin />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Bàn và mã QR</summary>
         <div className="pt-3">
           <TablesAdmin />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Khuyến mãi</summary>
         <div className="pt-3">
           <PromoAdmin />
         </div>
       </details>
 
-      <details className="rounded-2xl border bg-white p-4">
+      <details className="shadow-card rounded-3xl bg-white p-4">
         <summary className="font-semibold text-brand">Tài khoản nhận tiền</summary>
         <div className="pt-3">
           <BankForm />

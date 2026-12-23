@@ -18,6 +18,7 @@ test('TC-10: mất WebSocket, quầy cập nhật trong 6 giây và khách trong
 
   await guest.goto('/t/dev-table-1-9fK2mQ7x');
   await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
+  await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   await expect(guest.getByRole('status')).toHaveText('Đã gửi, chờ quán nhận');
   const heading = await guest.getByTestId('my-order').first().innerText();
@@ -48,6 +49,7 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
 
   await guest.goto('/t/dev-table-2-Lp4sVn8c');
   await guest.getByRole('button', { name: 'Thêm Bạc xỉu' }).click();
+  await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: 'Tăng Bạc xỉu' }).click();
   await guest.getByLabel('Ghi chú Bạc xỉu').fill('ít đá');
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
@@ -133,6 +135,7 @@ test('TC-37, TC-38: khách gọi nhân viên; quầy xử lý và mở phiếu p
   await expect(call).toBeHidden();
 
   await guest.getByRole('button', { name: 'Thêm Trà chanh' }).click();
+  await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const heading = await guest.getByTestId('my-order').first().innerText();
   const orderNo = /#(\d+)/.exec(heading)?.[1] ?? '';
@@ -153,6 +156,7 @@ test('TC-22: khách tự hủy đơn đang chờ, quầy bỏ thẻ đơn', asyn
   await expect(counter.getByText('Đang kết nối')).toBeVisible();
   await guest.goto('/t/dev-table-2-Lp4sVn8c');
   await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
+  await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const mine = guest.getByTestId('my-order').first();
   const orderNo = /#(\d+)/.exec(await mine.innerText())?.[1] ?? '';
@@ -191,6 +195,7 @@ test('TC-42: quầy quét mã nhận món rồi giao đúng đơn', async ({ bro
   const sent = guest.waitForResponse(
     (r) => r.url().endsWith('/api/guest/orders') && r.status() === 201,
   );
+  await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const { order } = (await (await sent).json()) as { order: { id: string; orderNo: number } };
   const mine = guest.getByTestId('my-order').filter({ hasText: `#${String(order.orderNo)}:` });

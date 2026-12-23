@@ -204,6 +204,7 @@ function ItemForm({
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? menu.categories[0]?.id ?? '');
   const [groupIds, setGroupIds] = useState(item?.groupIds ?? []);
   const [active, setActive] = useState(item?.active ?? true);
+  const [description, setDescription] = useState(item?.description ?? '');
 
   return (
     <form
@@ -212,7 +213,15 @@ function ItemForm({
       onSubmit={(event) => {
         event.preventDefault();
         const basePrice = parseMoney(price);
-        if (basePrice !== null) void onSave({ name, basePrice, categoryId, groupIds, active });
+        if (basePrice !== null)
+          void onSave({
+            name,
+            basePrice,
+            categoryId,
+            groupIds,
+            active,
+            description: description.trim() || null,
+          });
       }}
     >
       <label className="block">
@@ -224,6 +233,17 @@ function ItemForm({
           value={name}
           onChange={(e) => {
             setName(e.target.value);
+          }}
+        />
+      </label>
+      <label className="block">
+        Mô tả ngắn (khách thấy)
+        <input
+          className={input}
+          maxLength={200}
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
           }}
         />
       </label>

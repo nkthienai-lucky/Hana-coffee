@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Checkout, Menu, Order, Quote } from '../../shared/api';
 import { orderable, orderTotal } from '../../shared/price';
 import { api, errorText, money } from '../api';
+import Thumb from '../Thumb';
 import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
 
 /** Quầy tạo đơn tại bàn hoặc mang đi (FR-06); đơn vào thẳng "Chờ pha". */
@@ -86,12 +87,12 @@ export default function NewOrder({ version }: { version: number }) {
       <div className="space-y-3">
         {menu.categories.map((category) => (
           <div key={category.id}>
-            <h2 className="mb-1 font-semibold">{category.name}</h2>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="font-display mb-2 text-xl font-bold text-brand">{category.name}</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
               {category.items.map((item) => (
                 <button
                   key={item.id}
-                  className="min-h-11 rounded-xl border px-3 py-2 disabled:text-gray-400"
+                  className="shadow-card rounded-2xl bg-white p-2 text-left text-sm font-semibold disabled:opacity-40"
                   disabled={!orderable(item) || sending}
                   onClick={() => {
                     changeCart([
@@ -100,14 +101,20 @@ export default function NewOrder({ version }: { version: number }) {
                     ]);
                   }}
                 >
-                  {item.name} · {money(item.basePrice)}
+                  <Thumb
+                    name={item.name}
+                    imagePath={item.imagePath}
+                    className="mb-2 h-24 w-full rounded-xl"
+                  />
+                  <span className="block">{item.name}</span>
+                  <span className="block font-extrabold text-brand">{money(item.basePrice)}</span>
                 </button>
               ))}
             </div>
           </div>
         ))}
       </div>
-      <div className="space-y-3">
+      <div className="shadow-card space-y-3 self-start rounded-3xl bg-white p-4 md:sticky md:top-3">
         <label className="block">
           Khách ngồi
           <select
@@ -145,7 +152,7 @@ export default function NewOrder({ version }: { version: number }) {
           </p>
         )}
         <button
-          className="w-full rounded-xl bg-brand py-3 text-white disabled:bg-gray-400"
+          className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
           disabled={sending || cart.length === 0}
           onClick={() => void send()}
         >
