@@ -48,6 +48,7 @@
 | **BR-34** | Kho không bao giờ chặn bán hàng, số tồn được phép âm; tới ngưỡng báo thì quầy hiện cảnh báo. Chỉ admin sửa nguyên liệu, định lượng và nhập kho; mọi thay đổi ghi `audit_log` hoặc `stock_moves`. | Sai số kho không làm mất khách |
 | **BR-35** | QR nhận món chỉ chứa mã đơn. Quét không đổi trạng thái hay tiền; nhân viên phải bấm xác nhận giao, và chỉ đơn `READY` mới giao được. | Không giao nhầm, không tin máy khách |
 | **BR-36** | Ảnh món chỉ admin tải lên; server kiểm nội dung là JPEG hoặc WebP, tối đa khoảng 100 KB, lưu trong D1. | Không phát tệp lạ, giữ 0đ |
+| **BR-37** | Chỉ phiên Google của admin tải được bản sao dữ liệu; bản sao không chứa bí mật đăng nhập, thiết bị, mã dùng một lần, mã QR bàn hay dữ liệu khách, và không được đưa lên repo công khai. | Giữ được sổ sách mà không lộ quyền |
 
 ## 2. Máy trạng thái
 

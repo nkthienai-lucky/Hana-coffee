@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Chủ quán tải bản sao lưu ở `/chu`; workflow `Monitor` báo khi app sập (cần biến `PRODUCTION_URL`).
+
 - Ảnh món: admin tải lên từ màn quản lý, khách thấy trong thực đơn (migration `0004`).
 
 - Giao diện theo logo và màu của quán; mục quản lý ở quầy chia tab; admin sửa tên, địa chỉ, số điện thoại (in trên phiếu tạm tính).
