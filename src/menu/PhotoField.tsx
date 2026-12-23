@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, errorText } from '../api';
+import { btnSecondary } from '../ui';
 
 const SIZE = 480;
 
@@ -50,15 +51,18 @@ export default function PhotoField({
   };
 
   return (
-    <div className="flex items-center gap-3">
-      {imagePath && <img src={imagePath} alt="" className="size-16 rounded-xl object-cover" />}
-      <label className="grow">
-        Ảnh món
+    <div className="space-y-2">
+      {imagePath && (
+        <img src={imagePath} alt="" className="mx-auto size-32 rounded-3xl object-cover" />
+      )}
+      <label className={`${btnSecondary} relative flex items-center justify-center`}>
+        {busy ? 'Đang lưu ảnh…' : imagePath ? '📷 Đổi ảnh' : '📷 Chụp / chọn ảnh'}
         <input
           type="file"
           accept="image/*"
           disabled={busy}
-          className="block w-full text-sm"
+          aria-label="Ảnh món"
+          className="absolute inset-0 opacity-0"
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
@@ -75,7 +79,7 @@ export default function PhotoField({
       {imagePath && (
         <button
           type="button"
-          className="underline"
+          className="min-h-12 w-full text-red-700 underline"
           disabled={busy}
           onClick={() => void send(() => api(`/owner/items/${itemId}/image`, { method: 'DELETE' }))}
         >

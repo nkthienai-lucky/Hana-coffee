@@ -27,3 +27,31 @@ export function syncCart<T extends { item: MenuItem; optionIds: string[] }>(
     return { ...line, item, optionIds };
   });
 }
+
+/** Chọn hoặc bỏ một tùy chọn theo giới hạn của nhóm. */
+export function toggleOption(
+  optionIds: string[],
+  group: MenuItem['optionGroups'][number],
+  optionId: string,
+): string[] {
+  const inGroup = new Set(group.options.map((o) => o.id));
+  const on = optionIds.includes(optionId);
+  const others =
+    group.maxSelect === 1
+      ? optionIds.filter((id) => !inGroup.has(id))
+      : optionIds.filter((id) => id !== optionId);
+  return on && (group.maxSelect > 1 || group.minSelect === 0) ? others : [...others, optionId];
+}
+
+/** Thêm vào giỏ: trùng món, tùy chọn và ghi chú thì cộng số ly (tối đa 20). */
+export function addLine<
+  T extends { item: MenuItem; optionIds: string[]; quantity: number; note: string },
+>(cart: T[], line: T): T[] {
+  const same = (l: T) =>
+    l.item.id === line.item.id &&
+    l.note.trim() === line.note.trim() &&
+    [...l.optionIds].sort().join() === [...line.optionIds].sort().join();
+  const index = cart.findIndex((l) => same(l) && l.quantity + line.quantity <= 20);
+  if (index < 0) return [...cart, line];
+  return cart.map((l, i) => (i === index ? { ...l, quantity: l.quantity + line.quantity } : l));
+}

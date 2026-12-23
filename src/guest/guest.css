@@ -1,0 +1,58 @@
+/* Chỉ trang khách. Khóa cuộn nền khi bảng trượt đang mở. */
+html:has(.guest dialog[open]) {
+  overflow: hidden;
+}
+
+.guest dialog[open] {
+  animation: guest-sheet 0.28s ease-out;
+}
+
+.guest dialog::backdrop {
+  animation: guest-fade 0.28s ease-out;
+}
+
+.guest section[id] {
+  scroll-margin-top: 4rem;
+}
+
+.guest button:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.guest .shimmer {
+  animation: guest-shimmer 1.2s ease-in-out infinite alternate;
+}
+
+.guest .bump {
+  animation: guest-bump 0.2s ease-out;
+}
+
+@keyframes guest-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes guest-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes guest-shimmer {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes guest-bump {
+  50% {
+    scale: 1.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest dialog::backdrop {
+    animation: none;
+  }
+}

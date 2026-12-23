@@ -68,6 +68,9 @@ Ngắn, lịch sự, nói việc cần làm. Không đưa mã trạng thái hay 
 ## Phong cách "A" (chủ dự án chọn 2026-12-23)
 
 - Chữ: Be Vietnam Pro cho nội dung, Playfair Display cho tiêu đề; tự phục vụ từ app, không gọi máy chủ font ngoài.
-- Trang khách: đầu trang đỏ bo góc, thẻ "Gọi nhân viên / Xin tính tiền", chip lọc nhóm món, lưới 2 cột, thanh "Xem giỏ" nổi; giỏ, mã giảm giá và nút "Gửi đơn" nằm trong bảng trượt.
+- Trang khách: đầu trang gọn (nút chuông mở bảng "Gọi nhân viên / Xin tính tiền"), chip cuộn tới nhóm món, món dạng dòng; chạm món mở bảng chọn size, topping, ghi chú; thanh "Xem giỏ" nổi; thẻ đơn theo bước.
+- Quầy: thanh bên trái (Đơn, Tạo đơn, Bàn và thu tiền, Thực đơn), cột đơn có màu riêng, thẻ ghi số phút chờ.
+- Trang chủ quán: thanh dưới Hôm nay · Thực đơn · Doanh thu · Kho · Thêm; sửa trong bảng trượt.
+- Tắt chuyển động khi máy bật "giảm chuyển động".
 - Món chưa có ảnh hiện ly minh họa vẽ sẵn, màu đoán theo tên món.
 - Thẻ bo 16–24px, đổ bóng nhẹ (thay quy định 12px ở trên).

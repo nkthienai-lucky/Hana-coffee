@@ -1,27 +1,63 @@
-import { useEffect, useState } from 'react';
-import type { Menu, Order, Quote } from '../../shared/api';
-import type { OrderStatus } from '../../shared/order';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Menu, MenuItem, Order, Quote } from '../../shared/api';
+import { addLine } from '../../shared/cart';
 import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
-import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
+import { defaultOptions, priced, type CartLine, syncCart } from '../cart';
 import { useLive } from '../useLive';
 import Cup from '../Cup';
 import Thumb from '../Thumb';
-import OrderQr from './OrderQr';
-import Sheet from './Sheet';
+import Sheet from '../Sheet';
+import Calls from './Calls';
+import DrinkSheet from './DrinkSheet';
+import GuestCart from './GuestCart';
+import OrderCard, { TITLE } from './OrderCard';
+import { Loading, Notice, SpilledCup } from './States';
+import './guest.css';
 
-const STATUS: Record<OrderStatus, string> = {
-  PENDING: 'Đã gửi, chờ quán nhận',
-  CONFIRMED: 'Quán đã nhận',
-  PREPARING: 'Đang pha',
-  READY: 'Đã xong',
-  SERVED: 'Đã phục vụ',
-  CANCELLED: 'Đã hủy',
-};
+/** Bảng đang mở: giỏ, chọn món (thêm mới hoặc sửa một dòng), hoặc gọi quán. */
+type Open = { kind: 'cart' } | { kind: 'calls' } | { kind: 'drink'; itemId: string; line?: number };
+
+// Giỏ sống qua lần tải lại trang, riêng từng bàn; khóa gửi đơn đi cùng để không tạo đơn đôi.
+interface Saved {
+  cart: CartLine[];
+  promoCode: string;
+  key: string;
+  /** Đã bấm gửi mà chưa biết server nhận hay chưa (mất mạng, tải lại trang). */
+  unsure?: boolean;
+}
+const storageKey = (code: string) => `hc_cart:${code}`;
+function restore(code: string): Saved {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey(code)) ?? '') as Saved;
+    if (Array.isArray(saved.cart) && saved.cart.every((l) => Array.isArray(l.item.optionGroups)))
+      return saved;
+  } catch {
+    // Chưa lưu gì hoặc dữ liệu hỏng: bắt đầu giỏ mới.
+  }
+  return { cart: [], promoCode: '', key: crypto.randomUUID() };
+}
+
+/** Chấm tròn bay từ nút thêm xuống thanh giỏ. */
+function fly(from: DOMRect) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dot = document.createElement('span');
+  dot.setAttribute('aria-hidden', 'true');
+  dot.style.cssText = `position:fixed;z-index:40;width:36px;height:36px;border-radius:50%;background:#6e0d16;border:3px solid #ffffdf;pointer-events:none;left:${String(from.left)}px;top:${String(from.top)}px`;
+  document.body.append(dot);
+  const x = 40 - from.left;
+  const y = window.innerHeight - 56 - from.top;
+  dot.animate(
+    [{ transform: 'none' }, { transform: `translate(${String(x)}px, ${String(y)}px) scale(0.5)` }],
+    { duration: 450, easing: 'cubic-bezier(.5,-0.2,.7,1)' },
+  ).onfinish = () => {
+    dot.remove();
+  };
+}
 
 export default function GuestPage({ code }: { code: string }) {
   const [tableName, setTableName] = useState<string | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<unknown>(null);
 
   useEffect(() => {
     api<{ table: { name: string } }>('/guest/enter', { json: { code } }).then(
@@ -29,25 +65,53 @@ export default function GuestPage({ code }: { code: string }) {
         setTableName(r.table.name);
       },
       (error: unknown) => {
-        setFailed(errorText(error));
+        setFailed(error);
       },
     );
   }, [code]);
 
-  if (failed) return <p className="p-6 text-center">{failed}</p>;
-  if (tableName === null) return <p className="p-6 text-center">Đang tải…</p>;
-  return <Ordering tableName={tableName} />;
+  if (failed instanceof ApiError && failed.code === 'HC-TBL-201')
+    return (
+      <Notice
+        title="Mã bàn này không còn dùng"
+        detail="Nhờ nhân viên đưa giúp mã mới."
+        art={<SpilledCup />}
+      />
+    );
+  if (failed !== null)
+    return (
+      <Notice title="Chưa vào được bàn" detail={errorText(failed)}>
+        <button
+          className="bg-hero min-h-12 rounded-2xl px-8 font-extrabold text-cream"
+          onClick={() => {
+            location.reload();
+          }}
+        >
+          Thử lại
+        </button>
+      </Notice>
+    );
+  if (tableName === null) return <Loading />;
+  return <Ordering code={code} tableName={tableName} />;
 }
 
-function Ordering({ tableName }: { tableName: string }) {
+function Ordering({ code, tableName }: { code: string; tableName: string }) {
+  const [saved] = useState(() => restore(code));
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(saved.cart);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sentId, setSentId] = useState<string | null>(null);
-  const [key, setKey] = useState(() => crypto.randomUUID());
-  const [category, setCategory] = useState<string | null>(null);
-  const [cartOpen, setCartOpen] = useState(false);
+  const [key, setKey] = useState(saved.key);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [failedSend, setFailedSend] = useState(false);
+  const [unsure, setUnsure] = useState(saved.unsure ?? false);
+  const [removed, setRemoved] = useState<{ line: CartLine; index: number } | null>(null);
+  const [called, setCalled] = useState<('STAFF' | 'BILL')[]>([]);
+  const [announce, setAnnounce] = useState('');
+  const [bumps, setBumps] = useState(0);
+  const [celebrate, setCelebrate] = useState(false);
+  const online = useOnline();
   const orders = useLive({
     role: 'guest',
     load: () => api<{ orders: Order[] }>('/guest/orders'),
@@ -77,7 +141,7 @@ function Ordering({ tableName }: { tableName: string }) {
   }, []);
 
   // Giá có khuyến mãi do server tính (BR-26); chưa có báo giá thì hiện tạm tính.
-  const [promoCode, setPromoCode] = useState('');
+  const [promoCode, setPromoCode] = useState(saved.promoCode);
   const [quoted, setQuoted] = useState<{ key: string; quote?: Quote; error?: string } | null>(null);
   const cartItems = cart.map((l) => ({
     itemId: l.item.id,
@@ -110,20 +174,54 @@ function Ordering({ tableName }: { tableName: string }) {
   }, [quoteBody, quoteKey, cart.length]);
   const current = cart.length > 0 && quoted?.key === quoteKey ? quoted : null;
   const total = current?.quote?.total ?? orderTotal(cart.map(priced));
-  // Thông báo đã gửi chỉ còn đúng khi đơn vẫn chờ quán nhận.
-  const sent = orders.data?.orders.find((o) => o.id === sentId);
-  const notice =
-    message ??
-    menuError ??
-    (sentId !== null && (sent?.status ?? 'PENDING') === 'PENDING' ? STATUS.PENDING : null);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey(code), JSON.stringify({ cart, promoCode, key, unsure }));
+    } catch {
+      // Trình duyệt chặn lưu: giỏ chỉ sống trong trang này.
+    }
+  }, [code, cart, promoCode, key, unsure]);
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => {
+      setRemoved(null);
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [removed]);
+  useEffect(() => {
+    if (!celebrate) return;
+    const timer = window.setTimeout(() => {
+      setCelebrate(false);
+    }, 1200);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [celebrate]);
 
   const changeCart = (next: CartLine[]) => {
     setCart(next);
     setKey(crypto.randomUUID()); // giỏ khác là đơn khác
   };
 
+  const add = (line: CartLine, from?: HTMLElement) => {
+    if (from) fly(from.getBoundingClientRect());
+    if ('vibrate' in navigator) navigator.vibrate(10);
+    changeCart(addLine(cart, line));
+    setAnnounce(`Đã thêm ${line.item.name}`);
+    setBumps((n) => n + 1);
+  };
+
+  const closeSheet = useCallback(() => {
+    setOpen(null);
+  }, []);
+
   const send = async () => {
     setSending(true);
+    setUnsure(true);
+    setFailedSend(false);
+    setRemoved(null);
     setMessage(null);
     setSentId(null);
     try {
@@ -135,15 +233,32 @@ function Ordering({ tableName }: { tableName: string }) {
           expectedTotal: total,
         },
       });
+      // Đơn trả về không còn chờ nhận nghĩa là lần gửi trước đã tới nơi từ lâu.
+      if (order.status !== 'PENDING') {
+        setKey(crypto.randomUUID());
+        setUnsure(false);
+        setMessage(
+          `Đơn #${String(order.orderNo)} đã được gửi từ trước. Bấm gửi lần nữa nếu muốn gọi thêm.`,
+        );
+        await orders.refresh();
+        return;
+      }
+      setUnsure(false);
       changeCart([]);
       setPromoCode('');
-      setCartOpen(false);
+      setOpen(null);
+      setCelebrate(true);
       setSentId(order.id);
       window.scrollTo({ top: 0 }); // thẻ đơn nằm đầu trang
       await orders.refresh();
     } catch (error) {
+      // Server đã trả lời thì biết chắc đơn chưa được tạo.
+      if (error instanceof ApiError) setUnsure(false);
+      // Khóa đã thuộc về phiên khác (cookie hết hạn): đổi khóa để gửi được.
+      if (error instanceof ApiError && error.code === 'HC-ORD-308') setKey(crypto.randomUUID());
       setMessage(errorText(error));
-      setCartOpen(true); // lỗi phải hiện ngay chỗ khách đang xem
+      setOpen({ kind: 'cart' }); // lỗi phải hiện ngay chỗ khách đang xem
+      setFailedSend(true);
       setQuoteRound((n) => n + 1);
       // Giá, món hoặc tùy chọn đã đổi: tải lại thực đơn và giữ giỏ.
       if (
@@ -158,77 +273,133 @@ function Ordering({ tableName }: { tableName: string }) {
     }
   };
 
-  // Giỏ rỗng thì đóng hẳn bảng, để lần thêm món sau không tự bật lên.
-  if (cartOpen && cart.length === 0) setCartOpen(false);
+  // Cuộn qua thẻ đơn thì hiện nhãn nhỏ để quay lại.
+  const ordersRef = useRef<HTMLDivElement>(null);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const hasCards = menu !== null && (orders.data?.orders.length ?? 0) > 0;
+  useEffect(() => {
+    const node = ordersRef.current;
+    if (!hasCards || !node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setScrolledPast(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [hasCards]);
 
-  if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
+  // Giỏ rỗng thì đóng hẳn bảng, để lần thêm món sau không tự bật lên.
+  if (open?.kind === 'cart' && cart.length === 0 && !removed) setOpen(null);
+
+  if (!menu) {
+    if (menuError === null) return <Loading />;
+    return (
+      <Notice title="Chưa tải được thực đơn" detail={menuError}>
+        <button
+          className="bg-hero min-h-12 rounded-2xl px-8 font-extrabold text-cream"
+          onClick={() => void loadMenu()}
+        >
+          Thử lại
+        </button>
+      </Notice>
+    );
+  }
 
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
-  const sheet = cartOpen && cart.length > 0;
-  // Nhóm đang lọc có thể vừa bị ẩn khỏi thực đơn.
-  const active = menu.categories.some((c) => c.id === category) ? category : null;
-  const shown = menu.categories.filter((c) => active === null || c.id === active);
-  const status = notice !== null && (
-    <p role="status" className="rounded-2xl bg-brand-soft p-3 text-center font-semibold text-brand">
-      {notice}
-    </p>
+  const items = menu.categories.flatMap((c) => c.items);
+  const myOrders = orders.data?.orders ?? [];
+  const activeOrder = myOrders.find((o) => o.status !== 'SERVED' && o.status !== 'CANCELLED');
+  const expired = orders.failure instanceof ApiError && orders.failure.code === 'HC-AUTH-107';
+  const drink = open?.kind === 'drink' ? items.find((i) => i.id === open.itemId) : undefined;
+  const editing = open?.kind === 'drink' && open.line !== undefined ? cart[open.line] : undefined;
+  const newLine = (item: MenuItem): CartLine => ({
+    item,
+    optionIds: defaultOptions(item),
+    quantity: 1,
+    note: '',
+  });
+  const art = items.filter((i) => !i.imagePath).slice(0, 3);
+  const subtotal = orderTotal(cart.map(priced));
+  const discount = current?.quote?.discount ?? 0;
+  const paused = !menu.acceptingOrders && (
+    <p className="rounded-2xl bg-amber-100 p-3">Quán đang tạm ngừng nhận đơn.</p>
   );
 
   return (
-    <main className={`mx-auto min-h-dvh max-w-md ${cart.length > 0 ? 'pb-28' : 'pb-8'}`}>
-      <header className="bg-hero relative overflow-hidden rounded-b-[2rem] px-5 pt-5 pb-12 text-cream">
+    <main className={`guest mx-auto min-h-dvh max-w-md ${cart.length > 0 ? 'pb-28' : 'pb-8'}`}>
+      <header className="bg-hero relative overflow-hidden rounded-b-[1.75rem] px-4 pt-4 pb-5 text-cream">
         <div className="flex items-center gap-3">
           <img src="/icon-192.png" alt="" className="size-12 rounded-2xl" />
           <span className="min-w-0 grow">
             <span className="block font-extrabold">{menu.shop.name}</span>
             {menu.shop.address && (
-              <span className="line-clamp-2 text-xs opacity-75">{menu.shop.address}</span>
+              <span className="block truncate text-xs opacity-80">{menu.shop.address}</span>
             )}
           </span>
-          <span className="shrink-0 rounded-full border border-cream/40 px-4 py-1.5 text-sm font-semibold whitespace-nowrap">
+          <span className="shrink-0 rounded-full border border-cream/40 px-3 py-1.5 text-sm font-semibold whitespace-nowrap">
             {tableName}
           </span>
+          <button
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-cream text-brand"
+            aria-label="Gọi quán"
+            onClick={() => {
+              setOpen({ kind: 'calls' });
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="size-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
+            </svg>
+          </button>
         </div>
-        <h1 className="font-display mt-5 text-3xl leading-tight font-bold">
-          Hôm nay
-          <br />
-          bạn uống gì?
-        </h1>
-        <p className="mt-1 max-w-[60%] text-sm opacity-80">Chọn món, quán mang ra tận bàn.</p>
-        <Cup name="Trà sen vàng" className="absolute right-3 bottom-7 w-28" />
+        <div className="mt-3 flex items-end justify-between">
+          <h1 className="font-display text-[26px] leading-tight font-bold">Hôm nay uống gì?</h1>
+          <span className="flex items-end" aria-hidden="true">
+            {art.map((item, i) => (
+              <Cup
+                key={item.id}
+                name={item.name}
+                className={`-ml-5 ${i === 1 ? 'z-10 w-14' : 'w-11'}`}
+              />
+            ))}
+          </span>
+        </div>
       </header>
 
-      <div className="space-y-4 px-4">
-        <div className="relative -mt-6">
-          <CallButtons />
-        </div>
-        {!menu.acceptingOrders && (
-          <p className="rounded-2xl bg-amber-100 p-3">Quán đang tạm ngừng nhận đơn.</p>
+      <div className="space-y-4 px-4 pt-4">
+        {!online && (
+          <p role="alert" className="rounded-2xl bg-amber-100 p-3">
+            Mất mạng, đang chờ kết nối lại…
+          </p>
         )}
-        {!sheet && status}
-        {orders.failure !== null && <p role="alert">{errorText(orders.failure)}</p>}
+        {paused}
+        {orders.failure !== null && (
+          <p role="alert" className="rounded-2xl bg-amber-100 p-3">
+            {expired ? 'Phiên đã hết. Quét lại mã QR trên bàn.' : errorText(orders.failure)}
+          </p>
+        )}
+        {!open && (message ?? menuError) !== null && (
+          <p role="alert" className="rounded-2xl bg-amber-100 p-3">
+            {message ?? menuError}
+          </p>
+        )}
 
-        {orders.data?.orders.map((order) => (
-          <section
-            key={order.id}
-            className="shadow-card rounded-3xl border border-brand bg-white p-4"
-            data-testid="my-order"
-          >
-            <p className="font-extrabold text-brand">
-              Đơn #{order.orderNo}: {STATUS[order.status]}
-            </p>
-            <Progress status={order.status} />
-            <p className="font-semibold">{money(order.total)}</p>
-            {order.status !== 'SERVED' && order.status !== 'CANCELLED' && (
-              <details>
-                <summary className="min-h-11 py-2 underline">Mã nhận món</summary>
-                <OrderQr orderId={order.id} />
-              </details>
-            )}
-            {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (
-              <button
-                className="min-h-11 text-sm text-gray-600 underline"
-                onClick={() => {
+        {myOrders.length > 0 && (
+          <div ref={ordersRef} className="space-y-3">
+            {myOrders.map((order) => (
+              <OrderCard
+                key={order.id}
+                order={order}
+                justSent={order.id === sentId}
+                onCancel={() => {
                   if (!confirm(`Hủy đơn #${String(order.orderNo)}?`)) return;
                   api(`/guest/orders/${order.id}/cancel`, { method: 'POST' }).then(
                     () => orders.refresh(),
@@ -238,125 +409,172 @@ function Ordering({ tableName }: { tableName: string }) {
                     },
                   );
                 }}
-              >
-                Hủy đơn
-              </button>
-            )}
-          </section>
-        ))}
+              />
+            ))}
+          </div>
+        )}
 
-        <nav
-          className="no-scrollbar sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-page px-4 py-2"
-          aria-label="Nhóm món"
-        >
-          {[{ id: null, name: 'Tất cả' }, ...menu.categories].map((c) => (
-            <button
-              key={c.id ?? ''}
-              className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold ${active === c.id ? 'bg-brand text-cream' : 'shadow-card bg-white'}`}
-              aria-pressed={active === c.id}
-              onClick={() => {
-                setCategory(c.id);
-              }}
-            >
-              {c.name}
-            </button>
-          ))}
-        </nav>
-
-        {shown.map((group) => (
-          <section key={group.id}>
-            <h2 className="font-display mb-3 text-xl font-bold text-brand">{group.name}</h2>
-            <ul className="grid grid-cols-2 gap-3">
-              {group.items.map((item) => {
-                const picked = cart
-                  .filter((line) => line.item.id === item.id)
-                  .reduce((sum, line) => sum + line.quantity, 0);
-                return (
-                  <li
-                    key={item.id}
-                    className="shadow-card relative flex flex-col rounded-3xl bg-white p-2"
-                  >
-                    <Thumb
-                      name={item.name}
-                      imagePath={item.imagePath}
-                      className={`aspect-square w-full rounded-2xl ${orderable(item) ? '' : 'opacity-40 grayscale'}`}
-                    />
-                    {picked > 0 && (
-                      <span className="absolute top-3 right-3 grid size-7 place-items-center rounded-full bg-brand text-sm font-extrabold text-cream">
-                        {picked}
-                      </span>
-                    )}
-                    <span className="mt-2 px-1 text-sm leading-snug font-semibold">
-                      {item.name}
-                    </span>
-                    {item.description && (
-                      <span className="line-clamp-2 px-1 text-xs text-gray-600">
-                        {item.description}
-                      </span>
-                    )}
-                    <span className="mt-auto flex items-center justify-between px-1 pt-1">
-                      <span className="font-extrabold text-brand">{money(item.basePrice)}</span>
-                      <button
-                        className="grid min-h-11 min-w-11 place-items-center rounded-full bg-brand text-2xl leading-none text-cream disabled:bg-gray-200 disabled:px-2 disabled:text-xs disabled:text-gray-700"
-                        disabled={!orderable(item) || sending}
-                        aria-label={`Thêm ${item.name}`}
-                        onClick={() => {
-                          changeCart([
-                            ...cart,
-                            { item, optionIds: defaultOptions(item), quantity: 1, note: '' },
-                          ]);
-                        }}
-                      >
-                        {orderable(item) ? '+' : 'Tạm hết'}
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        {items.length === 0 ? (
+          <p className="rounded-3xl border-2 border-dashed p-8 text-center text-muted">
+            Quán đang cập nhật thực đơn.
+          </p>
+        ) : (
+          <MenuSections
+            categories={menu.categories}
+            cart={cart}
+            sending={sending}
+            onOpen={(item) => {
+              setOpen({ kind: 'drink', itemId: item.id });
+            }}
+            onAdd={(item, button) => {
+              if (item.optionGroups.length > 0) setOpen({ kind: 'drink', itemId: item.id });
+              else add(newLine(item), button);
+            }}
+          />
+        )}
       </div>
 
-      {cart.length > 0 && !sheet && (
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
+
+      {activeOrder && scrolledPast && (
         <button
-          className="bg-hero fixed inset-x-3 bottom-3 z-20 mx-auto flex min-h-14 max-w-md items-center justify-between rounded-2xl px-5 font-extrabold text-cream shadow-[0_12px_30px_rgb(74_7_14/0.4)]"
+          className="animate-rise fixed inset-x-0 top-16 z-20 mx-auto block min-h-11 w-fit rounded-full bg-ink px-5 text-sm font-semibold text-white shadow-lg"
           onClick={() => {
-            setCartOpen(true);
+            ordersRef.current?.scrollIntoView({ behavior: 'smooth' });
           }}
         >
-          <span>{count} món · Xem giỏ</span>
+          Đơn #{activeOrder.orderNo} · {TITLE[activeOrder.status]}
+        </button>
+      )}
+
+      {cart.length > 0 && (
+        <button
+          className="bg-hero animate-rise fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto flex min-h-15 max-w-md items-center gap-3 rounded-2xl px-4 font-extrabold text-cream shadow-[0_12px_30px_rgb(74_7_14/0.4)]"
+          onClick={() => {
+            setOpen({ kind: 'cart' });
+          }}
+        >
+          <span
+            key={bumps}
+            className="bump grid size-9 place-items-center rounded-full bg-cream text-brand"
+          >
+            {count}
+          </span>
+          <span className="grow text-left">Xem giỏ</span>
           <span>{money(total)}</span>
         </button>
       )}
 
-      {sheet && (
-        <Sheet
-          label="Giỏ hàng"
-          locked={sending}
-          onClose={() => {
-            setCartOpen(false);
-          }}
+      {celebrate && (
+        <div
+          className="pointer-events-none fixed inset-0 z-50 grid place-items-center"
+          aria-hidden="true"
         >
+          <div className="animate-rise rounded-3xl bg-brand px-10 py-8 text-center font-extrabold text-cream shadow-2xl">
+            <span className="block text-5xl">✓</span>
+            Đã gửi đơn!
+          </div>
+        </div>
+      )}
+
+      {open?.kind === 'calls' && (
+        <Calls
+          called={called}
+          onCalled={(kind) => {
+            setCalled((list) => [...list, kind]);
+            // Mỗi loại lời gọi có đồng hồ riêng: 30 giây sau mới gọi lại được.
+            window.setTimeout(() => {
+              setCalled((list) => list.filter((k) => k !== kind));
+            }, 30_000);
+          }}
+          onClose={closeSheet}
+        />
+      )}
+
+      {drink && open?.kind === 'drink' && (
+        <DrinkSheet
+          item={drink}
+          initial={editing ?? newLine(drink)}
+          editing={editing !== undefined}
+          disabled={sending}
+          onClose={() => {
+            setOpen(editing ? { kind: 'cart' } : null);
+          }}
+          onSubmit={(line) => {
+            if (open.line !== undefined && editing) {
+              changeCart(cart.map((l, i) => (i === open.line ? line : l)));
+              setOpen({ kind: 'cart' });
+            } else {
+              add(line);
+              setOpen(null);
+            }
+          }}
+        />
+      )}
+
+      {open?.kind === 'cart' && (
+        <Sheet label="Giỏ hàng" locked={sending} onClose={closeSheet}>
+          <span className="mx-auto block h-1 w-10 rounded-full bg-black/20" />
           <div className="flex items-center justify-between">
             <h2 className="font-display text-2xl font-bold text-brand">Giỏ của bạn</h2>
             <button
               className="min-h-11 font-semibold text-brand underline disabled:opacity-40"
               disabled={sending}
-              onClick={() => {
-                setCartOpen(false);
-              }}
+              onClick={closeSheet}
             >
               Thêm món
             </button>
           </div>
-          {status}
-          {!menu.acceptingOrders && (
-            <p className="rounded-2xl bg-amber-100 p-3">Quán đang tạm ngừng nhận đơn.</p>
+          {message !== null && (
+            <p role="alert" className="rounded-2xl bg-amber-100 p-3">
+              {message}
+            </p>
           )}
-          <CartLines cart={cart} disabled={sending} onChange={changeCart} />
+          {paused}
+          {removed && (
+            <p className="flex items-center justify-between rounded-2xl bg-brand-soft px-3">
+              Đã bỏ {removed.line.item.name}
+              <button
+                className="min-h-11 font-extrabold text-brand underline"
+                disabled={sending}
+                onClick={() => {
+                  const next = [...cart];
+                  next.splice(removed.index, 0, removed.line);
+                  changeCart(next);
+                  setRemoved(null);
+                }}
+              >
+                Hoàn tác
+              </button>
+            </p>
+          )}
+          {unsure && !sending && (
+            <p className="rounded-2xl bg-amber-100 p-3 text-sm font-semibold">
+              Lần gửi trước chưa rõ kết quả. Xem đơn của bạn ở đầu trang trước khi gửi lại.
+            </p>
+          )}
+          <GuestCart
+            cart={cart}
+            disabled={sending}
+            onChange={(index, line) => {
+              changeCart(cart.map((l, i) => (i === index ? line : l)));
+            }}
+            onRemove={(index) => {
+              const line = cart[index];
+              if (!line) return;
+              setRemoved({ line, index });
+              changeCart(cart.filter((_, i) => i !== index));
+            }}
+            onEdit={(index) => {
+              const line = cart[index];
+              if (line && items.some((i) => i.id === line.item.id))
+                setOpen({ kind: 'drink', itemId: line.item.id, line: index });
+            }}
+          />
           <input
-            className="min-h-11 w-full rounded-2xl border px-4 uppercase placeholder:normal-case"
+            className="min-h-12 w-full rounded-[14px] border px-4 uppercase placeholder:normal-case"
             aria-label="Mã giảm giá"
             placeholder="Mã giảm giá (nếu có)"
             maxLength={20}
@@ -367,75 +585,185 @@ function Ordering({ tableName }: { tableName: string }) {
               setKey(crypto.randomUUID());
             }}
           />
-          {current?.error && <p role="alert">{current.error}</p>}
-          {current?.quote && current.quote.discount > 0 && (
-            <p className="text-sm">
-              {current.quote.promotionName}: −{money(current.quote.discount)}
+          {current?.error && (
+            <p role="alert" className="text-sm text-red-700">
+              {current.error}
             </p>
           )}
-          <button
-            className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
-            disabled={sending || !menu.acceptingOrders}
-            onClick={() => void send()}
-          >
-            Gửi đơn · {money(total)}
-          </button>
+          <div className="sticky bottom-0 -mx-5 -mb-5 space-y-1 border-t bg-white p-4">
+            <p className="flex justify-between text-sm">
+              <span>Tạm tính</span>
+              <span>{money(subtotal)}</span>
+            </p>
+            {discount > 0 && (
+              <p className="flex justify-between text-sm font-semibold text-green-800">
+                <span>Giảm ({current?.quote?.promotionName})</span>
+                <span>−{money(discount)}</span>
+              </p>
+            )}
+            <p className="flex justify-between text-lg font-extrabold">
+              <span>Tổng</span>
+              <span>{money(total)}</span>
+            </p>
+            {!menu.acceptingOrders && (
+              <p className="text-sm text-muted">Quán đang tạm ngừng nhận đơn nên chưa gửi được.</p>
+            )}
+            <button
+              className="bg-hero min-h-14 w-full rounded-2xl text-lg font-extrabold text-cream disabled:bg-none disabled:bg-gray-300 disabled:text-gray-700"
+              disabled={sending || !menu.acceptingOrders || cart.length === 0}
+              onClick={() => void send()}
+            >
+              {sending ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Đang gửi…
+                </span>
+              ) : (
+                `${failedSend ? 'Thử gửi lại' : 'Gửi đơn'} · ${money(total)}`
+              )}
+            </button>
+          </div>
         </Sheet>
       )}
     </main>
   );
 }
 
-const STEPS: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'SERVED'];
-
-/** Thanh tiến độ; chữ trạng thái đã nói đủ nên phần này chỉ để nhìn. */
-function Progress({ status }: { status: OrderStatus }) {
-  if (status === 'CANCELLED') return null;
-  return (
-    <span className="my-2 flex gap-1" aria-hidden="true">
-      {STEPS.map((step, i) => (
-        <span
-          key={step}
-          className={`h-1.5 grow rounded-full ${i <= STEPS.indexOf(status) ? 'bg-brand' : 'bg-brand-soft'}`}
-        />
-      ))}
-    </span>
-  );
+function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => {
+      setOnline(navigator.onLine);
+    };
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
 }
 
-function CallButtons() {
-  const [message, setMessage] = useState<string | null>(null);
-  const call = (kind: 'STAFF' | 'BILL') => {
-    api('/guest/calls', { json: { kind } }).then(
-      () => {
-        setMessage('Đã báo quán, nhân viên sẽ tới ngay.');
-      },
-      (error: unknown) => {
-        setMessage(errorText(error));
-      },
-    );
-  };
+/** Thực đơn theo nhóm; chip cuộn tới nhóm và sáng theo chỗ đang xem. */
+function MenuSections({
+  categories,
+  cart,
+  sending,
+  onOpen,
+  onAdd,
+}: {
+  categories: Menu['categories'];
+  cart: CartLine[];
+  sending: boolean;
+  onOpen: (item: MenuItem) => void;
+  onAdd: (item: MenuItem, button: HTMLElement) => void;
+}) {
+  const [seen, setSeen] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Nhóm đang xem là nhóm cuối cùng đã cuộn qua thanh chip; ở đầu trang là nhóm đầu.
+    const update = () => {
+      const sections = [...(root.current?.querySelectorAll('section[id]') ?? [])];
+      const bottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 4;
+      const passed = sections.filter((s) => s.getBoundingClientRect().top <= 140).at(-1);
+      setSeen((bottom && window.scrollY > 0 ? sections.at(-1) : passed)?.id ?? null);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+    };
+  }, [categories]);
+  const active = categories.some((c) => `cat-${c.id}` === seen)
+    ? seen
+    : `cat-${categories[0]?.id ?? ''}`;
+
   return (
-    <div className="space-y-1">
-      <div className="shadow-card flex divide-x rounded-2xl bg-white">
-        {(
-          [
-            ['STAFF', 'Gọi nhân viên'],
-            ['BILL', 'Xin tính tiền'],
-          ] as const
-        ).map(([kind, label]) => (
+    <div ref={root} className="space-y-5">
+      <nav
+        className="no-scrollbar sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-page px-4 py-2 shadow-[0_6px_10px_-8px_rgb(74_7_14/0.35)]"
+        aria-label="Nhóm món"
+      >
+        {categories.map((c) => (
           <button
-            key={kind}
-            className="min-h-12 grow text-sm font-semibold text-brand"
+            key={c.id}
+            className={`min-h-11 shrink-0 rounded-full px-5 text-sm font-semibold ${active === `cat-${c.id}` ? 'bg-brand text-cream' : 'shadow-card bg-white'}`}
+            aria-current={active === `cat-${c.id}` ? 'true' : undefined}
             onClick={() => {
-              call(kind);
+              document.getElementById(`cat-${c.id}`)?.scrollIntoView({ behavior: 'smooth' });
+              setSeen(`cat-${c.id}`);
             }}
           >
-            {label}
+            {c.name}
           </button>
         ))}
-      </div>
-      {message && <p className="pt-2 text-center text-sm">{message}</p>}
+      </nav>
+      {categories.map((group) => (
+        <section key={group.id} id={`cat-${group.id}`}>
+          <h2 className="font-display mb-3 text-xl font-bold text-brand">
+            {group.name} <span className="text-sm text-muted">({group.items.length})</span>
+          </h2>
+          <ul className="space-y-3">
+            {group.items.map((item) => {
+              const picked = cart
+                .filter((line) => line.item.id === item.id)
+                .reduce((sum, line) => sum + line.quantity, 0);
+              const open = orderable(item);
+              const varies = item.optionGroups.some(
+                (g) => g.minSelect > 0 && g.options.some((o) => o.priceDelta > 0),
+              );
+              return (
+                <li
+                  key={item.id}
+                  className={`shadow-card flex min-h-28 items-center gap-3 rounded-[20px] p-2 ${open ? 'bg-white' : 'bg-gray-100'}`}
+                >
+                  <button
+                    className="flex min-w-0 grow items-center gap-3 text-left"
+                    aria-label={`Chi tiết ${item.name}`}
+                    onClick={() => {
+                      onOpen(item);
+                    }}
+                  >
+                    <span className="relative shrink-0">
+                      <Thumb
+                        name={item.name}
+                        imagePath={item.imagePath}
+                        className={`size-24 rounded-2xl ${open ? '' : 'opacity-40 grayscale'}`}
+                      />
+                      {picked > 0 && (
+                        <span className="absolute -top-1 -right-1 rounded-full bg-brand px-2 text-sm font-extrabold text-cream">
+                          ×{picked}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block leading-snug font-semibold">{item.name}</span>
+                      {item.description && (
+                        <span className="line-clamp-2 text-xs text-muted">{item.description}</span>
+                      )}
+                      <span className="mt-1 block font-extrabold text-brand">
+                        {varies && 'từ '}
+                        {money(item.basePrice)}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    className="grid min-h-11 min-w-11 shrink-0 place-items-center self-end rounded-full bg-brand text-2xl leading-none text-cream disabled:bg-gray-200 disabled:px-3 disabled:text-xs disabled:text-gray-700"
+                    disabled={!open || sending}
+                    aria-label={`Thêm ${item.name}`}
+                    onClick={(e) => {
+                      onAdd(item, e.currentTarget);
+                    }}
+                  >
+                    {open ? '+' : 'Tạm hết'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

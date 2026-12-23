@@ -10,6 +10,15 @@
   --font-display: 'Playfair Display', Georgia, serif;
   --shadow-card: 0 6px 18px rgb(74 7 14 / 0.08);
   --color-brand-deep: #4a070e;
+  --color-muted: #57534e;
+  --animate-rise: rise 0.28s ease-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
   --color-brand: #6e0d16;
   --color-brand-soft: #f6e7e4;
   --color-cream: #ffffdf;
@@ -41,7 +50,8 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
-  header :focus-visible {
+  .bg-hero :focus-visible,
+  .bg-brand-deep :focus-visible {
     outline-color: var(--color-cream);
   }
 }
@@ -53,6 +63,15 @@
 
 @utility no-scrollbar {
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Nút viền có nền trắng để nổi trên nền kem. */

@@ -33,7 +33,7 @@ export default function PrintSlip({
       <style>{`@media print { @page { size: ${width}mm auto; margin: 0; } }`}</style>
       <p className="mb-3 flex gap-3 print:hidden">
         <button
-          className="rounded-xl bg-brand px-4 py-2 text-white"
+          className="min-h-12 rounded-xl bg-brand px-6 font-bold text-white disabled:opacity-50"
           disabled={!slip}
           onClick={() => {
             window.print();

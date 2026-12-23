@@ -1,8 +1,10 @@
 import qrcode from 'qrcode-generator';
 import { parseMoney } from '../../shared/price';
 import { useCallback, useEffect, useState } from 'react';
-import type { Checkout, Order, Payment } from '../../shared/api';
+import type { Board, Checkout, Order, Payment } from '../../shared/api';
 import { api, errorText, money } from '../api';
+import Sheet from '../Sheet';
+import { btnDanger, btnPrimary, btnSecondary, EmptyState, field } from '../ui';
 import ShiftBar from './ShiftBar';
 import PrintSlip, { type PrintRequest } from './PrintSlip';
 
@@ -38,13 +40,28 @@ function qrImage(text: string): string {
 }
 
 /** Bàn, thu tiền và đóng bàn (FR-07, FR-08, FR-22). */
-export default function CheckoutPanel({ version }: { version: number }) {
+export default function CheckoutPanel({
+  version,
+  calls,
+}: {
+  version: number;
+  calls: Board['calls'];
+}) {
   const [data, setData] = useState<Checkout | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [print, setPrint] = useState<PrintRequest | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 30_000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const load = useCallback(() => {
     api<Checkout>('/counter/tables').then(setData, (error: unknown) => {
@@ -85,32 +102,53 @@ export default function CheckoutPanel({ version }: { version: number }) {
   const table = data.tables.find((t) => t.id === selected) ?? null;
   const orders = selected === TAKEAWAY ? data.takeaway : (table?.orders ?? []);
 
+  const seated = (openedAt: number) => Math.max(0, Math.floor((now - openedAt) / 60_000));
+  const tile = (t: Table) => {
+    if (!t.session) return 'border-dashed border-line bg-white';
+    if (owed(t.orders)) return 'border-red-700 bg-red-100 text-red-900';
+    if (due(t.orders)) return 'border-transparent bg-hero text-cream';
+    return 'border-transparent bg-green-700 text-white';
+  };
+  const pick = (id: string) => {
+    setSelected(id);
+    setMessage(null);
+  };
+
   return (
-    <section className="grid gap-4 md:grid-cols-[1fr_2fr]" aria-label="Bàn và thu tiền">
+    <section
+      className="grid gap-3 md:h-full md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_minmax(0,1fr)]"
+      aria-label="Bàn và thu tiền"
+    >
       <div className="md:col-span-2">
         <ShiftBar />
       </div>
-      <ul className="grid grid-cols-2 content-start gap-3">
+      <ul className="grid min-h-0 grid-cols-3 content-start gap-2 overflow-y-auto p-1">
         {data.tables.map((t) => (
           <li key={t.id}>
             <button
-              className={`shadow-card flex min-h-28 w-full flex-col items-center justify-center rounded-3xl border-2 p-3 ${t.session ? 'bg-hero text-cream' : 'bg-white'} ${selected === t.id ? 'border-amber-400' : 'border-transparent'}`}
+              className={`flex min-h-30 w-full flex-col items-center justify-center rounded-3xl border-2 p-2 ${tile(t)} ${selected === t.id ? 'ring-4 ring-amber-400' : ''}`}
               onClick={() => {
-                setSelected(t.id);
-                setMessage(null);
+                pick(t.id);
               }}
             >
               <span className="font-display text-2xl font-bold">{t.name}</span>
-              <span className="text-sm font-semibold">{tableState(t)}</span>
+              <span className="text-sm font-extrabold">{tableState(t)}</span>
+              {t.session && (
+                <span className="text-xs opacity-80">{seated(t.session.openedAt)} phút</span>
+              )}
+              {calls.some((c) => c.tableName === t.name) && (
+                <span className="mt-1 rounded-full bg-amber-300 px-2 text-xs font-bold text-ink">
+                  Đang gọi
+                </span>
+              )}
             </button>
           </li>
         ))}
-        <li className="col-span-2">
+        <li className="col-span-3">
           <button
-            className={`shadow-card flex min-h-14 w-full items-center justify-between rounded-2xl border-2 bg-white px-4 font-semibold ${selected === TAKEAWAY ? 'border-amber-400' : 'border-transparent'}`}
+            className={`shadow-card flex min-h-14 w-full items-center justify-between rounded-2xl bg-white px-4 font-semibold ${selected === TAKEAWAY ? 'ring-4 ring-amber-400' : ''}`}
             onClick={() => {
-              setSelected(TAKEAWAY);
-              setMessage(null);
+              pick(TAKEAWAY);
             }}
           >
             <span>Mang đi cần xử lý</span>
@@ -119,17 +157,18 @@ export default function CheckoutPanel({ version }: { version: number }) {
         </li>
       </ul>
 
-      <div className="space-y-3">
-        {message && <p role="alert">{message}</p>}
-        {selected === null && (
-          <p className="rounded-3xl border-2 border-dashed p-10 text-center text-gray-600">
-            Chọn một bàn để xem phiếu tính tiền.
+      <div className="min-h-0 space-y-3 overflow-y-auto">
+        {message && (
+          <p role="alert" className="rounded-2xl bg-red-100 p-3 font-semibold text-red-900">
+            {message}
           </p>
         )}
+        {selected === null && <EmptyState>Chọn một bàn để xem phiếu tính tiền.</EmptyState>}
         {selected !== null && (
           <Bill
             key={`bill-${selected}`}
             title={table?.name ?? 'Mang đi cần xử lý'}
+            minutes={table?.session ? seated(table.session.openedAt) : null}
             orders={orders}
             payments={data.payments.filter((p) =>
               p.orderIds.some((id) => orders.some((o) => o.id === id)),
@@ -138,30 +177,33 @@ export default function CheckoutPanel({ version }: { version: number }) {
             run={run}
           />
         )}
-        {orders.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {table?.session ? (
-              <button
-                className="rounded-xl border px-4 py-2"
-                onClick={() => {
-                  setPrint({ path: `sessions/${table.session?.id ?? ''}`, kind: 'bill' });
-                }}
-              >
-                In phiếu tạm tính
-              </button>
-            ) : (
-              orders.map((o) => (
+        {(orders.length > 0 || table?.session) && (
+          <div className="flex flex-wrap items-start gap-2">
+            {orders.length > 0 &&
+              (table?.session ? (
                 <button
-                  key={o.id}
-                  className="rounded-xl border px-4 py-2"
+                  className={btnSecondary}
                   onClick={() => {
-                    setPrint({ path: `orders/${o.id}`, kind: 'bill' });
+                    setPrint({ path: `sessions/${table.session?.id ?? ''}`, kind: 'bill' });
                   }}
                 >
-                  In phiếu đơn #{o.orderNo}
+                  In phiếu tạm tính
                 </button>
-              ))
-            )}
+              ) : (
+                orders.map((o) => (
+                  <button
+                    key={o.id}
+                    className={btnSecondary}
+                    onClick={() => {
+                      setPrint({ path: `orders/${o.id}`, kind: 'bill' });
+                    }}
+                  >
+                    In phiếu đơn #{o.orderNo}
+                  </button>
+                ))
+              ))}
+            <Discount key={`discount-${selected ?? ''}`} orders={orders} onDone={load} />
+            {table?.session && <TableActions table={table} tables={data.tables} run={run} />}
           </div>
         )}
         {print && (
@@ -172,13 +214,13 @@ export default function CheckoutPanel({ version }: { version: number }) {
             }}
           />
         )}
-        <Discount key={`discount-${selected ?? ''}`} orders={orders} onDone={load} />
-        {table?.session && <TableActions table={table} tables={data.tables} run={run} />}
         {owed(orders) > 0 && (
-          <div className="space-y-2 rounded-xl border border-red-600 p-3">
-            <p>Hoàn tiền cho khách ngoài app, rồi nhập mã admin và ghi từng đơn.</p>
+          <div className="space-y-2 rounded-2xl border-2 border-red-700 bg-white p-4">
+            <p className="font-semibold">
+              Hoàn tiền cho khách ngoài app, rồi nhập mã admin và ghi từng đơn.
+            </p>
             <input
-              className="rounded-xl border p-2"
+              className={field}
               aria-label="Mã admin để ghi đã hoàn"
               placeholder="Mã admin"
               type="password"
@@ -193,7 +235,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
               .map((o) => (
                 <button
                   key={o.id}
-                  className="block rounded-xl border px-4 py-2"
+                  className={`${btnDanger} w-full`}
                   disabled={busy || !/^\d{6}$/.test(code)}
                   onClick={() => void refund(o)}
                 >
@@ -209,12 +251,14 @@ export default function CheckoutPanel({ version }: { version: number }) {
 
 function Bill({
   title,
+  minutes,
   orders,
   payments,
   busy,
   run,
 }: {
   title: string;
+  minutes: number | null;
   orders: Order[];
   payments: Payment[];
   busy: boolean;
@@ -233,14 +277,20 @@ function Bill({
 
   return (
     <div className="shadow-card space-y-3 rounded-3xl bg-white p-5">
-      <h2 className="font-display text-2xl font-bold text-brand">{title}</h2>
+      <h2 className="font-display flex items-baseline justify-between text-2xl font-bold text-brand">
+        {title}
+        {minutes !== null && (
+          <span className="font-sans text-sm font-semibold text-muted">Ngồi {minutes} phút</span>
+        )}
+      </h2>
       <p className="text-sm">Phiếu tạm tính — không phải hóa đơn</p>
       {orders.length === 0 && <p>Chưa có đơn.</p>}
       {orders.map((order) => (
-        <label key={order.id} className="flex gap-2 border-t pt-2">
+        <label key={order.id} className="flex min-h-12 gap-3 border-t pt-2">
           {payable.includes(order) && (
             <input
               type="checkbox"
+              className="size-6 shrink-0 accent-brand"
               checked={!skipped.includes(order.id)}
               onChange={(e) => {
                 setSkipped(
@@ -273,13 +323,14 @@ function Bill({
       ))}
 
       {chosen.length > 0 && (
-        <div className="space-y-2 border-t pt-2">
+        <div className="sticky bottom-0 space-y-2 border-t bg-white py-2">
           <p className="flex items-baseline justify-between text-lg font-semibold">
-            Cần thu <span className="text-3xl font-extrabold text-brand">{money(total)}</span>
+            Cần thu{' '}
+            <span className="text-4xl font-extrabold text-brand tabular-nums">{money(total)}</span>
           </p>
           <div className="flex gap-2">
             <button
-              className="bg-hero min-h-14 grow rounded-2xl text-lg font-extrabold text-cream disabled:opacity-50"
+              className={`${btnPrimary} min-h-16 grow text-xl`}
               disabled={busy}
               onClick={() => {
                 pay('CASH');
@@ -288,7 +339,7 @@ function Bill({
               Tiền mặt
             </button>
             <button
-              className="bg-hero min-h-14 grow rounded-2xl text-lg font-extrabold text-cream disabled:opacity-50"
+              className="min-h-16 grow rounded-2xl border-2 border-brand text-xl font-extrabold text-brand disabled:opacity-50"
               disabled={busy}
               onClick={() => {
                 pay('BANK_MANUAL');
@@ -301,29 +352,30 @@ function Bill({
       )}
 
       {payments.map((payment) => (
-        <div key={payment.id} className="space-y-2 rounded-xl border-2 border-brand p-3">
-          <p className="font-semibold">
+        <div key={payment.id} className="space-y-3 rounded-2xl border-2 border-brand p-4">
+          <p className="text-lg font-extrabold">
             {payment.method === 'CASH' ? 'Thu tiền mặt' : `Chuyển khoản · ${payment.payCode}`}
           </p>
           {payment.vietQr && (
-            <>
-              <img className="w-56" src={qrImage(payment.vietQr)} alt="Mã VietQR" />
-              <p className="text-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <img className="size-60" src={qrImage(payment.vietQr)} alt="Mã VietQR" />
+              <p className="min-w-40 flex-1 text-sm">
                 Chỉ bấm khi app ngân hàng của quán báo tiền vào. Ảnh của khách không phải bằng
                 chứng.
               </p>
-            </>
+            </div>
           )}
+          {payment.method === 'CASH' && <Change amount={payment.amount} />}
           <div className="flex gap-2">
             <button
-              className="grow rounded-xl bg-brand py-3 text-white"
+              className={`${btnPrimary} min-h-16 grow text-xl`}
               disabled={busy}
               onClick={() => void run(`payments/${payment.id}/confirm`, {})}
             >
               Đã nhận {money(payment.amount)}
             </button>
             <button
-              className="rounded-xl border px-4"
+              className={btnSecondary}
               disabled={busy}
               onClick={() => void run(`payments/${payment.id}/void`)}
             >
@@ -332,6 +384,33 @@ function Bill({
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Tính tiền thối để nhân viên khỏi nhẩm; không gửi lên server. */
+function Change({ amount }: { amount: number }) {
+  const [given, setGiven] = useState<number | null>(null);
+  const notes = [50_000, 100_000, 200_000, 500_000].filter((n) => n > amount);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Khách đưa">
+        {[amount, ...notes].map((value) => (
+          <button
+            key={value}
+            className={`min-h-12 rounded-full border px-4 font-semibold ${given === value ? 'bg-brand text-cream' : 'bg-white'}`}
+            aria-pressed={given === value}
+            onClick={() => {
+              setGiven(value);
+            }}
+          >
+            {value === amount ? 'Đưa đủ' : money(value)}
+          </button>
+        ))}
+      </div>
+      {given !== null && (
+        <p className="text-2xl font-extrabold">Thối lại: {money(given - amount)}</p>
+      )}
     </div>
   );
 }
@@ -347,9 +426,9 @@ function TableActions({
 }) {
   const session = table.session?.id ?? '';
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="contents">
       <select
-        className="rounded-xl border p-2"
+        className="min-h-12 rounded-2xl border bg-white px-3 font-semibold"
         aria-label="Chuyển hoặc gộp bàn"
         value=""
         onChange={(e) => {
@@ -373,10 +452,7 @@ function TableActions({
             </option>
           ))}
       </select>
-      <button
-        className="rounded-xl border px-4 py-2"
-        onClick={() => void run(`sessions/${session}/close`)}
-      >
+      <button className={btnSecondary} onClick={() => void run(`sessions/${session}/close`)}>
         Đóng bàn
       </button>
     </div>
@@ -387,6 +463,7 @@ function TableActions({
 function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
   const [form, setForm] = useState({ orderId: '', amount: '', reason: 'REGULAR', code: '' });
   const [message, setMessage] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
   const open = orders.filter((o) => o.status !== 'CANCELLED' && o.paymentStatus === 'UNPAID');
   if (open.length === 0) return null;
   const orderId = open.some((o) => o.id === form.orderId) ? form.orderId : (open[0]?.id ?? '');
@@ -414,68 +491,94 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
   };
 
   return (
-    <details>
-      <summary>Giảm tay (cần mã admin)</summary>
-      <form
-        className="mt-2 flex flex-wrap gap-2"
-        aria-label="Giảm tay"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
+    <>
+      <button
+        className={btnSecondary}
+        onClick={() => {
+          setShown(true);
         }}
       >
-        <select
-          className="rounded-xl border p-2"
-          aria-label="Đơn được giảm"
-          value={orderId}
-          onChange={(e) => {
-            setForm({ ...form, orderId: e.target.value });
+        Giảm tay (cần mã admin)
+      </button>
+      {shown && (
+        <Sheet
+          label="Giảm tay"
+          locked={false}
+          onClose={() => {
+            setShown(false);
           }}
         >
-          {open.map((o) => (
-            <option key={o.id} value={o.id}>
-              Đơn #{o.orderNo} · {money(o.subtotal)}
-            </option>
-          ))}
-        </select>
-        <input
-          className="w-32 rounded-xl border p-2"
-          aria-label="Số tiền giảm"
-          placeholder="Số tiền giảm"
-          inputMode="numeric"
-          required
-          value={form.amount}
-          onChange={(e) => {
-            setForm({ ...form, amount: e.target.value });
-          }}
-        />
-        <select
-          className="rounded-xl border p-2"
-          aria-label="Lý do giảm"
-          value={form.reason}
-          onChange={(e) => {
-            setForm({ ...form, reason: e.target.value });
-          }}
-        >
-          <option value="REGULAR">Khách quen</option>
-          <option value="COMPLAINT">Đền bù</option>
-          <option value="OTHER">Khác</option>
-        </select>
-        <input
-          className="w-32 rounded-xl border p-2"
-          aria-label="Mã admin để giảm"
-          placeholder="Mã admin"
-          type="password"
-          inputMode="numeric"
-          required
-          value={form.code}
-          onChange={(e) => {
-            setForm({ ...form, code: e.target.value });
-          }}
-        />
-        <button className="rounded-xl border px-4 py-2">Giảm</button>
-      </form>
-      {message && <p role="status">{message}</p>}
-    </details>
+          <p className="font-display text-2xl font-bold text-brand">Giảm tay</p>
+          <form
+            className="space-y-3"
+            aria-label="Giảm tay"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            <select
+              className={field}
+              aria-label="Đơn được giảm"
+              value={orderId}
+              onChange={(e) => {
+                setForm({ ...form, orderId: e.target.value });
+              }}
+            >
+              {open.map((o) => (
+                <option key={o.id} value={o.id}>
+                  Đơn #{o.orderNo} · {money(o.subtotal)}
+                </option>
+              ))}
+            </select>
+            <input
+              className={field}
+              aria-label="Số tiền giảm"
+              placeholder="Số tiền giảm"
+              inputMode="numeric"
+              required
+              value={form.amount}
+              onChange={(e) => {
+                setForm({ ...form, amount: e.target.value });
+              }}
+            />
+            <select
+              className={field}
+              aria-label="Lý do giảm"
+              value={form.reason}
+              onChange={(e) => {
+                setForm({ ...form, reason: e.target.value });
+              }}
+            >
+              <option value="REGULAR">Khách quen</option>
+              <option value="COMPLAINT">Đền bù</option>
+              <option value="OTHER">Khác</option>
+            </select>
+            <input
+              className={field}
+              aria-label="Mã admin để giảm"
+              placeholder="Mã admin"
+              type="password"
+              inputMode="numeric"
+              required
+              value={form.code}
+              onChange={(e) => {
+                setForm({ ...form, code: e.target.value });
+              }}
+            />
+            <button className={`${btnPrimary} w-full`}>Giảm</button>
+          </form>
+          {message && <p role="status">{message}</p>}
+          <button
+            className={`${btnSecondary} w-full`}
+            onClick={() => {
+              setShown(false);
+            }}
+          >
+            Đóng
+          </button>
+        </Sheet>
+      )}
+    </>
   );
 }
