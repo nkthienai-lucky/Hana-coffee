@@ -64,10 +64,12 @@ export default function CheckoutPanel({ version }: { version: number }) {
 
   const refund = async (order: Order) => {
     setMessage(null);
+    setBusy(true);
     try {
       await api('/admin/elevate', { json: { code } });
     } catch (error) {
       setMessage(errorText(error));
+      setBusy(false);
       return;
     }
     setCode('');
