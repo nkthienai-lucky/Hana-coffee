@@ -131,7 +131,7 @@ export const consumeForOrder = (db: D1Database, orderId: string, actor: string, 
          OR (r.owner_type = 'OPTION' AND r.owner_id IN
            (SELECT json_extract(value, '$.id') FROM json_each(i.options)))
        WHERE i.order_id = ?1
-         AND EXISTS (SELECT 1 FROM orders WHERE id = ?1 AND status = 'PREPARING')
+         AND changes() > 0
          AND NOT EXISTS (SELECT 1 FROM stock_moves WHERE order_id = ?1)
        GROUP BY r.ingredient_id`,
     )

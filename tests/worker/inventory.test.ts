@@ -127,6 +127,26 @@ describe('kho nguyên liệu', () => {
     });
     expect(started.status).toBe(200);
     expect(await stock()).toEqual({ Trà: -15 });
+
+    // Đơn pha khi chưa có định lượng: bấm lại từ máy cũ sau khi thêm định lượng không trừ gì.
+    const late = (
+      await call<{ order: Order }>('POST', '/counter/orders', {
+        serviceType: 'TAKEAWAY',
+        items: [{ itemId: 'itm_sua', optionIds: [], quantity: 1 }],
+      })
+    ).body.order;
+    const start = () =>
+      call('POST', `/counter/orders/${late.id}/transition`, {
+        from: 'CONFIRMED',
+        to: 'PREPARING',
+      });
+    await start();
+    await call('PUT', '/owner/recipes/items/itm_sua', {
+      lines: [{ ingredientId: tea, quantity: 5 }],
+    });
+    expect((await start()).status).toBe(409);
+    expect(await stock()).toEqual({ Trà: -15 });
+    await call('PUT', '/owner/recipes/items/itm_sua', { lines: [] });
     expect((await call('GET', '/owner/inventory', undefined, device)).status).toBe(403);
     const bad = await call('PUT', '/owner/recipes/items/itm_den', {
       lines: [{ ingredientId: 'khong-co', quantity: 1 }],

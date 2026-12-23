@@ -16,6 +16,7 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
   const [threshold, setThreshold] = useState('');
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [owner, setOwner] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const fail = useCallback(
     (error: unknown) => {
@@ -34,10 +35,15 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
 
   const send = (path: string, method: string, json: unknown, done?: () => void) => {
     setMessage(null);
-    api(`/owner/${path}`, { method, json }).then(() => {
-      done?.();
-      load();
-    }, fail);
+    setBusy(true); // mạng chậm mà bấm hai lần sẽ nhập kho hai lần
+    api(`/owner/${path}`, { method, json })
+      .then(() => {
+        done?.();
+        load();
+      }, fail)
+      .finally(() => {
+        setBusy(false);
+      });
   };
   const stock = (id: string, type: 'RECEIVE' | 'COUNT') => {
     const quantity = whole(amounts[id] ?? '');
@@ -55,13 +61,24 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
   const lines = data.recipes.filter(
     (r) => r.ownerId === ownerId && r.ownerType === (kind === 'items' ? 'ITEM' : 'OPTION'),
   );
-  const saveRecipe = (ingredientId: string, quantity: number | null) => {
-    const others = lines
-      .filter((l) => l.ingredientId !== ingredientId)
+  // Lưu cả công thức một lần, để hai lần sửa gần nhau không ghi đè mất dòng của nhau.
+  const saveRecipe = (form: HTMLFormElement) => {
+    const values = new FormData(form);
+    const next: { ingredientId: string; quantity: number }[] = [];
+    for (const i of active) {
+      const text = String(values.get(i.id) ?? '').trim();
+      const quantity = text === '' ? 0 : whole(text);
+      if (quantity === null) {
+        setMessage('Số lượng phải là số nguyên.');
+        return;
+      }
+      if (quantity > 0) next.push({ ingredientId: i.id, quantity });
+    }
+    // Nguyên liệu đang ẩn không có trên form nên giữ nguyên dòng cũ.
+    const hidden = lines
+      .filter((l) => !active.some((i) => i.id === l.ingredientId))
       .map((l) => ({ ingredientId: l.ingredientId, quantity: l.quantity }));
-    send(`recipes/${kind ?? ''}/${ownerId}`, 'PUT', {
-      lines: quantity ? [...others, { ingredientId, quantity }] : others,
-    });
+    send(`recipes/${kind ?? ''}/${ownerId}`, 'PUT', { lines: [...hidden, ...next] });
   };
 
   return (
@@ -88,6 +105,7 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
                 }}
               />
               <button
+                disabled={busy}
                 className={button}
                 onClick={() => {
                   stock(i.id, 'RECEIVE');
@@ -96,6 +114,7 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
                 Nhập thêm
               </button>
               <button
+                disabled={busy}
                 className={button}
                 onClick={() => {
                   stock(i.id, 'COUNT');
@@ -104,6 +123,7 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
                 Đếm được
               </button>
               <button
+                disabled={busy}
                 className="underline"
                 onClick={() => {
                   send(`ingredients/${i.id}`, 'PATCH', { active: !i.active });
@@ -165,7 +185,9 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
             setThreshold(e.target.value);
           }}
         />
-        <button className={button}>Thêm nguyên liệu</button>
+        <button className={button} disabled={busy}>
+          Thêm nguyên liệu
+        </button>
       </form>
 
       <h3 className="font-semibold">Định lượng mỗi ly</h3>
@@ -190,29 +212,33 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
         ))}
       </select>
       {owner && (
-        <ul className="space-y-1">
-          {active.map((i) => {
-            const current = lines.find((l) => l.ingredientId === i.id)?.quantity;
-            return (
-              <li key={`${owner}-${i.id}-${String(current)}`} className="flex gap-2">
-                <span className="grow">
-                  {i.name} ({i.unit})
-                </span>
-                <input
-                  className={`${field} w-24`}
-                  aria-label={`Định lượng ${i.name}`}
-                  inputMode="numeric"
-                  defaultValue={current ?? ''}
-                  onBlur={(e) => {
-                    const quantity = e.target.value.trim() === '' ? 0 : whole(e.target.value);
-                    if (quantity === null) setMessage('Số lượng phải là số nguyên.');
-                    else if (quantity !== (current ?? 0)) saveRecipe(i.id, quantity);
-                  }}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <form
+          key={`${owner}-${JSON.stringify(lines)}`}
+          className="space-y-1"
+          aria-label="Định lượng"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveRecipe(event.currentTarget);
+          }}
+        >
+          {active.map((i) => (
+            <label key={i.id} className="flex items-center gap-2">
+              <span className="grow">
+                {i.name} ({i.unit})
+              </span>
+              <input
+                className={`${field} w-24`}
+                name={i.id}
+                aria-label={`Định lượng ${i.name}`}
+                inputMode="numeric"
+                defaultValue={lines.find((l) => l.ingredientId === i.id)?.quantity ?? ''}
+              />
+            </label>
+          ))}
+          <button className={button} disabled={busy}>
+            Lưu định lượng
+          </button>
+        </form>
       )}
     </section>
   );
