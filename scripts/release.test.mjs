@@ -105,11 +105,14 @@ test('run bị skipped không chặn commit đã xanh, nhưng chỉ skipped thì
   assert.throws(() => requireChecks(onlySkipped), /chưa xanh CI/);
 });
 
-test('không phát hành tag cũ hơn bản đang chạy', () => {
-  requireNewer('0.10.0', 'v0.9.0');
-  requireNewer('0.1.0', undefined);
-  assert.throws(() => requireNewer('0.9.0', 'v0.10.0'), /mới hơn/);
-  assert.throws(() => requireNewer('0.9.0', 'v0.9.0'), /mới hơn/);
+test('không phát hành tag cũ hơn bản đã phát hành cao nhất', () => {
+  const published = (...tags) => tags.map((tag_name) => ({ tag_name, draft: false }));
+  requireNewer('0.10.0', published('v0.9.0'));
+  requireNewer('0.1.0', []);
+  requireNewer('0.1.0', published('m0-demo'));
+  requireNewer('0.2.0', [{ tag_name: 'v0.3.0', draft: true }]);
+  assert.throws(() => requireNewer('0.9.0', published('v0.2.0', 'v0.10.0')), /v0\.10\.0/);
+  assert.throws(() => requireNewer('0.9.0', published('v0.9.0')), /mới hơn/);
 });
 
 test('mục changelog rỗng ở cuối file thì từ chối', () => {

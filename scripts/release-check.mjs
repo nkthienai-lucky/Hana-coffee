@@ -40,10 +40,15 @@ export function requireChecks(checkRuns) {
 }
 
 /* Phát hành lại bản cũ sẽ đè bản mới. Muốn lùi thì dùng `wrangler rollback` (SPEC-OPS-01 §5). */
-export function requireNewer(version, latestTag) {
-  if (!latestTag) return;
-  const order = version.localeCompare(latestTag.replace(/^v/, ''), 'en', { numeric: true });
-  if (order <= 0) throw new Error(`Bản đã phát hành ${latestTag} mới hơn hoặc trùng v${version}`);
+export function requireNewer(version, releases) {
+  const latest = releases
+    .filter((r) => !r.draft && /^v\d+\.\d+\.\d+$/.test(r.tag_name))
+    .map((r) => r.tag_name.slice(1))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .at(-1);
+  if (latest && version.localeCompare(latest, 'en', { numeric: true }) <= 0) {
+    throw new Error(`Bản đã phát hành v${latest} mới hơn hoặc trùng v${version}`);
+  }
 }
 
 export function requireReviewers(environment) {
@@ -76,8 +81,7 @@ async function main(releaseDir) {
   });
   requireChecks((await api(`commits/${SHA}/check-runs?per_page=100`)).check_runs);
   requireReviewers(await api('environments/production'));
-  const releases = await api('releases?per_page=1');
-  requireNewer(version, releases[0]?.tag_name);
+  requireNewer(version, await api('releases?per_page=100'));
 
   appendFileSync(GITHUB_OUTPUT, `notes<<RELEASE_NOTES_${SHA}\n${notes}\nRELEASE_NOTES_${SHA}\n`);
   console.log(`[release-check] OK: ${TAG} (${SHA})`);
