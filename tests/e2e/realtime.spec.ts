@@ -162,3 +162,50 @@ test('TC-22: khách tự hủy đơn đang chờ, quầy bỏ thẻ đơn', asyn
   await expect(mine).toContainText('Đã hủy');
   await expect(card).toBeHidden({ timeout: 4_000 });
 });
+
+test('TC-42: quầy quét mã nhận món rồi giao đúng đơn', async ({ browser }) => {
+  const counter = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  // Giả lập camera và bộ đọc QR: máy chạy test không có.
+  // Truyền dạng chuỗi vì mã này chạy trong trình duyệt, test không có kiểu DOM.
+  await counter.addInitScript(`
+    navigator.mediaDevices.getUserMedia = () => {
+      const canvas = document.createElement('canvas');
+      canvas.getContext('2d').fillRect(0, 0, 1, 1);
+      return Promise.resolve(canvas.captureStream(5));
+    };
+    HTMLMediaElement.prototype.play = () => Promise.resolve();
+    window.BarcodeDetector = class {
+      detect() {
+        const rawValue = localStorage.getItem('qr');
+        return Promise.resolve(rawValue ? [{ rawValue }] : []);
+      }
+    };
+  `);
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await guest.goto('/t/dev-table-3-Hq6tBd3w');
+  await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
+  const sent = guest.waitForResponse(
+    (r) => r.url().endsWith('/api/guest/orders') && r.status() === 201,
+  );
+  await guest.getByRole('button', { name: /Gửi đơn/ }).click();
+  const { order } = (await (await sent).json()) as { order: { id: string; orderNo: number } };
+  const mine = guest.getByTestId('my-order').filter({ hasText: `#${String(order.orderNo)}:` });
+  await mine.getByText('Mã nhận món').click();
+  await expect(mine.getByRole('img', { name: 'Mã QR của đơn' })).toBeVisible();
+
+  const card = counter.getByRole('article').filter({ hasText: `#${String(order.orderNo)} ` });
+  for (const step of ['Nhận', 'Bắt đầu', 'Xong']) {
+    await card.getByRole('button', { name: step, exact: true }).click();
+  }
+  await expect(card.getByRole('button', { name: 'Đã giao' })).toBeVisible();
+  await counter.evaluate(`localStorage.setItem('qr', ${JSON.stringify(order.id)})`);
+  await counter.getByRole('button', { name: 'Quét QR giao đơn' }).click();
+  await expect(card).toBeVisible(); // quét chưa đổi gì
+  await counter.getByRole('button', { name: `Đã giao đơn #${String(order.orderNo)}` }).click();
+  await expect(card).toBeHidden({ timeout: 4_000 });
+  await expect(mine).toContainText('Đã phục vụ');
+});

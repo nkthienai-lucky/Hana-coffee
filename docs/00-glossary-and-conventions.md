@@ -82,7 +82,8 @@ Khi hai tài liệu mâu thuẫn: đặc tả thắng tổng quan, ADR đã duy�
 | FR-16 | UC-16 | BR-18, BR-31 | — | TC-19, TC-37 |
 | FR-17 | UC-11 | BR-26, BR-27 | — | TC-32, TC-33 |
 | FR-18 | UC-17 | BR-33, BR-34 | — | TC-40, TC-41 |
-| FR-19, FR-20 | Viết ở `M3` | — | — | Viết ở `M3` |
+| FR-19 | UC-18 | BR-35 | — | TC-42 |
+| FR-20 | Viết ở `M3` | — | — | Viết ở `M3` |
 | FR-21 | UC-15 | BR-30 | ADR-006 | TC-36 |
 | FR-22 | UC-12 | BR-24, BR-28 | — | TC-34 |
 | NFR-01 | — | BR-21 | ADR-001 | TC-29 |

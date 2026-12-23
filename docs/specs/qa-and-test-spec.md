@@ -62,6 +62,7 @@
 | **TC-39** | Máy quầy gửi kèm `hc_owner` gọi API admin không nhập mã; dùng lại mã kích hoạt | `HC-AUTH-104`; `HC-AUTH-106` | BR-20 | Worker |
 | **TC-40** | Bắt đầu pha đơn có định lượng theo món và tùy chọn; bấm lại; hủy sau đó | Trừ đúng một lần; không cộng lại | BR-33 | Worker |
 | **TC-41** | Đếm lại kho; pha khi kho không đủ; máy quầy không có mã admin | Số tồn đúng số đếm; vẫn pha được và có cảnh báo; bị từ chối | BR-34 | Worker |
+| **TC-42** | Khách mở mã nhận món; quầy quét đơn chờ giao | Hiện đúng đơn; chỉ sang `SERVED` khi nhân viên bấm | BR-35 | E2E |
 
 ## 3. Kiểm trên máy thật
 
