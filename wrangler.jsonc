@@ -5,7 +5,9 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    "binding": "ASSETS",
+    // "/t/*" qua Worker để chuyển hướng QR đã in khi đổi tên miền (BR-22)
+    "run_worker_first": ["/api/*", "/t/*"],
   },
   "observability": { "enabled": true },
   // Chốt ngày và gửi báo cáo (BR-16, BR-30)

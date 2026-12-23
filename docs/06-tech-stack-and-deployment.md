@@ -87,3 +87,7 @@ Dấu hiệu cần xem lại: vượt 50% một quota trong 3 ngày liên tiếp
 - Worker có cron `7 * * * *`: chốt ngày (`BR-16`) rồi gửi báo cáo ngày vừa chốt (`BR-30`).
 - Zalo: tạo bot ở Zalo Bot Platform, đặt secret `ZALO_BOT_TOKEN` cho Worker (`npx wrangler secret put ZALO_BOT_TOKEN`). `ZALO_WEBHOOK_SECRET` do script deploy tự sinh.
 - Sau đó admin vào `/chu` → "Báo cáo qua Zalo" → tạo mã và nhắn mã cho bot. App tự đăng ký webhook.
+
+## Đổi tên miền
+
+QR đã in trỏ địa chỉ cũ nên phải giữ địa chỉ đó chạy (`BR-22`). Sau khi gắn tên miền mới, đặt 2 biến cho Worker: `APP_ORIGIN` (địa chỉ mới, dạng `https://…`) và `LEGACY_HOSTS` (host cũ, cách nhau bằng dấu phẩy) trong `vars` của `wrangler.jsonc` (staging đặt riêng ở `env.staging.vars`, Wrangler không kế thừa `vars`).

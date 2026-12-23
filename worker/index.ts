@@ -1,4 +1,5 @@
 import { runHourly } from './cron';
+import { tablePage } from './legacy';
 import { ownerReports, webhooks } from './routes/reports';
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -121,7 +122,11 @@ app.onError((error, c) => {
 });
 
 export default {
-  fetch: app.fetch,
+  fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    return new URL(request.url).pathname.startsWith('/t/')
+      ? tablePage(request, env)
+      : app.fetch(request, env, ctx);
+  },
   scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(runHourly(env));
   },

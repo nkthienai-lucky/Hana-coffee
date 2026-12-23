@@ -13,6 +13,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
 - Sửa: thu hồi máy thì màn quầy đổi ngay, không đợi vài giây.
+- Chuyển hướng `/t/<mã>` từ tên miền cũ (`LEGACY_HOSTS`, `APP_ORIGIN`); bổ sung `TC-05`, `TC-08`, `TC-11`, `TC-30`.
 - Admin ẩn/hiện được tùy chọn và nhóm tùy chọn (migration `0002`).
 - `M1` lát 5: khách và quầy hủy đơn (đơn đã pha cần mã admin), mở và chốt ca, doanh thu ngày và CSV, chốt ngày tự xóa dữ liệu khách, gửi báo cáo qua Zalo Bot.
 - `M1` lát 4: khuyến mãi (%, số tiền, mã, giờ vàng), giảm tay có mã admin, in phiếu tạm tính và phiếu pha 58/80 mm, khách gọi nhân viên hoặc xin tính tiền.
