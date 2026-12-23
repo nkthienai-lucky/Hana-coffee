@@ -66,7 +66,8 @@ export default function InventoryAdmin({ onError }: { onError?: (error: unknown)
     const values = new FormData(form);
     const next: { ingredientId: string; quantity: number }[] = [];
     for (const i of active) {
-      const text = String(values.get(i.id) ?? '').trim();
+      const value = values.get(i.id);
+      const text = typeof value === 'string' ? value.trim() : '';
       const quantity = text === '' ? 0 : whole(text);
       if (quantity === null) {
         setMessage('Số lượng phải là số nguyên.');
