@@ -1,3 +1,4 @@
+import { syncCart } from '../../shared/cart';
 import { readFileSync } from 'node:fs';
 import { orderable, parseMoney } from '../../shared/price';
 import { describe, expect, it } from 'vitest';
@@ -54,5 +55,35 @@ describe('thực đơn', () => {
     const group = (minSelect: number) => ({ minSelect, options: [{ soldOut: true }] });
     expect(orderable({ soldOut: false, optionGroups: [group(1)] })).toBe(false);
     expect(orderable({ soldOut: false, optionGroups: [group(0)] })).toBe(true);
+  });
+});
+
+describe('giỏ khi thực đơn đổi', () => {
+  it('bỏ tùy chọn đã ẩn và chọn lại mặc định của nhóm bắt buộc', () => {
+    const option = (id: string, isDefault = false) => ({
+      id,
+      name: id,
+      priceDelta: 0,
+      isDefault,
+      soldOut: false,
+    });
+    const item = (options: ReturnType<typeof option>[]) => ({
+      id: 'i',
+      name: 'i',
+      description: null,
+      imagePath: null,
+      basePrice: 1000,
+      soldOut: false,
+      optionGroups: [{ id: 'g', name: 'g', minSelect: 1, maxSelect: 1, options }],
+    });
+    const cart = [
+      { item: item([option('m', true), option('l')]), optionIds: ['l'], quantity: 1, note: '' },
+    ];
+    const menu = {
+      shop: { name: 'x' },
+      acceptingOrders: true,
+      categories: [{ id: 'c', name: 'c', items: [item([option('m', true)])] }],
+    };
+    expect(syncCart(cart, menu)[0]?.optionIds).toEqual(['m']);
   });
 });

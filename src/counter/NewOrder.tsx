@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Checkout, Menu, Order, Quote } from '../../shared/api';
 import { orderable, orderTotal } from '../../shared/price';
 import { api, errorText, money } from '../api';
-import { CartLines, defaultOptions, priced, type CartLine } from '../cart';
+import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
 
 /** Quầy tạo đơn tại bàn hoặc mang đi (FR-06); đơn vào thẳng "Chờ pha". */
 export default function NewOrder({ version }: { version: number }) {
@@ -37,7 +37,10 @@ export default function NewOrder({ version }: { version: number }) {
     const fail = (error: unknown) => {
       setMessage(errorText(error));
     };
-    api<Menu>('/menu').then(setMenu, fail);
+    api<Menu>('/menu').then((next) => {
+      setMenu(next);
+      setCart((current) => syncCart(current, next));
+    }, fail);
     api<Checkout>('/counter/tables').then((r) => {
       setTables(r.tables);
     }, fail);

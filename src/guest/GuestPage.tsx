@@ -3,7 +3,7 @@ import type { Menu, Order, Quote } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
-import { CartLines, defaultOptions, priced, type CartLine } from '../cart';
+import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
 import { useLive } from '../useLive';
 
 const STATUS: Record<OrderStatus, string> = {
@@ -59,6 +59,7 @@ function Ordering({ tableName }: { tableName: string }) {
     api<Menu>('/menu').then(
       (next) => {
         setMenu(next);
+        setCart((current) => syncCart(current, next));
         setMenuError(null);
       },
       (error: unknown) => {
@@ -135,12 +136,13 @@ function Ordering({ tableName }: { tableName: string }) {
     } catch (error) {
       setMessage(errorText(error));
       setQuoteRound((n) => n + 1);
-      // Giá hoặc món đã đổi: tải lại thực đơn và giữ giỏ.
-      if (error instanceof ApiError && ['HC-ORD-303', 'HC-ORD-304'].includes(error.code)) {
-        const fresh = await api<Menu>('/menu');
-        const items = new Map(fresh.categories.flatMap((c) => c.items).map((i) => [i.id, i]));
-        setMenu(fresh);
-        changeCart(cart.map((l) => ({ ...l, item: items.get(l.item.id) ?? l.item })));
+      // Giá, món hoặc tùy chọn đã đổi: tải lại thực đơn và giữ giỏ.
+      if (
+        error instanceof ApiError &&
+        ['HC-ORD-302', 'HC-ORD-303', 'HC-ORD-304'].includes(error.code)
+      ) {
+        await loadMenu();
+        setKey(crypto.randomUUID());
       }
     } finally {
       setSending(false);
