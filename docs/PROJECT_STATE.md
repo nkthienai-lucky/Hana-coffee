@@ -12,9 +12,10 @@
 
 | Trường | Giá trị |
 | :--- | :--- |
-| Giai đoạn | Đang làm `M0`; staging đã chạy |
-| Cột mốc hiện tại | `M0 — Nền móng` (chờ kiểm tay) và `M1` (đã viết xong lát 1 đến 5; còn kiểm tay) |
-| Việc chặn `M0` | Các phép kiểm tay (`SPEC-P0-M0` §5), đo trễ đơn đến quầy trên 4G (§4). `M1` được làm song song, theo quyết định của chủ dự án (2026-12-23) |
+| Giai đoạn | Đã đóng `M0` đến `M3` theo quyết định của chủ dự án (2026-12-23); tiếp theo là làm lại giao diện |
+| Cột mốc hiện tại | Không có cột mốc đang mở |
+| Chưa kiểm (đóng mà không làm) | Phép kiểm tay `SPEC-P0-M0` §5, trễ đơn trên 4G (§4), máy tính bảng, máy in, chuông, camera quét QR; màn chủ quán trên staging. Cần kiểm trước khi bán thật |
+| Hoãn lại | `FR-12` (tự xác nhận tiền), báo cáo Zalo với bot thật, phát hành production |
 | Kênh deploy | Staging deploy tự động từ CI (2026-12-23). Workflow `Release` cho production đã có, chưa chạy lần nào. Workflow `Monitor` đã có, chỉ kiểm khi đặt biến `PRODUCTION_URL` |
 | Bổ sung ngoài `FR` (2026-12-23) | Giao diện theo logo quán, thông tin quán, ảnh món (`BR-36`), bản sao lưu do chủ quán tải (`BR-37`): đã lên staging, chờ kiểm tay |
 
@@ -27,19 +28,19 @@
 
 | Cột mốc | Trạng thái | Cổng nghiệm thu |
 | :--- | :--- | :--- |
-| `M0` Nền móng | `IN_PROGRESS` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
-| `M1` Bán được thật | `IN_PROGRESS` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
-| `M2` Tự động hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
-| `M3` Mở rộng | `NOT_STARTED` | Đặc tả riêng khi tới |
+| `M0` Nền móng | `COMPLETED` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
+| `M1` Bán được thật | `COMPLETED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
+| `M2` Tự động hơn | `COMPLETED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
+| `M3` Mở rộng | `COMPLETED` | Đặc tả riêng khi tới |
 
 ## 4. Trạng thái tính năng
 
 | Mã | Tính năng | Cột mốc | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| FR-01 → FR-11, FR-13 → FR-17, FR-21, FR-22 | Thực đơn, QR bàn, gọi món, màn quầy, đơn tại quầy, bàn, thu tiền, đăng nhập, cài lên máy tính bảng | `M1` | `IN_QA` |
+| FR-01 → FR-11, FR-13 → FR-17, FR-21, FR-22 | Thực đơn, QR bàn, gọi món, màn quầy, đơn tại quầy, bàn, thu tiền, đăng nhập, cài lên máy tính bảng | `M1` | `DONE` |
 | FR-12 | Tự xác nhận tiền (để sau, theo quyết định của chủ dự án) | `M2` | `PLANNED` |
-| FR-18 | Trừ nguyên liệu | `M2` | `IN_QA` |
-| FR-19 | Quét QR đơn | `M3` | `IN_QA` |
+| FR-18 | Trừ nguyên liệu | `M2` | `DONE` |
+| FR-19 | Quét QR đơn | `M3` | `DONE` |
 | FR-20 | Nhiều quán (đã bỏ: chủ dự án xác nhận chỉ 1 quán) | `M3` | `PLANNED` |
 
 ## 5. Quyết định mở
