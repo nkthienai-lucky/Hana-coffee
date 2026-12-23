@@ -94,7 +94,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
         {data.tables.map((t) => (
           <li key={t.id}>
             <button
-              className={`flex w-full justify-between rounded border p-3 ${t.session ? 'bg-amber-100' : ''} ${selected === t.id ? 'border-2 border-emerald-700' : ''}`}
+              className={`flex w-full justify-between rounded-xl border p-3 ${t.session ? 'bg-amber-100' : ''} ${selected === t.id ? 'border-2 border-brand' : ''}`}
               onClick={() => {
                 setSelected(t.id);
                 setMessage(null);
@@ -107,7 +107,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
         ))}
         <li>
           <button
-            className={`flex w-full justify-between rounded border p-3 ${selected === TAKEAWAY ? 'border-2 border-emerald-700' : ''}`}
+            className={`flex w-full justify-between rounded-xl border p-3 ${selected === TAKEAWAY ? 'border-2 border-brand' : ''}`}
             onClick={() => {
               setSelected(TAKEAWAY);
               setMessage(null);
@@ -138,7 +138,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
           <div className="flex flex-wrap gap-2">
             {table?.session ? (
               <button
-                className="rounded border px-4 py-2"
+                className="rounded-xl border px-4 py-2"
                 onClick={() => {
                   setPrint({ path: `sessions/${table.session?.id ?? ''}`, kind: 'bill' });
                 }}
@@ -149,7 +149,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
               orders.map((o) => (
                 <button
                   key={o.id}
-                  className="rounded border px-4 py-2"
+                  className="rounded-xl border px-4 py-2"
                   onClick={() => {
                     setPrint({ path: `orders/${o.id}`, kind: 'bill' });
                   }}
@@ -171,10 +171,10 @@ export default function CheckoutPanel({ version }: { version: number }) {
         <Discount key={`discount-${selected ?? ''}`} orders={orders} onDone={load} />
         {table?.session && <TableActions table={table} tables={data.tables} run={run} />}
         {owed(orders) > 0 && (
-          <div className="space-y-2 rounded border border-red-600 p-3">
+          <div className="space-y-2 rounded-xl border border-red-600 p-3">
             <p>Hoàn tiền cho khách ngoài app, rồi nhập mã admin và ghi từng đơn.</p>
             <input
-              className="rounded border p-2"
+              className="rounded-xl border p-2"
               aria-label="Mã admin để ghi đã hoàn"
               placeholder="Mã admin"
               type="password"
@@ -189,7 +189,7 @@ export default function CheckoutPanel({ version }: { version: number }) {
               .map((o) => (
                 <button
                   key={o.id}
-                  className="block rounded border px-4 py-2"
+                  className="block rounded-xl border px-4 py-2"
                   disabled={busy || !/^\d{6}$/.test(code)}
                   onClick={() => void refund(o)}
                 >
@@ -228,7 +228,7 @@ function Bill({
     void run('payments', { orderIds: chosen.map((o) => o.id), method });
 
   return (
-    <div className="space-y-2 rounded border p-3">
+    <div className="space-y-2 rounded-xl border bg-white p-3">
       <h2 className="font-semibold">{title}</h2>
       <p className="text-sm">Phiếu tạm tính — không phải hóa đơn</p>
       {orders.length === 0 && <p>Chưa có đơn.</p>}
@@ -273,7 +273,7 @@ function Bill({
           <p className="text-lg font-semibold">Cần thu {money(total)}</p>
           <div className="flex gap-2">
             <button
-              className="grow rounded border py-3"
+              className="grow rounded-xl border py-3"
               disabled={busy}
               onClick={() => {
                 pay('CASH');
@@ -282,7 +282,7 @@ function Bill({
               Tiền mặt
             </button>
             <button
-              className="grow rounded border py-3"
+              className="grow rounded-xl border py-3"
               disabled={busy}
               onClick={() => {
                 pay('BANK_MANUAL');
@@ -295,7 +295,7 @@ function Bill({
       )}
 
       {payments.map((payment) => (
-        <div key={payment.id} className="space-y-2 rounded border-2 border-emerald-700 p-3">
+        <div key={payment.id} className="space-y-2 rounded-xl border-2 border-brand p-3">
           <p className="font-semibold">
             {payment.method === 'CASH' ? 'Thu tiền mặt' : `Chuyển khoản · ${payment.payCode}`}
           </p>
@@ -310,14 +310,14 @@ function Bill({
           )}
           <div className="flex gap-2">
             <button
-              className="grow rounded bg-emerald-700 py-3 text-white"
+              className="grow rounded-xl bg-brand py-3 text-white"
               disabled={busy}
               onClick={() => void run(`payments/${payment.id}/confirm`, {})}
             >
               Đã nhận {money(payment.amount)}
             </button>
             <button
-              className="rounded border px-4"
+              className="rounded-xl border px-4"
               disabled={busy}
               onClick={() => void run(`payments/${payment.id}/void`)}
             >
@@ -343,7 +343,7 @@ function TableActions({
   return (
     <div className="flex flex-wrap gap-2">
       <select
-        className="rounded border p-2"
+        className="rounded-xl border p-2"
         aria-label="Chuyển hoặc gộp bàn"
         value=""
         onChange={(e) => {
@@ -368,7 +368,7 @@ function TableActions({
           ))}
       </select>
       <button
-        className="rounded border px-4 py-2"
+        className="rounded-xl border px-4 py-2"
         onClick={() => void run(`sessions/${session}/close`)}
       >
         Đóng bàn
@@ -419,7 +419,7 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
         }}
       >
         <select
-          className="rounded border p-2"
+          className="rounded-xl border p-2"
           aria-label="Đơn được giảm"
           value={orderId}
           onChange={(e) => {
@@ -433,7 +433,7 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
           ))}
         </select>
         <input
-          className="w-32 rounded border p-2"
+          className="w-32 rounded-xl border p-2"
           aria-label="Số tiền giảm"
           placeholder="Số tiền giảm"
           inputMode="numeric"
@@ -444,7 +444,7 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
           }}
         />
         <select
-          className="rounded border p-2"
+          className="rounded-xl border p-2"
           aria-label="Lý do giảm"
           value={form.reason}
           onChange={(e) => {
@@ -456,7 +456,7 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
           <option value="OTHER">Khác</option>
         </select>
         <input
-          className="w-32 rounded border p-2"
+          className="w-32 rounded-xl border p-2"
           aria-label="Mã admin để giảm"
           placeholder="Mã admin"
           type="password"
@@ -467,7 +467,7 @@ function Discount({ orders, onDone }: { orders: Order[]; onDone: () => void }) {
             setForm({ ...form, code: e.target.value });
           }}
         />
-        <button className="rounded border px-4 py-2">Giảm</button>
+        <button className="rounded-xl border px-4 py-2">Giảm</button>
       </form>
       {message && <p role="status">{message}</p>}
     </details>

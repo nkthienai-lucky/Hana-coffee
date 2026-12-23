@@ -133,6 +133,7 @@ function Ordering({ tableName }: { tableName: string }) {
       changeCart([]);
       setPromoCode('');
       setSentId(order.id);
+      window.scrollTo({ top: 0 }); // thẻ đơn nằm đầu trang
       await orders.refresh();
     } catch (error) {
       setMessage(errorText(error));
@@ -154,18 +155,28 @@ function Ordering({ tableName }: { tableName: string }) {
 
   return (
     <main className="mx-auto max-w-md space-y-4 p-4 pb-0">
-      <header className="flex justify-between text-lg font-semibold">
-        <span>{menu.shop.name}</span>
-        <span>{tableName}</span>
+      <header className="-mx-4 -mt-4 flex items-center gap-3 bg-brand p-4 text-cream">
+        <img src="/icon-192.png" alt="" className="size-14 rounded-xl" />
+        <span className="grow">
+          <span className="block text-xl font-bold">{menu.shop.name}</span>
+          {menu.shop.address && <span className="block text-xs">{menu.shop.address}</span>}
+        </span>
+        <span className="rounded-full bg-cream px-3 py-1 font-semibold text-brand">
+          {tableName}
+        </span>
       </header>
       {!menu.acceptingOrders && (
-        <p className="rounded bg-amber-100 p-2">Quán đang tạm ngừng nhận đơn.</p>
+        <p className="rounded-xl bg-amber-100 p-2">Quán đang tạm ngừng nhận đơn.</p>
       )}
 
       {orders.failure !== null && <p role="alert">{errorText(orders.failure)}</p>}
 
       {orders.data?.orders.map((order) => (
-        <section key={order.id} className="rounded border p-3" data-testid="my-order">
+        <section
+          key={order.id}
+          className="rounded-xl border-2 border-brand bg-white p-3"
+          data-testid="my-order"
+        >
           <p className="font-semibold">
             Đơn #{order.orderNo}: {STATUS[order.status]}
           </p>
@@ -200,16 +211,19 @@ function Ordering({ tableName }: { tableName: string }) {
 
       {menu.categories.map((category) => (
         <section key={category.id}>
-          <h2 className="mb-2 font-semibold">{category.name}</h2>
+          <h2 className="mb-2 text-lg font-bold text-brand">{category.name}</h2>
           <ul className="space-y-2">
             {category.items.map((item) => (
-              <li key={item.id} className="flex items-center justify-between rounded border p-3">
-                <span>
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3 shadow-sm"
+              >
+                <span className="grow font-semibold">
                   {item.name}
-                  <span className="block text-sm">{money(item.basePrice)}</span>
+                  <span className="block font-normal text-brand">{money(item.basePrice)}</span>
                 </span>
                 <button
-                  className="rounded bg-emerald-700 px-4 py-2 text-white disabled:bg-gray-400"
+                  className="min-h-11 min-w-11 rounded-xl bg-brand px-3 text-xl text-cream disabled:bg-gray-200 disabled:text-sm disabled:text-gray-600"
                   disabled={!orderable(item) || sending}
                   aria-label={`Thêm ${item.name}`}
                   onClick={() => {
@@ -227,12 +241,12 @@ function Ordering({ tableName }: { tableName: string }) {
         </section>
       ))}
 
-      <footer className="sticky bottom-0 -mx-4 space-y-2 border-t bg-white p-4">
+      <footer className="sticky bottom-0 -mx-4 space-y-2 rounded-t-2xl border-t bg-white p-4 shadow-[0_-4px_16px_rgb(0_0_0/0.08)]">
         {notice !== null && <p role="status">{notice}</p>}
         <CartLines cart={cart} disabled={sending} onChange={changeCart} />
         {cart.length > 0 && (
           <input
-            className="w-full rounded border px-2 py-1 uppercase"
+            className="w-full rounded-xl border px-2 py-1 uppercase"
             aria-label="Mã giảm giá"
             placeholder="Mã giảm giá (nếu có)"
             maxLength={20}
@@ -251,7 +265,7 @@ function Ordering({ tableName }: { tableName: string }) {
           </p>
         )}
         <button
-          className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
+          className="w-full rounded-xl bg-brand py-3 text-lg font-semibold text-cream disabled:bg-gray-300 disabled:text-gray-700"
           disabled={sending || cart.length === 0 || !menu.acceptingOrders}
           onClick={() => void send()}
         >
@@ -285,7 +299,7 @@ function CallButtons() {
         ).map(([kind, label]) => (
           <button
             key={kind}
-            className="min-h-11 grow rounded border"
+            className="min-h-11 grow rounded-xl border"
             onClick={() => {
               call(kind);
             }}

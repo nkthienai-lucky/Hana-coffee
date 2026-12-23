@@ -103,7 +103,7 @@ webhooks.post('/zalo', async (c) => {
       c.executionCtx.waitUntil(
         zaloCall(c.env, 'sendMessage', {
           chat_id: chatId,
-          text: 'Đã liên kết. Hana Coffee sẽ gửi báo cáo sau giờ chốt ngày.',
+          text: 'Đã liên kết. HANA Coffee sẽ gửi báo cáo sau giờ chốt ngày.',
         }),
       );
     }

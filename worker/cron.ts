@@ -28,7 +28,7 @@ async function sendReport(env: Env, date: string, now: number): Promise<void> {
     .bind(date, MAX_ATTEMPTS, now)
     .run();
   if (!claim.meta.changes) return;
-  const shop = await getSetting(env.DB, 'shop', { name: 'Hana Coffee' });
+  const shop = await getSetting(env.DB, 'shop', { name: 'HANA Coffee' });
   const text = reportText(shop.name, await dailyReport(env.DB, date));
   // Chỉ gửi lại khi không ai nhận được: một tài khoản chặn bot không làm người khác nhận lặp.
   let delivered = 0;

@@ -178,3 +178,9 @@ export const stockMoveSchema = z.strictObject({
 export const recipeSchema = z.strictObject({
   lines: z.array(z.strictObject({ ingredientId: id, quantity: amount.min(1) })).max(20),
 });
+
+export const shopSchema = z.strictObject({
+  name,
+  address: z.string().trim().max(200).optional(),
+  phone: z.string().trim().max(20).optional(),
+});

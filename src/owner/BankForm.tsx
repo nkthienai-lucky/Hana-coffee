@@ -55,7 +55,7 @@ export default function BankForm() {
       <label className="block">
         Ngân hàng
         <select
-          className="mt-1 w-full rounded border p-2"
+          className="mt-1 w-full rounded-xl border p-2"
           value={bank.bin}
           onChange={(e) => {
             setBank({ ...bank, bin: e.target.value });
@@ -71,7 +71,7 @@ export default function BankForm() {
       <label className="block">
         Số tài khoản
         <input
-          className="mt-1 w-full rounded border p-2"
+          className="mt-1 w-full rounded-xl border p-2"
           required
           pattern="[0-9A-Za-z]{4,19}"
           value={bank.accountNumber}
@@ -83,7 +83,7 @@ export default function BankForm() {
       <label className="block">
         Tên chủ tài khoản
         <input
-          className="mt-1 w-full rounded border p-2"
+          className="mt-1 w-full rounded-xl border p-2"
           required
           maxLength={50}
           value={bank.accountName}
@@ -92,7 +92,7 @@ export default function BankForm() {
           }}
         />
       </label>
-      <button className="w-full rounded border py-2">Lưu tài khoản</button>
+      <button className="w-full rounded-xl border py-2">Lưu tài khoản</button>
     </form>
   );
 }

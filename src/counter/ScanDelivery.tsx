@@ -31,7 +31,7 @@ export default function ScanDelivery({
   if (!open) {
     return (
       <button
-        className="rounded border px-3 py-2"
+        className="rounded-xl border px-3 py-2"
         onClick={() => {
           setOpen(true);
         }}
@@ -41,7 +41,7 @@ export default function ScanDelivery({
     );
   }
   return (
-    <section className="space-y-2 rounded border p-3" aria-label="Quét QR giao đơn">
+    <section className="space-y-2 rounded-xl border p-3" aria-label="Quét QR giao đơn">
       {code === null && <Scanner onFound={found} />}
       {code !== null && !order && <p role="alert">Không thấy mã này trong các đơn đang làm.</p>}
       {order && (
@@ -58,7 +58,7 @@ export default function ScanDelivery({
           </ul>
           {order.status === 'READY' && (
             <button
-              className="w-full rounded bg-emerald-700 py-3 text-white"
+              className="w-full rounded-xl bg-brand py-3 text-white"
               onClick={() => {
                 onServe(order);
                 close();

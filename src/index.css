@@ -1,7 +1,52 @@
 @import 'tailwindcss';
 
+/* Màu lấy từ logo của quán (SPEC-UX-01 §2). */
+@theme {
+  --color-brand: #6e0d16;
+  --color-brand-soft: #f6e7e4;
+  --color-cream: #ffffdf;
+  --color-page: #fbf7f0;
+  --color-line: #e4d9cc;
+  --color-ink: #1c1917;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+  input,
+  select,
+  textarea {
+    background: #fff;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* Nút viền có nền trắng để nổi trên nền kem. */
+@layer components {
+  button.border:not([class*='bg-']) {
+    background: #fff;
+  }
+}
+
 /* In mã QR: tờ mã nằm ngoài #root nên chỉ cần ẩn ứng dụng, không sinh trang trắng. */
 @media print {
+  body {
+    background: #fff;
+  }
   body:has(.print-sheet) #root {
     display: none;
   }

@@ -1,5 +1,5 @@
 -- Dữ liệu giả cho cục bộ và staging. Chạy lại được.
-INSERT OR REPLACE INTO settings VALUES ('shop', '{"name":"Hana Coffee"}', 0);
+INSERT OR IGNORE INTO settings VALUES ('shop', '{"name":"HANA Coffee"}', 0);
 INSERT OR REPLACE INTO settings VALUES ('accepting_orders', 'true', 0);
 INSERT OR IGNORE INTO dining_tables VALUES
   ('tbl_1', 'Bàn 1', 'dev-table-1-9fK2mQ7x', 1, 1),

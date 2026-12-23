@@ -52,7 +52,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
       {message && <p role="alert">{message}</p>}
       <ul className="space-y-1">
         {tables.map((table) => (
-          <li key={table.id} className="flex items-center gap-3 rounded border p-2">
+          <li key={table.id} className="flex items-center gap-3 rounded-xl border p-2">
             <span className={`grow ${table.active ? '' : 'text-gray-500 line-through'}`}>
               {table.name}
             </span>
@@ -88,7 +88,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
         }}
       >
         <input
-          className="grow rounded border p-2"
+          className="grow rounded-xl border p-2"
           aria-label="Tên bàn"
           placeholder="Tên bàn"
           required
@@ -98,10 +98,10 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
             setName(e.target.value);
           }}
         />
-        <button className="rounded border px-4 py-2">Thêm</button>
+        <button className="rounded-xl border px-4 py-2">Thêm</button>
       </form>
       <button
-        className="rounded bg-emerald-700 px-4 py-2 text-white"
+        className="rounded-xl bg-brand px-4 py-2 text-white"
         disabled={active.length === 0}
         onClick={() => {
           setSheet(true);
@@ -115,7 +115,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
           <div className="print-sheet fixed inset-0 z-10 overflow-auto bg-white p-4">
             <p className="mb-4 flex gap-4 print:hidden">
               <button
-                className="rounded bg-emerald-700 px-4 py-2 text-white"
+                className="rounded-xl bg-brand px-4 py-2 text-white"
                 onClick={() => {
                   window.print();
                 }}
@@ -123,7 +123,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
                 In khổ A4
               </button>
               <button
-                className="rounded border px-4 py-2"
+                className="rounded-xl border px-4 py-2"
                 onClick={() => {
                   setSheet(false);
                 }}
@@ -134,7 +134,7 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
             <div className="grid grid-cols-2 gap-4">
               {active.map((table) => (
                 <figure key={table.id} className="break-inside-avoid border p-4 text-center">
-                  <p className="text-xl font-semibold">Hana Coffee</p>
+                  <img src="/icon-192.png" alt="HANA Coffee" className="mx-auto size-20" />
                   <img
                     className="mx-auto w-48"
                     src={qrImage(tableUrl(table))}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
+import ShopForm from './ShopForm';
 import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
@@ -52,7 +53,7 @@ export default function OwnerPage() {
     return (
       <main className="mx-auto max-w-sm space-y-4 p-6 text-center">
         {message && <p role="alert">{message}</p>}
-        <a className="block rounded bg-emerald-700 py-3 text-white" href="/api/auth/google/start">
+        <a className="block rounded-xl bg-brand py-3 text-white" href="/api/auth/google/start">
           Đăng nhập bằng Google
         </a>
       </main>
@@ -63,7 +64,7 @@ export default function OwnerPage() {
   return (
     <main className="mx-auto max-w-sm space-y-6 p-6">
       <header className="flex justify-between">
-        <h1 className="font-semibold">Chủ quán</h1>
+        <h1 className="font-semibold text-brand">Chủ quán</h1>
         <button
           className="text-sm underline"
           onClick={() => {
@@ -78,9 +79,9 @@ export default function OwnerPage() {
       {message && <p role="status">{message}</p>}
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Kích hoạt máy quầy</h2>
+        <h2 className="font-semibold text-brand">Kích hoạt máy quầy</h2>
         <button
-          className="w-full rounded bg-emerald-700 py-2 text-white"
+          className="w-full rounded-xl bg-brand py-2 text-white"
           onClick={() => {
             api<{ code: string }>('/owner/devices/activation-codes', { method: 'POST' }).then(
               (r) => {
@@ -113,7 +114,7 @@ export default function OwnerPage() {
         <label className="block font-semibold">
           Mã admin mới (6 số)
           <input
-            className="mt-1 w-full rounded border p-2 font-normal"
+            className="mt-1 w-full rounded-xl border p-2 font-normal"
             type="password"
             inputMode="numeric"
             pattern="\d{6}"
@@ -124,66 +125,73 @@ export default function OwnerPage() {
             }}
           />
         </label>
-        <button className="w-full rounded border py-2">Đặt mã</button>
+        <button className="w-full rounded-xl border py-2">Đặt mã</button>
       </form>
 
-      <details>
-        <summary className="font-semibold">Doanh thu và ca</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Thông tin quán</summary>
+        <div className="pt-3">
+          <ShopForm />
+        </div>
+      </details>
+
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Doanh thu và ca</summary>
         <div className="pt-3">
           <ReportsAdmin />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Kho nguyên liệu</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Kho nguyên liệu</summary>
         <div className="pt-3">
           <InventoryAdmin />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Báo cáo qua Zalo</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Báo cáo qua Zalo</summary>
         <div className="pt-3">
           <ZaloLinks />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Thực đơn</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Thực đơn</summary>
         <div className="pt-3">
           <MenuAdmin />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Bàn và mã QR</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Bàn và mã QR</summary>
         <div className="pt-3">
           <TablesAdmin />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Khuyến mãi</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Khuyến mãi</summary>
         <div className="pt-3">
           <PromoAdmin />
         </div>
       </details>
 
-      <details>
-        <summary className="font-semibold">Tài khoản nhận tiền</summary>
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Tài khoản nhận tiền</summary>
         <div className="pt-3">
           <BankForm />
         </div>
       </details>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">Máy đã kích hoạt</h2>
+        <h2 className="font-semibold text-brand">Máy đã kích hoạt</h2>
         <button className="text-sm underline" onClick={load}>
           Tải lại
         </button>
         <ul className="space-y-2">
           {devices.map((d) => (
-            <li key={d.id} className="flex items-center justify-between rounded border p-3">
+            <li key={d.id} className="flex items-center justify-between rounded-xl border p-3">
               <span>
                 {d.label}
                 <span className="block text-sm">
@@ -192,7 +200,7 @@ export default function OwnerPage() {
               </span>
               {d.revokedAt === null ? (
                 <button
-                  className="rounded border px-3 py-1"
+                  className="rounded-xl border px-3 py-1"
                   onClick={() => {
                     if (confirm(`Thu hồi ${d.label}?`)) {
                       api(`/owner/devices/${d.id}/revoke`, { method: 'POST' }).then(load, fail);

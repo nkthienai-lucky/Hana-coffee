@@ -32,7 +32,7 @@ export default function ReportsAdmin({ onError }: { onError?: (error: unknown) =
       <div className="flex gap-2">
         <input
           type="date"
-          className="rounded border p-2"
+          className="rounded-xl border p-2"
           aria-label="Ngày báo cáo"
           value={date}
           onChange={(e) => {
@@ -50,7 +50,7 @@ export default function ReportsAdmin({ onError }: { onError?: (error: unknown) =
         </a>
       </div>
       {report && (
-        <dl className="grid grid-cols-2 gap-1 rounded border p-2" data-testid="report">
+        <dl className="grid grid-cols-2 gap-1 rounded-xl border p-2" data-testid="report">
           <dt>Doanh thu</dt>
           <dd className="text-right font-semibold">{money(report.net)}</dd>
           <dt>Tiền mặt</dt>
@@ -78,7 +78,7 @@ export default function ReportsAdmin({ onError }: { onError?: (error: unknown) =
       {shifts.length === 0 && <p>Chưa có ca.</p>}
       <ul className="space-y-1">
         {shifts.map((s) => (
-          <li key={s.id} className="rounded border p-2 text-sm">
+          <li key={s.id} className="rounded-xl border p-2 text-sm">
             {new Date(s.openedAt).toLocaleString('vi-VN')}
             {s.closedAt === null ? ' · đang mở' : ''}
             <br />

@@ -131,13 +131,14 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
 
   return (
     <main className="space-y-3 p-4">
-      <header className="flex gap-4 font-semibold">
+      <header className="-mx-4 -mt-4 flex flex-wrap items-center gap-3 bg-brand px-4 py-2 font-semibold text-cream">
+        <img src="/icon-192.png" alt="" className="size-11 rounded-lg" />
         <span>Quầy</span>
         <nav className="flex gap-1 font-normal">
           {TABS.map(([id, label]) => (
             <button
               key={id}
-              className={`rounded border px-3 ${tab === id ? 'bg-emerald-700 text-white' : ''}`}
+              className={`min-h-12 rounded-xl px-4 ${tab === id ? 'bg-cream font-bold text-brand' : 'border border-cream/40 bg-transparent'}`}
               aria-current={tab === id ? 'page' : undefined}
               onClick={() => {
                 setTab(id);
@@ -149,13 +150,16 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
         </nav>
         <span>{board.connected ? '● Đang kết nối' : '○ Kết nối chậm, đang tự cập nhật.'}</span>
         {!bell.on && (
-          <button className="ml-auto rounded bg-amber-200 px-3 font-normal" onClick={bell.enable}>
+          <button
+            className="ml-auto min-h-12 rounded-xl bg-amber-300 px-4 text-ink"
+            onClick={bell.enable}
+          >
             Bật chuông
           </button>
         )}
         {bell.on && (
           <button
-            className={`ml-auto rounded border px-3 font-normal ${bell.muted ? 'bg-amber-200' : ''}`}
+            className={`ml-auto min-h-12 rounded-xl border border-cream/40 px-4 font-normal ${bell.muted ? 'bg-amber-300 text-ink' : 'bg-transparent'}`}
             aria-pressed={bell.muted}
             onClick={bell.toggleMute}
           >
@@ -163,7 +167,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
           </button>
         )}
         <button
-          className="rounded border px-3 font-normal"
+          className={`min-h-12 rounded-xl px-4 ${panel ? 'bg-cream font-bold text-brand' : 'border border-cream/40 bg-transparent'}`}
           aria-expanded={panel}
           onClick={() => {
             setPanel((open) => !open);
@@ -173,10 +177,10 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
         </button>
       </header>
       {board.data && !board.data.acceptingOrders && (
-        <p className="rounded bg-amber-100 p-2">Đang ngừng nhận đơn QR.</p>
+        <p className="rounded-xl bg-amber-100 p-2">Đang ngừng nhận đơn QR.</p>
       )}
       {board.data && board.data.lowStock.length > 0 && (
-        <p className="rounded bg-amber-100 p-2">Sắp hết: {board.data.lowStock.join(', ')}.</p>
+        <p className="rounded-xl bg-amber-100 p-2">Sắp hết: {board.data.lowStock.join(', ')}.</p>
       )}
       {panel && board.data && (
         <ShopPanel accepting={board.data.acceptingOrders} version={menuVersion} />
@@ -184,12 +188,15 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       {message && <p role="status">{message}</p>}
       {board.failure !== null && <p role="alert">{errorText(board.failure)}</p>}
       {board.data?.calls.map((call) => (
-        <p key={call.id} className="flex gap-3 rounded border-2 border-amber-500 bg-amber-100 p-2">
+        <p
+          key={call.id}
+          className="flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-100 p-2"
+        >
           <span className="grow font-semibold">
             {call.tableName}: {call.kind === 'BILL' ? 'xin tính tiền' : 'gọi nhân viên'}
           </span>
           <button
-            className="rounded border bg-white px-4 py-1"
+            className="rounded-xl border bg-white px-4 py-1"
             onClick={() => {
               api(`/counter/calls/${call.id}/done`, { method: 'POST' }).then(
                 () => board.refresh(),
@@ -211,31 +218,38 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
           }}
         />
       )}
-      {tab === 'new' && <NewOrder version={version} />}
-      {tab === 'checkout' && <CheckoutPanel version={version} />}
-      {tab === 'orders' && board.data && (
+      {!panel && tab === 'new' && <NewOrder version={version} />}
+      {!panel && tab === 'checkout' && <CheckoutPanel version={version} />}
+      {!panel && tab === 'orders' && board.data && (
         <ScanDelivery orders={board.data.orders} onServe={(o) => void move(o, 'SERVED')} />
       )}
-      <div className={`gap-3 md:grid-cols-4 ${tab === 'orders' ? 'grid' : 'hidden'}`}>
+      <div className={`gap-3 md:grid-cols-4 ${tab === 'orders' && !panel ? 'grid' : 'hidden'}`}>
         {COLUMNS.map((column) => (
-          <section key={column.status} aria-label={column.title} className="space-y-2">
-            <h2 className="font-semibold">{column.title}</h2>
+          <section
+            key={column.status}
+            aria-label={column.title}
+            className="space-y-2 rounded-2xl bg-brand-soft/50 p-2"
+          >
+            <h2 className="flex justify-between px-1 text-lg font-bold text-brand">
+              {column.title}
+              <span>{board.data?.orders.filter((o) => o.status === column.status).length}</span>
+            </h2>
             {board.data?.orders
               .filter((o) => o.status === column.status)
               .map((order) => (
                 <article
                   key={order.id}
-                  className={`rounded border p-3 ${waiting((now - order.createdAt) / 60_000)}`}
+                  className={`rounded-xl border bg-white p-3 shadow-sm ${waiting((now - order.createdAt) / 60_000)}`}
                 >
-                  <p className="flex justify-between font-semibold">
+                  <p className="flex items-baseline justify-between text-2xl font-bold">
                     <span>
                       #{order.orderNo} {order.tableName ?? 'Mang đi'}
                     </span>
-                    <span className="font-normal">
+                    <span className="text-base font-normal">
                       {Math.max(0, Math.floor((now - order.createdAt) / 60_000))} phút
                     </span>
                   </p>
-                  <ul>
+                  <ul className="my-1 text-lg">
                     {order.items.map((line, i) => (
                       <li key={i}>
                         {line.quantity} {line.name} {line.options.map((o) => o.name).join(', ')}
@@ -258,7 +272,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                   <div className="mt-2 flex gap-2">
                     {order.status === 'PENDING' && (
                       <button
-                        className="rounded border px-4 py-2"
+                        className="min-h-14 rounded-xl border px-4"
                         aria-expanded={rejecting === order.id}
                         onClick={() => {
                           setRejecting(rejecting === order.id ? null : order.id);
@@ -268,7 +282,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                       </button>
                     )}
                     <button
-                      className="grow rounded bg-emerald-700 px-4 py-2 text-white"
+                      className="min-h-14 grow rounded-xl bg-brand px-4 text-lg font-semibold text-cream"
                       onClick={() => void move(order, column.next)}
                     >
                       {column.action}
@@ -330,7 +344,7 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
         <label className="block">
           Mã kích hoạt
           <input
-            className="mt-1 w-full rounded border p-2 uppercase"
+            className="mt-1 w-full rounded-xl border p-2 uppercase"
             autoCapitalize="characters"
             autoComplete="off"
             required
@@ -343,7 +357,7 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
         <label className="block">
           Tên máy
           <input
-            className="mt-1 w-full rounded border p-2"
+            className="mt-1 w-full rounded-xl border p-2"
             required
             maxLength={40}
             value={label}
@@ -352,7 +366,7 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
             }}
           />
         </label>
-        <button className="w-full rounded bg-emerald-700 py-2 text-white">Kích hoạt</button>
+        <button className="w-full rounded-xl bg-brand py-2 text-white">Kích hoạt</button>
         <p className="text-sm">Chủ quán tạo mã ở trang /chu trên điện thoại của mình.</p>
       </form>
       {DEV_LOGIN && (
@@ -366,7 +380,7 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
           <label className="block">
             Token quầy (chỉ để thử)
             <input
-              className="mt-1 w-full rounded border p-2"
+              className="mt-1 w-full rounded-xl border p-2"
               type="password"
               value={token}
               onChange={(e) => {
@@ -374,7 +388,7 @@ function Activate({ notice, onDone }: { notice: string | null; onDone: () => voi
               }}
             />
           </label>
-          <button className="w-full rounded border py-2">Vào quầy</button>
+          <button className="w-full rounded-xl border py-2">Vào quầy</button>
         </form>
       )}
     </main>
@@ -399,7 +413,7 @@ function CancelForm({
     <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Lý do hủy">
       {needsAdmin && (
         <input
-          className="w-full rounded border px-2 py-1"
+          className="w-full rounded-xl border px-2 py-1"
           aria-label="Mã admin để hủy"
           placeholder="Mã admin"
           type="password"
@@ -413,7 +427,7 @@ function CancelForm({
       {REJECT_REASONS.map(([reason, label]) => (
         <button
           key={reason}
-          className="rounded border border-red-600 px-3 py-2 disabled:opacity-40"
+          className="rounded-xl border border-red-600 px-3 py-2 disabled:opacity-40"
           disabled={locked}
           onClick={() => {
             cancel(reason);
@@ -423,7 +437,7 @@ function CancelForm({
         </button>
       ))}
       <input
-        className="grow rounded border px-2"
+        className="grow rounded-xl border px-2"
         aria-label="Lý do khác"
         placeholder="Lý do khác"
         maxLength={200}
@@ -433,7 +447,7 @@ function CancelForm({
         }}
       />
       <button
-        className="rounded border border-red-600 px-3 py-2 disabled:opacity-40"
+        className="rounded-xl border border-red-600 px-3 py-2 disabled:opacity-40"
         disabled={locked || other.trim() === ''}
         onClick={() => {
           cancel(`OTHER:${other.trim()}`);

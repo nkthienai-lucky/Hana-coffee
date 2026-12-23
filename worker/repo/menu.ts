@@ -91,7 +91,7 @@ export function parseMenu(doc: string): { menu: Menu; dayCutoff: string } {
   });
 
   const menu: Menu = {
-    shop: (stored.get('shop') as Menu['shop'] | undefined) ?? { name: 'Hana Coffee' },
+    shop: (stored.get('shop') as Menu['shop'] | undefined) ?? { name: 'HANA Coffee' },
     acceptingOrders: (stored.get('accepting_orders') as boolean | undefined) ?? false,
     categories: categories.map((c) => ({
       id: c['id'] as string,

@@ -274,3 +274,21 @@ export async function rotateTableCode(
   ]);
   return (updated?.meta.changes ?? 0) > 0;
 }
+
+/** Tên, địa chỉ, số điện thoại in trên phiếu và hiện cho khách. */
+export async function saveShop(db: D1Database, shop: object, actor: string, now: number) {
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO settings (key, value, updated_at) VALUES ('shop', ?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = ?1, updated_at = ?2`,
+      )
+      .bind(JSON.stringify(shop), now),
+    db
+      .prepare(
+        `INSERT INTO audit_log (actor, action, entity, detail, created_at)
+         VALUES (?, 'UPDATE', 'shop', ?, ?)`,
+      )
+      .bind(actor, JSON.stringify(shop), now),
+  ]);
+}

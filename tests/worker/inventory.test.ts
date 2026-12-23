@@ -155,3 +155,13 @@ describe('kho nguyên liệu', () => {
     expect((await call<Inventory>('GET', '/owner/inventory')).body.recipes).toHaveLength(1);
   });
 });
+
+describe('thông tin quán', () => {
+  it('admin sửa, khách thấy; máy quầy không có mã thì bị từ chối', async () => {
+    const shop = { name: 'HANA Coffee', address: '248 Đường Liên Thôn', phone: '0900000000' };
+    expect((await call('PUT', '/owner/shop', shop, device)).status).toBe(403);
+    expect((await call('PUT', '/owner/shop', { name: '' })).status).toBe(400);
+    expect((await call('PUT', '/owner/shop', shop)).status).toBe(200);
+    expect((await call<{ shop: unknown }>('GET', '/menu')).body.shop).toEqual(shop);
+  });
+});

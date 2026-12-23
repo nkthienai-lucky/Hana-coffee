@@ -8,6 +8,7 @@ import {
   optionGroupSchema,
   optionSchema,
   tableSchema,
+  shopSchema,
   promotionSchema,
 } from '../../shared/schemas';
 import { requireAdmin } from '../auth/access';
@@ -43,6 +44,13 @@ export const menuAdmin = new Hono<App>();
 
 // BR-04: 16 ký tự từ bảng 31 chữ, khoảng 79 bit, không chứa số bàn.
 const tableCode = () => randomCode(16);
+
+menuAdmin.put('/shop', async (c) => {
+  const actor = await requireAdmin(c);
+  await repo.saveShop(c.env.DB, await body(c, shopSchema), actor, Date.now());
+  c.executionCtx.waitUntil(notifyAll(c.env, 'menu.changed'));
+  return c.json({ ok: true });
+});
 
 menuAdmin.get('/tables', async (c) => {
   await requireAdmin(c);

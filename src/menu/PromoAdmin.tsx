@@ -62,7 +62,7 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
   };
 
   if (!rows) return <p>{message ?? 'Đang tải khuyến mãi…'}</p>;
-  const input = 'w-full rounded border p-2';
+  const input = 'w-full rounded-xl border p-2';
 
   return (
     <section className="space-y-2">
@@ -70,7 +70,7 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
       {message && <p role="alert">{message}</p>}
       <ul className="space-y-1">
         {rows.map((p) => (
-          <li key={p.id} className="flex items-center gap-3 rounded border p-2">
+          <li key={p.id} className="flex items-center gap-3 rounded-xl border p-2">
             <span className={`grow ${p.active ? '' : 'text-gray-500 line-through'}`}>
               {p.name} · giảm {p.kind === 'PERCENT' ? `${String(p.value)}%` : money(p.value)}
               {p.minTotal > 0 && ` · từ ${money(p.minTotal)}`}
@@ -95,7 +95,7 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
         ))}
       </ul>
       <form
-        className="space-y-2 rounded border p-2"
+        className="space-y-2 rounded-xl border p-2"
         aria-label="Thêm khuyến mãi"
         onSubmit={(event) => {
           event.preventDefault();
@@ -113,7 +113,7 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
         />
         <div className="flex gap-2">
           <select
-            className="rounded border p-2"
+            className="rounded-xl border p-2"
             aria-label="Kiểu giảm"
             value={form.kind}
             onChange={set('kind')}
@@ -150,21 +150,21 @@ export default function PromoAdmin({ onError }: { onError?: (error: unknown) => 
         <div className="flex items-center gap-2">
           Giờ vàng
           <input
-            className="rounded border p-2"
+            className="rounded-xl border p-2"
             type="time"
             aria-label="Từ giờ"
             value={form.from}
             onChange={set('from')}
           />
           <input
-            className="rounded border p-2"
+            className="rounded-xl border p-2"
             type="time"
             aria-label="Đến giờ"
             value={form.to}
             onChange={set('to')}
           />
         </div>
-        <button className="rounded border px-4 py-2">Thêm khuyến mãi</button>
+        <button className="rounded-xl border px-4 py-2">Thêm khuyến mãi</button>
       </form>
     </section>
   );
