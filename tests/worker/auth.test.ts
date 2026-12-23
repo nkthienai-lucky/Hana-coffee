@@ -188,3 +188,37 @@ describe('máy quầy', () => {
     expect((await elevate('123456')).body.error?.code).toBe('HC-AUTH-103');
   });
 });
+
+describe('sao lưu', () => {
+  it('TC-44: chỉ phiên Google của chủ quán tải được, không có bảng bí mật', async () => {
+    const owner = await ownerCookie();
+    const device = await activatedDevice(owner);
+    await call('/owner/admin-code', { method: 'PUT', cookie: owner, json: { code: '123456' } });
+    expect((await call('/owner/export/orders', { cookie: device })).status).toBe(403);
+    for (const table of ['staff', 'devices', 'zalo_link_codes', 'sqlite_master']) {
+      expect((await call(`/owner/export/${table}`, { cookie: owner })).status).toBe(404);
+    }
+    const insert = testEnv.DB.prepare(
+      'INSERT INTO audit_log (actor, action, entity, created_at) VALUES (?, ?, ?, ?)',
+    );
+    await testEnv.DB.batch(Array.from({ length: 501 }, () => insert.bind('a', 'X', 'x', 0)));
+    const page = async (table: string, after: number) =>
+      (await call(`/owner/export/${table}?after=${String(after)}`, { cookie: owner }))
+        .body as unknown as { rows: unknown[]; next: number | null };
+    const first = await page('audit_log', 0);
+    const second = await page('audit_log', first.next ?? 0);
+    expect(first.rows).toHaveLength(500);
+    expect(second.next).toBeNull();
+    expect(first.rows.length + second.rows.length).toBeGreaterThanOrEqual(501);
+    // Bảng WITHOUT ROWID đi đường đọc khác.
+    await testEnv.DB.batch(
+      [
+        "INSERT OR IGNORE INTO categories (id, name) VALUES ('c1', 'Trà')",
+        "INSERT OR IGNORE INTO items (id, category_id, name, base_price) VALUES ('i1', 'c1', 'A', 1)",
+        "INSERT OR IGNORE INTO option_groups (id, name) VALUES ('g1', 'Size')",
+        "INSERT OR IGNORE INTO item_option_groups (item_id, group_id) VALUES ('i1', 'g1')",
+      ].map((sql) => testEnv.DB.prepare(sql)),
+    );
+    expect((await page('item_option_groups', 0)).rows).toHaveLength(1);
+  });
+});

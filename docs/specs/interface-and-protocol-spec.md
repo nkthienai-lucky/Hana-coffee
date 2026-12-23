@@ -113,6 +113,7 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `counter/sessions/:id/move` | `{tableId, merge?}`; bàn đích có khách mà thiếu `merge` thì `HC-TBL-203` | `{ok}` |
 | `owner/items/:id/image` (PUT, DELETE, admin) | `{data}` base64 JPEG hoặc WebP | `{ok}` |
 | `images/:id` (GET) | — | ảnh, cache một năm |
+| `owner/export/:table?after=` (chủ quán) | — | `{rows, next}` |
 | `owner/shop` (PUT, admin) | `{name, address?, phone?}` | `{ok}` |
 | `owner/inventory` | — | `{ingredients: [{id, name, unit, stock, lowThreshold, active}], recipes: [{ownerType, ownerId, ingredientId, quantity}]}` |
 | `owner/ingredients`, `owner/ingredients/:id` | `{name, unit, lowThreshold}`; PATCH `{name?, lowThreshold?, active?}` | `{id}` / `{ok}` |

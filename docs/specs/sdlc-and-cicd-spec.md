@@ -65,3 +65,8 @@ Trước lần đầu: tạo D1 `hana-coffee` và điền `database_id` vào `wr
 `SEV-1`: không nhận được đơn hoặc sai tiền → bán bằng giấy, rollback, tìm nguyên nhân sau. `SEV-2`: chậm, mất realtime. Mỗi sự cố `SEV-1` phải để lại một `TC` mới.
 
 Sau lần phát hành đầu, đặt biến repo `PRODUCTION_URL` (địa chỉ production) để workflow chặn tag cũ hơn bản đang chạy. Nếu production đang hỏng nên `/api/health` không trả lời mà cần phát hành bản sửa, tạm xóa biến này, phát hành, rồi đặt lại.
+
+## Theo dõi và bản sao của chủ quán
+
+- Workflow `Monitor` gọi `/api/health` của `PRODUCTION_URL` mỗi 15 phút (lịch của GitHub có thể trễ). Lỗi thì GitHub gửi email theo cài đặt thông báo Actions của chủ repo. GitHub tắt lịch sau 60 ngày repo không có hoạt động; khi đó bật lại ở tab Actions.
+- Chủ quán tải bản sao dữ liệu ở `/chu` → "Sao lưu" (`BR-37`), nên làm hằng tuần. Đây là bản để giữ lâu và tra cứu; khôi phục trong 7 ngày vẫn dùng D1 Time Travel, app chưa có chức năng nạp lại tệp này.

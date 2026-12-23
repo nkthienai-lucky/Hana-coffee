@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
 import ShopForm from './ShopForm';
+import BackupButton from './BackupButton';
 import BankForm from './BankForm';
 import MenuAdmin from '../menu/MenuAdmin';
 import PromoAdmin from '../menu/PromoAdmin';
@@ -127,6 +128,13 @@ export default function OwnerPage() {
         </label>
         <button className="w-full rounded-xl border py-2">Đặt mã</button>
       </form>
+
+      <details className="rounded-2xl border bg-white p-4">
+        <summary className="font-semibold text-brand">Sao lưu</summary>
+        <div className="pt-3">
+          <BackupButton />
+        </div>
+      </details>
 
       <details className="rounded-2xl border bg-white p-4">
         <summary className="font-semibold text-brand">Thông tin quán</summary>

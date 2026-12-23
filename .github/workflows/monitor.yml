@@ -1,0 +1,26 @@
+name: Monitor
+
+# Gọi /api/health định kỳ; lần chạy đỏ thì GitHub gửi email cho chủ repo (SPEC-OPS-01).
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    name: Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Kiểm app còn sống
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::notice::Chưa đặt biến PRODUCTION_URL, chưa có gì để theo dõi."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 30 \
+            --retry-all-errors "$URL/api/health" | grep -q '"db":"ok"'
