@@ -37,7 +37,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     connectedPollMs: 60_000,
     stopOn: NO_ACCESS,
     onMessage: (type) => {
-      if (type === 'menu.changed') setMenuVersion((v) => v + 1);
+      if (type === 'menu.changed' || type === 'resync') setMenuVersion((v) => v + 1);
     },
   });
   const [message, setMessage] = useState<string | null>(null);

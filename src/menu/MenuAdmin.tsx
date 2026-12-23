@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminMenu } from '../../shared/api';
+import { parseMoney } from '../../shared/price';
 import { api, errorText, money } from '../api';
 
 type Item = AdminMenu['items'][number];
 
+const BAD_MONEY = 'Giá chưa đúng. Gõ số đồng, ví dụ 10000 hoặc 10.000.';
 const input = 'w-full rounded border p-2';
 const primary = 'rounded bg-emerald-700 px-4 py-2 text-white';
 
@@ -90,7 +92,7 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
             onSave={async (fields) => {
               const done =
                 editing === 'new'
-                  ? await save('items', 'POST', fields)
+                  ? await save('items', 'POST', { ...fields, sortOrder: menu.items.length + 1 })
                   : await save(`items/${editing.id}`, 'PATCH', fields);
               if (done) setEditing(null);
             }}
@@ -130,9 +132,10 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
                       aria-label={`Đổi giá ${o.name}`}
                       onClick={() => {
                         const value = prompt(`Giá thêm của ${o.name} (đồng)`, String(o.priceDelta));
-                        if (value !== null) {
-                          void save(`options/${o.id}`, 'PATCH', { priceDelta: Number(value) });
-                        }
+                        if (value === null) return;
+                        const priceDelta = parseMoney(value);
+                        if (priceDelta === null) setMessage(BAD_MONEY);
+                        else void save(`options/${o.id}`, 'PATCH', { priceDelta });
                       }}
                     >
                       Đổi giá
@@ -183,7 +186,8 @@ function ItemForm({
       aria-label={item ? `Sửa ${item.name}` : 'Món mới'}
       onSubmit={(event) => {
         event.preventDefault();
-        void onSave({ name, basePrice: Number(price), categoryId, groupIds, active });
+        const basePrice = parseMoney(price);
+        if (basePrice !== null) void onSave({ name, basePrice, categoryId, groupIds, active });
       }}
     >
       <label className="block">
@@ -203,9 +207,9 @@ function ItemForm({
         <input
           className={input}
           required
-          type="number"
-          min={0}
-          step={1}
+          inputMode="numeric"
+          pattern="(\d+|\d{1,3}([.,]\d{3})+)"
+          title={BAD_MONEY}
           value={price}
           onChange={(e) => {
             setPrice(e.target.value);
@@ -283,7 +287,7 @@ function AddForm({
       aria-label={title}
       onSubmit={(event) => {
         event.preventDefault();
-        void onAdd(name, Number(price)).then((done) => {
+        void onAdd(name, parseMoney(price) ?? 0).then((done) => {
           if (done) {
             setName('');
             setPrice('0');
@@ -306,8 +310,10 @@ function AddForm({
         <input
           className="w-28 rounded border p-2"
           aria-label="Giá thêm"
-          type="number"
-          min={0}
+          required
+          inputMode="numeric"
+          pattern="(\d+|\d{1,3}([.,]\d{3})+)"
+          title={BAD_MONEY}
           value={price}
           onChange={(e) => {
             setPrice(e.target.value);

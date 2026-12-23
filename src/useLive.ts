@@ -7,7 +7,7 @@ import { ApiError } from './api';
 export function useLive<T>(options: {
   role: 'guest' | 'counter';
   load: () => Promise<T>;
-  /** Gọi theo loại tin, ví dụ để tải lại thực đơn. */
+  /** Gọi theo loại tin; `resync` khi có thể đã lỡ tin (mở lại kết nối, thức dậy, đang hỏi định kỳ). */
   onMessage?: (type: string) => void;
   pollMs: number;
   connectedPollMs: number;
@@ -68,6 +68,7 @@ export function useLive<T>(options: {
             setConnected(false);
           }, 10_000);
         }, 30_000);
+        onMessage.current?.('resync');
         void refresh();
       };
       current.onmessage = (event) => {
@@ -90,7 +91,9 @@ export function useLive<T>(options: {
       };
     };
     const wake = () => {
-      if (!document.hidden) void refresh();
+      if (document.hidden) return;
+      onMessage.current?.('resync');
+      void refresh();
     };
     connect();
     document.addEventListener('visibilitychange', wake);
@@ -110,7 +113,9 @@ export function useLive<T>(options: {
     const first = window.setTimeout(() => void refresh(), 0);
     const timer = window.setInterval(
       () => {
-        if (!document.hidden) void refresh();
+        if (document.hidden) return;
+        if (!connected) onMessage.current?.('resync'); // BR-17: mất WebSocket vẫn thấy hết món
+        void refresh();
       },
       connected ? connectedPollMs : pollMs,
     );

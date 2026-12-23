@@ -1,9 +1,8 @@
-import { Hono, type Context } from 'hono';
-import { getCookie } from 'hono/cookie';
+import { Hono } from 'hono';
 import type { z } from 'zod';
 import { AppError } from '../../shared/errors';
 import { categorySchema, itemSchema, optionGroupSchema, optionSchema } from '../../shared/schemas';
-import { DEVICE_COOKIE, requireAdmin } from '../auth/access';
+import { requireAdmin } from '../auth/access';
 import { body, type App } from '../http';
 import { notifyAll } from '../notify';
 import * as repo from '../repo/menuAdmin';
@@ -30,8 +29,6 @@ async function write<T>(action: () => Promise<T>): Promise<T> {
 /** Zod đã kiểm kiểu từng trường theo schema ở trên. */
 const toFields = (value: unknown) => value as repo.Fields;
 
-const actor = (c: Context<App>) => (getCookie(c, DEVICE_COOKIE) ? 'admin@device' : 'admin');
-
 export const menuAdmin = new Hono<App>();
 
 menuAdmin.get('/menu', async (c) => {
@@ -41,20 +38,18 @@ menuAdmin.get('/menu', async (c) => {
 
 for (const [resource, schema] of Object.entries(SCHEMAS) as [repo.Resource, z.ZodObject][]) {
   menuAdmin.post(`/${resource}`, async (c) => {
-    await requireAdmin(c);
+    const actor = await requireAdmin(c);
     const fields = toFields(await body(c, schema));
-    const id = await write(() => repo.create(c.env.DB, resource, fields, actor(c), Date.now()));
+    const id = await write(() => repo.create(c.env.DB, resource, fields, actor, Date.now()));
     c.executionCtx.waitUntil(notifyAll(c.env, 'menu.changed'));
     return c.json({ id }, 201);
   });
 
   menuAdmin.patch(`/${resource}/:id`, async (c) => {
-    await requireAdmin(c);
+    const actor = await requireAdmin(c);
     const fields = toFields(await body(c, schema.partial()));
     const id = c.req.param('id');
-    const found = await write(() =>
-      repo.update(c.env.DB, resource, id, fields, actor(c), Date.now()),
-    );
+    const found = await write(() => repo.update(c.env.DB, resource, id, fields, actor, Date.now()));
     if (!found) throw new AppError('HC-SYS-905');
     c.executionCtx.waitUntil(notifyAll(c.env, 'menu.changed'));
     return c.json({ ok: true });

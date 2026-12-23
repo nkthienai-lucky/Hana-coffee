@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Menu, MenuItem, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
-import { orderTotal, unitPrice } from '../../shared/price';
+import { orderTotal, unitPrice, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 
@@ -72,7 +72,7 @@ function Ordering({ tableName }: { tableName: string }) {
     connectedPollMs: 60_000,
     stopOn: ['HC-AUTH-107'],
     onMessage: (type) => {
-      if (type === 'menu.changed' || type === 'shop.changed') void loadMenu();
+      if (['menu.changed', 'shop.changed', 'resync'].includes(type)) void loadMenu();
     },
   });
 
@@ -164,13 +164,13 @@ function Ordering({ tableName }: { tableName: string }) {
                 </span>
                 <button
                   className="rounded bg-emerald-700 px-4 py-2 text-white disabled:bg-gray-400"
-                  disabled={item.soldOut || sending}
+                  disabled={!orderable(item) || sending}
                   aria-label={`Thêm ${item.name}`}
                   onClick={() => {
                     changeCart([...cart, { item, optionIds: defaultOptions(item), quantity: 1 }]);
                   }}
                 >
-                  {item.soldOut ? 'Tạm hết' : '+'}
+                  {orderable(item) ? '+' : 'Tạm hết'}
                 </button>
               </li>
             ))}

@@ -38,9 +38,13 @@ export async function requireOwner(c: Context<App>): Promise<void> {
 }
 
 /** Quyền "Admin": phiên Google ngoài quầy, hoặc máy quầy đã nhập mã (SPEC-API-01 §2). */
-export async function requireAdmin(c: Context<App>): Promise<void> {
-  if (!getCookie(c, DEVICE_COOKIE)) return requireOwner(c);
+export async function requireAdmin(c: Context<App>): Promise<string> {
+  if (!getCookie(c, DEVICE_COOKIE)) {
+    await requireOwner(c);
+    return 'admin';
+  }
   const device = await requireDevice(c);
   const admin = await verify(c.env.SESSION_SECRET, getCookie(c, 'hc_admin'), 'admin');
   if (admin?.deviceId !== device.id) throw new AppError('HC-AUTH-104');
+  return `device:${device.id}`; // BR-19: biết máy nào đã sửa
 }

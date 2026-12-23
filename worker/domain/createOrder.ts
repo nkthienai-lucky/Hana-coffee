@@ -1,7 +1,7 @@
 import type { Menu, MenuItem, Order, OrderLine } from '../../shared/api';
 import { businessDate } from '../../shared/businessDate';
 import { AppError } from '../../shared/errors';
-import { orderTotal, unitPrice } from '../../shared/price';
+import { orderable, orderTotal, unitPrice } from '../../shared/price';
 import type { CreateOrderInput } from '../../shared/schemas';
 import { MENU_JSON, parseMenu } from '../repo/menu';
 import { selectOrders } from '../repo/orders';
@@ -51,7 +51,7 @@ function priceLines(menu: Menu, input: CreateOrderInput) {
     if (!item) throw new AppError('HC-ORD-302');
     return { item, line };
   });
-  const soldOut = found.filter((f) => f.item.soldOut).map((f) => f.item.name);
+  const soldOut = found.filter((f) => !orderable(f.item)).map((f) => f.item.name);
   if (soldOut.length > 0) throw new AppError('HC-ORD-303', { itemNames: soldOut });
   return found.map((f) => priceLine(f.item, f.line));
 }
