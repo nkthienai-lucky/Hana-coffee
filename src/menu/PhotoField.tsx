@@ -26,6 +26,47 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.75).split(',')[1] ?? '';
 }
 
+const upload = async (itemId: string, file: File) =>
+  api(`/owner/items/${itemId}/image`, { method: 'PUT', json: { data: await shrink(file) } });
+
+/** Ô ảnh trống trong danh sách: chạm là chụp, khỏi mở từng món. */
+export function PhotoPick({
+  itemId,
+  name,
+  onSaved,
+  onError,
+}: {
+  itemId: string;
+  name: string;
+  onSaved: () => void;
+  onError: (error: unknown) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <label className="relative grid size-14 shrink-0 place-items-center rounded-xl border-2 border-dashed text-center text-xs font-semibold text-brand">
+      {busy ? 'Đang lưu' : '📷 Ảnh'}
+      <input
+        type="file"
+        accept="image/*"
+        disabled={busy}
+        aria-label={`Thêm ảnh ${name}`}
+        className="absolute inset-0 opacity-0"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          setBusy(true);
+          upload(itemId, file)
+            .then(onSaved, onError)
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+      />
+    </label>
+  );
+}
+
 export default function PhotoField({
   itemId,
   imagePath,
@@ -67,12 +108,7 @@ export default function PhotoField({
             const file = e.target.files?.[0];
             e.target.value = '';
             if (!file) return;
-            void send(async () =>
-              api(`/owner/items/${itemId}/image`, {
-                method: 'PUT',
-                json: { data: await shrink(file) },
-              }),
-            );
+            void send(() => upload(itemId, file));
           }}
         />
       </label>

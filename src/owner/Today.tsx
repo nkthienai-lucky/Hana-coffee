@@ -2,7 +2,9 @@ import type {
   AdminMenu,
   BankAccount,
   DailyReport,
+  DiningTable,
   Inventory,
+  Menu,
   ShiftSummary,
 } from '../../shared/api';
 import { businessDate } from '../../shared/businessDate';
@@ -29,6 +31,36 @@ export default function Today({
   const menu = useData<AdminMenu>('/owner/menu', fail);
   const settings = useData<{ bank: BankAccount | null }>('/owner/settings', fail);
 
+  const tables = useData<{ tables: DiningTable[] }>('/owner/tables', fail);
+  const publicMenu = useData<Menu>('/menu', fail);
+
+  // Cài đặt lần đầu. `null`: máy chủ không cho biết đã làm hay chưa (mã admin).
+  const hasDevice = devices.some((d) => d.revokedAt === null);
+  const steps: [string, string, boolean | null][] | null =
+    menu && tables && settings && publicMenu
+      ? [
+          ['Thông tin quán', '#/them/quan', !!(publicMenu.shop.address || publicMenu.shop.phone)],
+          ['Tạo nhóm món', '#/thuc-don', menu.categories.length > 0],
+          [
+            'Size và topping (nếu có)',
+            '#/thuc-don',
+            menu.optionGroups.length > 0 || menu.items.length > 0,
+          ],
+          ['Thêm món', '#/thuc-don', menu.items.some((i) => i.active)],
+          ['Tạo bàn và in mã QR', '#/them/ban', tables.tables.some((t) => t.active)],
+          ['Tài khoản nhận chuyển khoản', '#/them/tai-khoan', !!settings.bank],
+          ['Đặt mã admin (nếu chưa đặt)', '#/them/ma-admin', null],
+          ['Kích hoạt máy quầy', '#/them/may', hasDevice],
+          ['Bật “Nhận đơn QR” trên máy quầy', '#/them/may', publicMenu.acceptingOrders],
+        ]
+      : null;
+  // Đã bán được hoặc đã làm hết thì thôi nhắc; tạm ngừng nhận đơn lúc đông không tính là chưa cài.
+  const setting =
+    !!steps &&
+    // Chỉ các bước bắt buộc để bán được: quán, nhóm, món, bàn, máy quầy.
+    [0, 1, 3, 4, 7].some((i) => steps[i]?.[2] === false) &&
+    !report?.orderCount;
+
   const low = inventory?.ingredients.filter((i) => i.active && i.stock <= i.lowThreshold) ?? [];
   const soldOut = [
     ...(menu?.items.filter((i) => i.active && i.soldOut) ?? []),
@@ -40,9 +72,9 @@ export default function Today({
   if (low.length) todo.push([`Sắp hết: ${low.map((i) => i.name).join(', ')}`, '#/kho']);
   if (soldOut.length)
     todo.push([`Đang báo hết: ${soldOut.map((i) => i.name).join(', ')}`, '#/thuc-don']);
-  if (settings && !settings.bank)
+  if (!setting && settings && !settings.bank)
     todo.push(['Chưa có tài khoản nhận chuyển khoản', '#/them/tai-khoan']);
-  if (!devices.some((d) => d.revokedAt === null)) todo.push(['Chưa có máy quầy nào', '#/them/may']);
+  if (!setting && !hasDevice) todo.push(['Chưa có máy quầy nào', '#/them/may']);
   const open = shifts?.shifts.find((s) => s.closedAt === null);
   const change = report && before ? report.net - before.net : null;
 
@@ -78,6 +110,33 @@ export default function Today({
         </a>
       )}
 
+      {setting && (
+        <section className={`${card} space-y-2`} aria-label="Cài đặt quán">
+          <h2 className="font-display text-xl font-bold">Cài đặt quán, làm lần lượt</h2>
+          <ol className="divide-y">
+            {steps.map(([label, href, done], index) => (
+              <li key={label}>
+                <a href={href} className="flex min-h-14 items-center gap-3">
+                  <span
+                    className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold ${done ? 'bg-green-700 text-white' : 'bg-brand-soft text-brand'}`}
+                    aria-hidden="true"
+                  >
+                    {done ? '✓' : index + 1}
+                  </span>
+                  <span className={`grow font-semibold ${done ? 'text-muted line-through' : ''}`}>
+                    {label}
+                  </span>
+                  {done && <span className="sr-only">đã xong</span>}
+                  <span aria-hidden="true" className="text-xl text-muted">
+                    ›
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section className="space-y-2" aria-label="Cần chú ý">
         <h2 className="font-display text-xl font-bold">Cần chú ý</h2>
         {todo.map(([text, href]) => (
@@ -89,7 +148,7 @@ export default function Today({
             {text} <span aria-hidden="true">›</span>
           </a>
         ))}
-        {todo.length === 0 && report && menu && inventory && settings && (
+        {todo.length === 0 && !setting && report && menu && inventory && settings && (
           <p className={`${card} font-semibold text-green-700`}>Mọi thứ đang ổn ✓</p>
         )}
       </section>

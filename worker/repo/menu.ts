@@ -33,7 +33,7 @@ export const MENU_JSON = `json_object(
       'price_delta', price_delta, 'is_default', is_default, 'sold_out', sold_out)) FROM
     (SELECT * FROM options WHERE active = 1 ORDER BY sort_order, id)),
   'settings', (SELECT json_group_array(json_object('key', key, 'value', value)) FROM settings
-    WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')))`;
+    WHERE key IN ('shop', 'accepting_orders', 'day_cutoff', 'bestsellers')))`;
 
 /** Thực đơn kèm cài đặt cần khi tạo đơn. */
 export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff: string }> {
@@ -93,6 +93,7 @@ export function parseMenu(doc: string): { menu: Menu; dayCutoff: string } {
   const menu: Menu = {
     shop: (stored.get('shop') as Menu['shop'] | undefined) ?? { name: 'HANA Coffee' },
     acceptingOrders: (stored.get('accepting_orders') as boolean | undefined) ?? false,
+    bestsellers: (stored.get('bestsellers') as string[] | undefined) ?? [],
     categories: categories.map((c) => ({
       id: c['id'] as string,
       name: c['name'] as string,
@@ -100,4 +101,26 @@ export function parseMenu(doc: string): { menu: Menu; dayCutoff: string } {
     })),
   };
   return { menu, dayCutoff: (stored.get('day_cutoff') as string | undefined) ?? '04:00' };
+}
+
+/** Tối đa 3 món bán từ `min` ly trở lên kể từ ngày `since`, không tính đơn hủy (BR-38). */
+export async function saveBestsellers(
+  db: D1Database,
+  since: string,
+  min: number,
+  now: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_at)
+       SELECT 'bestsellers', json_group_array(item_id), ?3 FROM
+         (SELECT i.item_id FROM order_items i JOIN orders o ON o.id = i.order_id
+          WHERE o.business_date >= ?1 AND o.status != 'CANCELLED'
+          GROUP BY i.item_id HAVING sum(i.quantity) >= ?2
+          ORDER BY sum(i.quantity) DESC, i.item_id LIMIT 3)
+       WHERE true
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    )
+    .bind(since, min, now)
+    .run();
 }

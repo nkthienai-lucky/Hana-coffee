@@ -20,6 +20,7 @@ interface OrderRow {
 }
 interface LineRow {
   order_id: string;
+  item_id: string;
   name: string;
   options: string;
   unit_price: number;
@@ -46,7 +47,7 @@ function orderStatements(db: D1Database, where: string, ...params: (string | num
       .bind(...params),
     db
       .prepare(
-        `SELECT order_id, name, options, unit_price, quantity, note FROM order_items
+        `SELECT order_id, item_id, name, options, unit_price, quantity, note FROM order_items
        WHERE order_id IN (SELECT o.id ${from})`,
       )
       .bind(...params),
@@ -69,6 +70,7 @@ function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
   for (const l of (lines?.results ?? []) as LineRow[]) {
     const list = byOrder.get(l.order_id) ?? [];
     list.push({
+      itemId: l.item_id,
       name: l.name,
       options: JSON.parse(l.options) as OrderLine['options'],
       unitPrice: l.unit_price,

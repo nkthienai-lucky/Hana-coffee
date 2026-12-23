@@ -247,6 +247,7 @@ export async function createGuestOrder(
     createdAt: now,
     updatedAt: now,
     items: lines.map((l) => ({
+      itemId: l.itemId,
       name: l.name,
       options: l.options,
       unitPrice: l.unitPrice,

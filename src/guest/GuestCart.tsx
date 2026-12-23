@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { unitPrice } from '../../shared/price';
 import { money } from '../api';
 import { priced, type CartLine } from '../cart';
@@ -14,20 +15,29 @@ export const optionNames = (line: CartLine) =>
 export default function GuestCart({
   cart,
   disabled,
+  problems,
+  swappable,
   onChange,
   onRemove,
   onEdit,
 }: {
   cart: CartLine[];
   disabled: boolean;
+  /** Theo từng dòng: vì sao không gửi được. */
+  problems: (string | null)[];
+  /** Theo từng dòng: món còn trong thực đơn và gọi được, nên đổi tùy chọn được. */
+  swappable: boolean[];
   onChange: (index: number, line: CartLine) => void;
   onRemove: (index: number) => void;
   onEdit: (index: number) => void;
 }) {
+  // Ô ghi chú chỉ mở khi khách cần; dòng đã có ghi chú thì luôn hiện.
+  const [noting, setNoting] = useState<number[]>([]);
   return (
     <ul className="divide-y">
       {cart.map((line, index) => {
         const { item, quantity } = line;
+        const problem = problems[index];
         return (
           <li key={`${item.id}-${String(index)}`} className="space-y-2 py-3">
             <div className="flex gap-3">
@@ -42,20 +52,60 @@ export default function GuestCart({
               </span>
               <span className="font-extrabold">{money(unitPrice(priced(line)) * quantity)}</span>
             </div>
-            <div className="flex items-center justify-between">
-              {item.optionGroups.length > 0 ? (
+            {problem && (
+              <p
+                role="alert"
+                className="flex flex-wrap items-center gap-x-4 rounded-[14px] bg-red-50 px-3 text-sm font-semibold text-red-700"
+              >
+                <span className="grow py-2">{problem}</span>
+                {swappable[index] && item.optionGroups.length > 0 && (
+                  <button
+                    className="min-h-11 underline"
+                    disabled={disabled}
+                    onClick={() => {
+                      onEdit(index);
+                    }}
+                  >
+                    Đổi
+                  </button>
+                )}
                 <button
-                  className="min-h-11 text-sm font-semibold text-brand underline"
+                  className="min-h-11 underline"
                   disabled={disabled}
                   onClick={() => {
-                    onEdit(index);
+                    onRemove(index);
                   }}
                 >
-                  Sửa tùy chọn
+                  Bỏ món này
                 </button>
-              ) : (
-                <span />
-              )}
+              </p>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex flex-wrap items-center gap-x-4">
+                {item.optionGroups.length > 0 && swappable[index] && (
+                  <button
+                    className="min-h-11 text-sm font-semibold text-brand underline"
+                    disabled={disabled}
+                    onClick={() => {
+                      onEdit(index);
+                    }}
+                  >
+                    Sửa tùy chọn
+                  </button>
+                )}
+                {!line.note && !noting.includes(index) && (
+                  <button
+                    className="min-h-11 text-sm font-semibold text-brand"
+                    aria-label={`Thêm ghi chú ${item.name}`}
+                    disabled={disabled}
+                    onClick={() => {
+                      setNoting([...noting, index]);
+                    }}
+                  >
+                    + Ghi chú
+                  </button>
+                )}
+              </span>
               <span className="flex items-center gap-1 rounded-full border">
                 <button
                   className="grid size-11 place-items-center text-xl"
@@ -83,17 +133,20 @@ export default function GuestCart({
                 </button>
               </span>
             </div>
-            <input
-              className="min-h-11 w-full rounded-[14px] border px-3 text-sm"
-              aria-label={`Ghi chú ${item.name}`}
-              placeholder="Ghi chú (ít đá…)"
-              maxLength={100}
-              disabled={disabled}
-              value={line.note}
-              onChange={(e) => {
-                onChange(index, { ...line, note: e.target.value });
-              }}
-            />
+            {(line.note !== '' || noting.includes(index)) && (
+              <input
+                autoFocus={noting.includes(index)}
+                className="min-h-11 w-full rounded-[14px] border px-3 text-sm"
+                aria-label={`Ghi chú ${item.name}`}
+                placeholder="Ghi chú (ít đá…)"
+                maxLength={100}
+                disabled={disabled}
+                value={line.note}
+                onChange={(e) => {
+                  onChange(index, { ...line, note: e.target.value });
+                }}
+              />
+            )}
           </li>
         );
       })}

@@ -51,6 +51,7 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
   await guest.getByRole('button', { name: 'Thêm Bạc xỉu' }).click();
   await guest.getByRole('button', { name: /Xem giỏ/ }).click();
   await guest.getByRole('button', { name: 'Tăng Bạc xỉu' }).click();
+  await guest.getByRole('button', { name: 'Thêm ghi chú Bạc xỉu' }).click();
   await guest.getByLabel('Ghi chú Bạc xỉu').fill('ít đá');
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const heading = await guest.getByTestId('my-order').first().innerText();
@@ -163,6 +164,7 @@ test('TC-22: khách tự hủy đơn đang chờ, quầy bỏ thẻ đơn', asyn
   const orderNo = /#(\d+)/.exec(await mine.innerText())?.[1] ?? '';
   const card = counter.getByRole('article').filter({ hasText: `#${orderNo} ` });
   await expect(card).toBeVisible({ timeout: 4_000 });
+  await mine.getByRole('button', { name: 'Chi tiết đơn' }).click();
   await mine.getByRole('button', { name: 'Hủy đơn' }).click();
   await expect(mine).toContainText('Đã hủy');
   await expect(card).toBeHidden({ timeout: 4_000 });
@@ -200,7 +202,8 @@ test('TC-42: quầy quét mã nhận món rồi giao đúng đơn', async ({ bro
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const { order } = (await (await sent).json()) as { order: { id: string; orderNo: number } };
   const mine = guest.getByTestId('my-order').filter({ hasText: `#${String(order.orderNo)}:` });
-  await mine.getByText('Mã nhận món').click();
+  await mine.getByRole('button', { name: 'Chi tiết đơn' }).click();
+  await mine.getByText('Mã nhận món', { exact: true }).click();
   await expect(mine.getByRole('img', { name: 'Mã QR của đơn' })).toBeVisible();
 
   const card = counter.getByRole('article').filter({ hasText: `#${String(order.orderNo)} ` });

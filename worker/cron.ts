@@ -1,18 +1,22 @@
-/** Chạy mỗi giờ: chốt ngày (BR-16) rồi gửi báo cáo ngày vừa chốt (BR-30). */
+/** Chạy mỗi giờ: chốt ngày (BR-16), tính món gọi nhiều (BR-38), gửi báo cáo ngày vừa chốt (BR-30). */
 import { businessDate } from '../shared/businessDate';
 import type { Env } from './env';
-import { getSetting } from './repo/menu';
+import { getSetting, saveBestsellers } from './repo/menu';
 import { closeDays, dailyReport } from './repo/reports';
 import { chatIds } from './repo/zalo';
 import { reportText, zaloCall } from './zalo';
 
 const MAX_ATTEMPTS = 24;
+const DAY = 24 * 60 * 60 * 1000;
+/** Dưới ngưỡng này thì chưa gọi là "được gọi nhiều". */
+const BESTSELLER_MIN_CUPS = 5;
 
 export async function runHourly(env: Env, now = Date.now()): Promise<void> {
   const cutoff = await getSetting(env.DB, 'day_cutoff', '04:00');
   const today = businessDate(now, cutoff);
   await closeDays(env.DB, today, now);
-  await sendReport(env, businessDate(now - 24 * 60 * 60 * 1000, cutoff), now);
+  await saveBestsellers(env.DB, businessDate(now - 13 * DAY, cutoff), BESTSELLER_MIN_CUPS, now);
+  await sendReport(env, businessDate(now - DAY, cutoff), now);
 }
 
 async function sendReport(env: Env, date: string, now: number): Promise<void> {

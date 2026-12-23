@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { unitPrice } from '../../shared/price';
 import { money } from '../api';
 import { priced, type CartLine } from '../cart';
@@ -11,25 +11,35 @@ const step =
 export default function CounterCart({
   cart,
   disabled,
+  last,
   onChange,
 }: {
   cart: CartLine[];
   disabled: boolean;
+  /** Dòng vừa thêm: cuộn tới và tô sáng. */
+  last: { index: number; n: number } | null;
   onChange: (next: CartLine[]) => void;
 }) {
   const [noting, setNoting] = useState<CartLine['item'] | null>(null);
   const set = (index: number, patch: Partial<CartLine>) => {
     onChange(cart.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   };
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (last) list.current?.children[last.index]?.scrollIntoView({ block: 'nearest' });
+  }, [last]);
   if (cart.length === 0)
     return <p className="py-10 text-center text-muted">Chạm món để thêm vào đơn</p>;
 
   return (
-    <ul className="divide-y">
+    <ul ref={list} className="divide-y">
       {cart.map((line, index) => {
         const name = line.item.name;
         return (
-          <li key={index} className="space-y-2 py-2">
+          <li
+            key={index}
+            className={`space-y-2 py-2 ${last?.index === index ? 'bg-amber-50' : ''}`}
+          >
             <p className="flex items-center gap-2 font-bold">
               <span className="grow">{name}</span>
               <span className="tabular-nums">{money(unitPrice(priced(line)) * line.quantity)}</span>

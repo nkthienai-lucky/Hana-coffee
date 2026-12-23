@@ -190,6 +190,27 @@ describe('hủy đơn và hoàn tiền', () => {
 describe('chốt ngày và Zalo', () => {
   const tomorrow = () => Date.now() + 24 * 60 * 60 * 1000;
 
+  it('TC-45: món gọi nhiều chỉ tính đơn thật không hủy và đủ 5 ly', async () => {
+    const order = async (itemId: string, quantity: number) =>
+      (
+        await call('POST', '/counter/orders', {
+          serviceType: 'TAKEAWAY',
+          items: [{ itemId, optionIds: [], quantity }],
+        })
+      ).body.order as Order;
+    const bestsellers = async () =>
+      (JSON.parse((await call('GET', '/menu')).text) as { bestsellers: string[] }).bestsellers;
+
+    await order('itm_den', 4);
+    await runHourly(testEnv);
+    expect(await bestsellers()).toEqual([]);
+
+    await order('itm_den', 1);
+    await cancel(await order('itm_muoi', 9));
+    await runHourly(testEnv);
+    expect(await bestsellers()).toEqual(['itm_den']);
+  });
+
   it('TC-25: xóa dữ liệu khách của ngày đã chốt, chạy lại không đổi doanh thu', async () => {
     const order = await paid();
     await testEnv.DB.prepare("UPDATE orders SET nickname = 'Na', note = 'x', guest_id = 'g'").run();

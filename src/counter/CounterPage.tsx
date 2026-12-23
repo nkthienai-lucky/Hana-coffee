@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Board, Order } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { api, ApiError, errorText } from '../api';
 import Cup from '../Cup';
 import { useLive } from '../useLive';
-import CheckoutPanel from './CheckoutPanel';
-import NewOrder from './NewOrder';
+import CheckoutPanel, { TAKEAWAY } from './CheckoutPanel';
+import NewOrder, { type Refill } from './NewOrder';
 import ScanDelivery from './ScanDelivery';
 import Activate from './Activate';
 import Icon from './Icon';
@@ -128,6 +128,27 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
   });
   const [message, setMessage] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  // Bàn của đơn đang tạo và phiếu đang xem nằm ở đây để đổi tab không mất.
+  const [tableId, setTableId] = useState('');
+  const [bill, setBill] = useState<{ id: string | null; orderId?: string | undefined; n: number }>({
+    id: null,
+    n: 0,
+  });
+  const [refill, setRefill] = useState<Refill | null>(null);
+  // Chặn chạm đúp: đơn đang gửi bị khóa; thẻ vừa chuyển cột thì khóa cả bảng một nhịp.
+  const sending = useRef(new Set<string>());
+  const [busy, setBusy] = useState<string[]>([]);
+  const [settling, setSettling] = useState(0);
+  useEffect(() => {
+    if (!settling) return;
+    const timer = window.setTimeout(() => {
+      setSettling(0);
+    }, 600);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [settling]);
   const now = useNow(15_000);
   const pending = useMemo(
     // Chuông cho đơn mới và cả khi khách gọi.
@@ -148,19 +169,61 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     return <Activate notice={revoked ? board.failure.message : null} onDone={onLogin} />;
   }
 
-  const move = async (order: Order, to: OrderStatus, reason?: string, adminCode?: string) => {
+  const move = async (
+    order: Order,
+    steps: OrderStatus[],
+    reason?: string,
+    adminCode?: string,
+  ): Promise<boolean> => {
+    if (sending.current.has(order.id)) return false;
+    sending.current.add(order.id);
+    setBusy([...sending.current]);
     setMessage(null);
+    setCancelError(null);
+    let failed: string | null = null;
+    let paid = false;
     try {
       if (adminCode) await api('/admin/elevate', { json: { code: adminCode } });
-      await api(`/counter/orders/${order.id}/transition`, {
-        json: { from: order.status, to, reason },
-      });
+      let from = order.status;
+      for (const to of steps) {
+        const result = await api<{ order: Order }>(`/counter/orders/${order.id}/transition`, {
+          json: { from, to, reason },
+        });
+        // Đơn vừa được trả ở nơi khác: hủy xong phải hoàn tiền, không làm lại đơn chưa trả.
+        paid = result.order.paymentStatus === 'REFUND_DUE';
+        from = to;
+      }
     } catch (error) {
-      setMessage(errorText(error));
+      failed = errorText(error);
     }
     if (adminCode) await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
-    setRejecting(null);
+    // Sai mã admin thì giữ bảng hủy mở để nhập lại.
+    // Báo cả ở đầu trang, phòng khi bảng hủy đã đóng trong lúc chờ.
+    setMessage(failed);
+    if (failed && steps[0] === 'CANCELLED') setCancelError(failed);
+    else {
+      setRejecting(null);
+    }
     await board.refresh();
+    sending.current.delete(order.id);
+    setBusy([...sending.current]);
+    setSettling((n) => n + 1);
+    if (paid) setMessage('Đơn đã được trả tiền: hoàn lại cho khách, rồi tạo đơn mới nếu cần.');
+    return failed === null && !paid;
+  };
+
+  const openBill = (id: string, orderId?: string) => {
+    setBill((last) => ({ id, orderId, n: last.n + 1 }));
+    setTab('checkout');
+    setPanel(false);
+  };
+  const collect = (order: Order) => {
+    openBill(order.tableId ?? TAKEAWAY, order.id);
+  };
+  const redo = (order: Order) => {
+    setRefill((last) => ({ order, n: (last?.n ?? 0) + 1 }));
+    setTableId(order.tableId ?? '');
+    setTab('new');
   };
 
   const pendingCount = board.data?.orders.filter((o) => o.status === 'PENDING').length ?? 0;
@@ -229,7 +292,7 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
           )}
           <span className="ml-auto flex gap-2">
             {tab === 'orders' && board.data && (
-              <ScanDelivery orders={board.data.orders} onServe={(o) => void move(o, 'SERVED')} />
+              <ScanDelivery orders={board.data.orders} onServe={(o) => void move(o, ['SERVED'])} />
             )}
             {!bell.on && (
               <button
@@ -259,9 +322,15 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                 key={call.id}
                 className="flex animate-[pulse_1s_ease-in-out_2] items-center gap-3 rounded-2xl border-2 border-amber-500 bg-amber-100 py-1 pr-1 pl-4"
               >
-                <span className="text-lg font-extrabold">
+                <button
+                  className="min-h-12 text-lg font-extrabold underline decoration-amber-600 underline-offset-4"
+                  title="Mở phiếu của bàn"
+                  onClick={() => {
+                    openBill(call.tableName);
+                  }}
+                >
                   {call.tableName}: {call.kind === 'BILL' ? 'xin tính tiền' : 'gọi nhân viên'}
-                </span>
+                </button>
                 <button
                   className="min-h-12 rounded-xl border bg-white px-3 font-semibold"
                   onClick={() => {
@@ -291,9 +360,40 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
         )}
 
         <div className="min-h-0 grow overflow-auto p-3">
-          {tab === 'new' && <NewOrder version={version} />}
-          {tab === 'checkout' && (
-            <CheckoutPanel version={version} calls={board.data?.calls ?? []} />
+          {/* Giữ cả hai trong trang để giỏ đang chọn không mất khi sang xem đơn mới. */}
+          {board.data && (
+            <div className={tab === 'new' ? 'h-full' : 'hidden'}>
+              <NewOrder
+                active={tab === 'new'}
+                version={version}
+                tableId={tableId}
+                onTable={setTableId}
+                refill={refill}
+                onCollect={collect}
+                onPrint={(order) => {
+                  setPrint({ path: `orders/${order.id}`, kind: 'kitchen' });
+                }}
+              />
+            </div>
+          )}
+          {board.data && (
+            <div className={tab === 'checkout' ? 'h-full' : 'hidden'}>
+              <CheckoutPanel
+                active={tab === 'checkout'}
+                version={version}
+                calls={board.data.calls}
+                selected={bill.id}
+                pickedOrder={bill.orderId}
+                focus={bill.n}
+                onSelect={(id) => {
+                  setBill((last) => ({ id, n: last.n }));
+                }}
+                onAddItems={(id) => {
+                  setTableId(id);
+                  setTab('new');
+                }}
+              />
+            </div>
           )}
           <div className={`gap-3 md:h-full md:grid-cols-4 ${tab === 'orders' ? 'grid' : 'hidden'}`}>
             {COLUMNS.map((column) => {
@@ -328,16 +428,29 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                         action={column.action}
                         actionClass={column.button}
                         cancelling={rejecting === order.id}
-                        onAdvance={() => void move(order, column.next)}
+                        cancelError={cancelError}
+                        disabled={settling > 0 || busy.includes(order.id)}
+                        onAdvance={() => void move(order, [column.next])}
+                        onQuick={
+                          order.status === 'CONFIRMED'
+                            ? () => void move(order, ['PREPARING', 'READY'])
+                            : undefined
+                        }
+                        onCollect={() => {
+                          collect(order);
+                        }}
                         onPrint={() => {
                           setPrint({ path: `orders/${order.id}`, kind: 'kitchen' });
                         }}
                         onAskCancel={() => {
+                          setCancelError(null);
                           setRejecting(order.id);
                         }}
-                        onCancel={(reason, adminCode) =>
-                          void move(order, 'CANCELLED', reason, adminCode)
-                        }
+                        onCancel={(reason, adminCode, again) => {
+                          void move(order, ['CANCELLED'], reason, adminCode).then((ok) => {
+                            if (ok && again) redo(order);
+                          });
+                        }}
                         onCloseCancel={() => {
                           setRejecting(null);
                         }}

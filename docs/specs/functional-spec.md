@@ -49,6 +49,7 @@
 | **BR-35** | QR nhận món chỉ chứa mã đơn. Quét không đổi trạng thái hay tiền; nhân viên phải bấm xác nhận giao, và chỉ đơn `READY` mới giao được. | Không giao nhầm, không tin máy khách |
 | **BR-36** | Ảnh món chỉ admin tải lên; server kiểm nội dung là JPEG hoặc WebP, tối đa khoảng 100 KB, lưu trong D1. | Không phát tệp lạ, giữ 0đ |
 | **BR-37** | Chỉ phiên Google của admin tải được bản sao dữ liệu; bản sao không chứa bí mật đăng nhập, thiết bị, mã dùng một lần, mã QR bàn hay dữ liệu khách, và không được đưa lên repo công khai. | Giữ được sổ sách mà không lộ quyền |
+| **BR-38** | "Được gọi nhiều" chỉ lấy từ đơn thật không hủy trong 14 ngày: tối đa 3 món, mỗi món từ 5 ly trở lên; chưa đủ thì không hiện. Cron tính lại mỗi giờ. | Không gợi ý bịa |
 
 ## 2. Máy trạng thái
 
