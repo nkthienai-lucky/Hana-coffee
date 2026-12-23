@@ -12,8 +12,8 @@
 
 | Trường | Giá trị |
 | :--- | :--- |
-| Giai đoạn | Đặc tả; chưa có mã ứng dụng |
-| Cột mốc kế tiếp | `M0 — Nền móng` (`NOT_STARTED`) |
+| Giai đoạn | Đang làm `M0`; chưa deploy |
+| Cột mốc hiện tại | `M0 — Nền móng` (`IN_PROGRESS`) |
 | Việc chặn `M0` | Không có ở tài liệu. Deploy staging cần tài khoản và token Cloudflare của chủ dự án. `OD-01` và `OD-02` cần chốt trước `M1` |
 | Kênh deploy | Chưa tạo |
 
@@ -26,7 +26,7 @@
 
 | Cột mốc | Trạng thái | Cổng nghiệm thu |
 | :--- | :--- | :--- |
-| `M0` Nền móng | `NOT_STARTED` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
+| `M0` Nền móng | `IN_PROGRESS` | [SPEC-P0-M0](superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
 | `M1` Bán được thật | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M2` Tự động hơn | `NOT_STARTED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M3` Mở rộng | `NOT_STARTED` | Đặc tả riêng khi tới |
@@ -58,7 +58,7 @@ Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
 
 | Số đo | Mục tiêu | Kết quả | SHA |
 | :--- | :--- | :--- | :--- |
-| JS trang khách (gzip) | < 100 KB | TBD | TBD |
+| JS trang khách (gzip) | < 100 KB | 69,0 KB (`npm run check:bundle`, cục bộ) | PR của `M0` |
 
 ## 7. Trạng thái tài liệu
 Toàn bộ `DOC-*`, `SPEC-*`, `ADR-*`, `RES-01` đang ở `DRAFT` phiên bản `v1.0`, chờ chủ dự án duyệt.

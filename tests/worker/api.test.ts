@@ -1,0 +1,157 @@
+import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
+import { env, exports } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Order } from '../../shared/api';
+
+const ORIGIN = 'https://hana.test';
+const testEnv = env as unknown as {
+  DB: D1Database;
+  TEST_MIGRATIONS: D1Migration[];
+  TEST_SEED: string;
+};
+
+async function call(
+  path: string,
+  init: { cookie?: string; key?: string; json?: unknown; origin?: string } = {},
+) {
+  const headers = new Headers({ Origin: init.origin ?? ORIGIN });
+  if (init.cookie) headers.set('Cookie', init.cookie);
+  if (init.key) headers.set('Idempotency-Key', init.key);
+  const request = new Request(`${ORIGIN}/api${path}`, {
+    method: init.json === undefined ? 'GET' : 'POST',
+    headers,
+    ...(init.json === undefined ? {} : { body: JSON.stringify(init.json) }),
+  });
+  const worker = (exports as unknown as { default: Fetcher }).default;
+  const response = await worker.fetch(request);
+  return {
+    status: response.status,
+    cookie: response.headers.get('Set-Cookie')?.split(';')[0] ?? '',
+    body: await response.json<{ order?: Order; error?: { code: string } }>(),
+  };
+}
+
+const guestCookie = async (table = 'dev-table-1-9fK2mQ7x') =>
+  (await call('/guest/enter', { json: { code: table } })).cookie;
+const counterCookie = async () =>
+  (await call('/dev/counter-login', { json: { token: 'test-counter-token' } })).cookie;
+
+const cart = {
+  items: [{ itemId: 'itm_tradao', optionIds: ['opt_size_l'], quantity: 1 }],
+  expectedTotal: 42000,
+};
+const count = async (sql: string) => (await testEnv.DB.prepare(sql).first<number>('n')) ?? 0;
+
+beforeEach(async () => {
+  await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS);
+  const statements = testEnv.TEST_SEED.replace(/^--.*$/gm, '')
+    .split(/;\s*$/m)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const table of ['order_events', 'order_items', 'orders', 'table_sessions', 'counters']) {
+    await testEnv.DB.prepare(`DELETE FROM ${table}`).run();
+  }
+  await testEnv.DB.batch(statements.map((s) => testEnv.DB.prepare(s)));
+});
+
+describe('gọi món', () => {
+  it('TC-01: từ chối trường giá, báo tổng mới khi expectedTotal sai', async () => {
+    const cookie = await guestCookie();
+    const priced = await call('/guest/orders', {
+      cookie,
+      key: crypto.randomUUID(),
+      json: { ...cart, total: 1 },
+    });
+    expect(priced.body.error?.code).toBe('HC-ORD-302');
+    const cheap = await call('/guest/orders', {
+      cookie,
+      key: crypto.randomUUID(),
+      json: { ...cart, expectedTotal: 1 },
+    });
+    expect(cheap.body.error?.code).toBe('HC-ORD-304');
+    expect(await count('SELECT count(*) AS n FROM orders')).toBe(0);
+  });
+
+  it('TC-06: 5 yêu cầu đồng thời cùng khóa chỉ tạo một đơn', async () => {
+    const cookie = await guestCookie();
+    const key = crypto.randomUUID();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => call('/guest/orders', { cookie, key, json: cart })),
+    );
+    expect(new Set(results.map((r) => r.body.order?.id)).size).toBe(1);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 200, 200, 201]);
+    expect(await count('SELECT count(*) AS n FROM orders')).toBe(1);
+    expect(await count('SELECT count(*) AS n FROM order_items')).toBe(1);
+
+    const other = await call('/guest/orders', { cookie: await guestCookie(), key, json: cart });
+    expect(other.body.error?.code).toBe('HC-ORD-308');
+  });
+
+  it('TC-12: hai lần Nhận cùng lúc chỉ một lần thành công', async () => {
+    const created = await call('/guest/orders', {
+      cookie: await guestCookie(),
+      key: crypto.randomUUID(),
+      json: cart,
+    });
+    const cookie = await counterCookie();
+    const path = `/counter/orders/${created.body.order?.id ?? ''}/transition`;
+    const json = { from: 'PENDING', to: 'CONFIRMED' };
+    const results = await Promise.all([call(path, { cookie, json }), call(path, { cookie, json })]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(results.find((r) => r.status === 409)?.body.error?.code).toBe('HC-ORD-305');
+    expect(await count("SELECT count(*) AS n FROM order_events WHERE to_value = 'CONFIRMED'")).toBe(
+      1,
+    );
+  });
+
+  it('TC-13: 50 đơn đồng thời không trùng số', async () => {
+    // Mỗi bàn tối đa 3 đơn chờ (BR-13) nên cần đủ bàn.
+    await testEnv.DB.batch(
+      Array.from({ length: 50 }, (_, i) =>
+        testEnv.DB.prepare('INSERT OR IGNORE INTO dining_tables VALUES (?, ?, ?, 1, 9)').bind(
+          `t${i}`,
+          `T${i}`,
+          `load-code-${i}`,
+        ),
+      ),
+    );
+    const cookies = await Promise.all(
+      Array.from({ length: 50 }, (_, i) => guestCookie(`load-code-${i}`)),
+    );
+    const results = await Promise.all(
+      cookies.map((cookie) =>
+        call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart }),
+      ),
+    );
+    expect(results.every((r) => r.status === 201)).toBe(true);
+    expect(new Set(results.map((r) => r.body.order?.orderNo)).size).toBe(50);
+  });
+
+  it('BR-13: 15 đơn gửi song song cũng chỉ 3 đơn chờ', async () => {
+    const cookie = await guestCookie();
+    const results = await Promise.all(
+      Array.from({ length: 15 }, () =>
+        call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart }),
+      ),
+    );
+    expect(results.filter((r) => r.status === 201)).toHaveLength(3);
+    expect(results.filter((r) => r.body.error?.code === 'HC-ORD-306')).toHaveLength(12);
+    expect(await count('SELECT count(*) AS n FROM order_items')).toBe(3);
+  });
+
+  it('chặn đơn chờ thứ 4, nguồn lạ và quầy chưa đăng nhập', async () => {
+    const cookie = await guestCookie();
+    for (let i = 0; i < 3; i += 1) {
+      await call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart });
+    }
+    const fourth = await call('/guest/orders', { cookie, key: crypto.randomUUID(), json: cart });
+    expect(fourth.body.error?.code).toBe('HC-ORD-306');
+    const foreign = await call('/guest/enter', {
+      json: { code: 'x' },
+      origin: 'https://evil.test',
+    });
+    expect(foreign.body.error?.code).toBe('HC-SYS-904');
+    expect((await call('/counter/board')).body.error?.code).toBe('HC-AUTH-101');
+    expect((await call('/counter/board', { cookie })).status).toBe(401);
+  });
+});

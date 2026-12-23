@@ -4,6 +4,10 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+### Added (M0)
+- Khung React, Hono, D1, Durable Object `ShopHub`; luồng khách gọi món đến màn quầy.
+- CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
+
 ### Changed
 - Phạm vi `M1` gồm khuyến mãi, quản lý bàn, ca, in phiếu, gọi nhân viên, báo cáo Zalo; một admin và máy quầy không đăng nhập (`ADR-006`, `ADR-007`).
 - Chuẩn hoá tài liệu: trạng thái `DRAFT`, hợp đồng API và schema (`pairing_codes`, `payments.note`), mã lỗi mới, `TC-30`, `TC-31`, chốt ngày bằng cron, cổng `e2e` từ `M0`.

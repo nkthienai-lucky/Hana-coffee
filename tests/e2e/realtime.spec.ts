@@ -1,0 +1,58 @@
+import { expect, test } from '@playwright/test';
+
+test('TC-10: mất WebSocket, quầy cập nhật trong 6 giây và khách trong 11 giây', async ({
+  browser,
+}) => {
+  const guestContext = await browser.newContext();
+  const counterContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  const counter = await counterContext.newPage();
+  for (const page of [guest, counter]) {
+    await page.routeWebSocket(/\/api\/ws/, (socket) => void socket.close());
+  }
+
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await expect(counter.getByText('Kết nối chậm')).toBeVisible();
+
+  await guest.goto('/t/dev-table-1-9fK2mQ7x');
+  await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
+  await guest.getByRole('button', { name: /Gửi đơn/ }).click();
+  await expect(guest.getByRole('status')).toHaveText('Đã gửi, chờ quán nhận');
+  const heading = await guest.getByTestId('my-order').first().innerText();
+  const orderNo = /#(\d+)/.exec(heading)?.[1] ?? '';
+
+  const card = counter
+    .getByRole('region', { name: 'Đơn mới' })
+    .getByRole('article')
+    .filter({ hasText: `#${orderNo} ` });
+  await expect(card).toBeVisible({ timeout: 6_000 });
+  await card.getByRole('button', { name: 'Nhận' }).click();
+
+  await expect(guest.getByTestId('my-order').first()).toContainText('Quán đã nhận', {
+    timeout: 11_000,
+  });
+  await guestContext.close();
+  await counterContext.close();
+});
+
+test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
+  const counter = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+
+  await guest.goto('/t/dev-table-2-Lp4sVn8c');
+  await guest.getByRole('button', { name: 'Thêm Bạc xỉu' }).click();
+  await guest.getByRole('button', { name: /Gửi đơn/ }).click();
+  const heading = await guest.getByTestId('my-order').first().innerText();
+  const orderNo = /#(\d+)/.exec(heading)?.[1] ?? '';
+
+  // Khi còn kết nối, quầy chỉ hỏi lại mỗi 60 giây nên đây là đường WebSocket.
+  const card = counter.getByRole('article').filter({ hasText: `#${orderNo} ` });
+  await expect(card).toBeVisible({ timeout: 4_000 });
+  await card.getByRole('button', { name: 'Từ chối' }).click();
+});

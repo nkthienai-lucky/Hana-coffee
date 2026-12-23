@@ -2,7 +2,7 @@
 
 **Hana Coffee** là web app quản lý đặt đồ uống cho **một quán nhỏ**: khách quét QR trên bàn để gọi món ngay trong trình duyệt, quầy nhận đơn tức thì, chủ quán quản lý thực đơn, bàn, thanh toán và doanh thu. Khách không cài app, không đăng nhập.
 
-> **Trạng thái**: đang ở giai đoạn đặc tả, **chưa có mã ứng dụng**. Bước tiếp theo là làm `M0`; `OD-01`, `OD-02` trong [PROJECT_STATE.md](docs/PROJECT_STATE.md) chốt trước `M1`.
+> **Trạng thái**: đang làm `M0`: đã chạy được luồng gọi món → quầy ở cục bộ, **chưa deploy**. Tiến độ xem ở [PROJECT_STATE.md](docs/PROJECT_STATE.md).
 
 ## "0đ" nghĩa là gì
 
@@ -57,6 +57,16 @@ Số liệu, nguồn và phép tính: [nghiên cứu khả thi 0đ](docs/researc
 | [ADR-007](docs/adr/ADR-007-single-admin.md) | Một admin, máy quầy không đăng nhập |
 
 Quy tắc cho người và agent: [AGENTS.md](AGENTS.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [CHANGELOG.md](CHANGELOG.md)
+
+## Chạy cục bộ
+
+```bash
+npm ci
+node scripts/dev-setup.mjs   # secret giả, migration, dữ liệu mẫu
+npm run dev
+```
+
+Khách: `/t/dev-table-1-9fK2mQ7x`. Quầy: `/quay`, token `local-counter`. Trước khi mở PR: `npm run verify` và `npm run e2e`.
 
 ## Kiểm tra tài liệu
 

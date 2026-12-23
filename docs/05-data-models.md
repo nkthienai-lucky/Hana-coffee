@@ -39,6 +39,7 @@ erDiagram
 | `payments` nối nhiều đơn | Một lần trả cho cả bàn |
 | Index riêng phần `ix_orders_live` | Màn quầy chỉ đọc đơn đang xử lý, không quét lịch sử |
 | Chỉ mục duy nhất cho phiên đang mở | Cơ sở dữ liệu chặn hai phiên cùng bàn (`BR-24`) |
+| `ix_orders_guest`, `ix_session_table` | Trang khách hỏi lại thường xuyên và kiểm `BR-13`, không được quét lịch sử |
 | Ít index | Mỗi index bị đụng tới tính thêm một dòng ghi vào quota |
 
 ## 3. Khóa trong `settings`
