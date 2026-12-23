@@ -28,6 +28,12 @@ for (const { abs, rel, text } of files) {
   if (/^docs\/([^/]+|(specs|adr|research|superpowers\/specs)\/[^/]+)\.md$/.test(rel)) {
     if (!/\|\s*\*\*Doc ID\*\*\s*\|\s*`[^`]+`\s*\|/.test(text)) errors.push(`${rel}: thiếu Doc ID`);
   }
+  const status = text.match(/^\|\s*\*\*Trạng thái\*\*\s*\|(.*)\|\s*$/m)?.[1].trim();
+  if (/^docs\//.test(rel) && rel !== 'docs/PROJECT_STATE.md' && /\*\*Doc ID\*\*/.test(text)) {
+    if (!/^`(DRAFT|IN_REVIEW|APPROVED|DEPRECATED)`$/.test(status ?? '')) {
+      errors.push(`${rel}: trạng thái không hợp lệ ${status ?? '(thiếu)'}`);
+    }
+  }
   const prose = text.replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]+`/g, '');
   for (const [, raw] of prose.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
     if (/^([a-z][a-z0-9+.-]*:|#)/i.test(raw)) continue;

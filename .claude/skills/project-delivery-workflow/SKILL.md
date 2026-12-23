@@ -102,7 +102,9 @@ Khi mục này khác với phần chung ở trên, làm theo mục này.
 - Deploy production, đổi đường dẫn QR `/t/<code>` (`BR-22`).
 - Xóa dữ liệu, migration không tương thích ngược, đổi cài đặt repo.
 - Chốt quyết định mở `OD-*`.
-- Sửa rào chắn: `.github/workflows/`, `scripts/validate-*`, `.gitleaks*`, `package.json` (lệnh `validate*`), `.agents/rules/`, skill này, `AGENTS.md`, `CLAUDE.md`.
-- Thêm hoặc duyệt ADR, chuyển tài liệu từ `DRAFT` sang `APPROVED`.
+- Sửa rào chắn: `.github/workflows/`, `scripts/validate-*`, `.gitleaks*`, `package.json` (lệnh `validate*`), `.agents/rules/`, skill này, `AGENTS.md`, `CLAUDE.md` theo hướng nới lỏng hoặc bỏ kiểm tra.
+- Chuyển tài liệu từ `DRAFT` sang `APPROVED`.
+
+Không cần hỏi (chủ dự án chốt 2026-12-23): merge PR đã đạt luồng trên, kể cả PR thêm ADR, và thêm kiểm tra chặt hơn vào rào chắn.
 
 Giới hạn 30 dòng và luật "xóa lời dặn" ở phần chung không áp dụng cho các bất biến ở `AGENTS.md` mục 2: không được cắt.
