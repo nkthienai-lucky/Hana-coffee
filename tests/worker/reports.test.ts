@@ -248,6 +248,8 @@ describe('chốt ngày và Zalo', () => {
     });
     await runHourly(zaloEnv, tomorrow());
     ok = true;
+    // Lần chạy trước chết giữa chừng: chỗ giữ cũ được lấy lại.
+    await testEnv.DB.prepare('UPDATE report_deliveries SET sent_at = -1').run();
     await runHourly(zaloEnv, tomorrow());
     await runHourly(zaloEnv, tomorrow());
     expect(sent).toHaveLength(2); // lần lỗi và một lần gửi được

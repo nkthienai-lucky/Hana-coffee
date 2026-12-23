@@ -18,13 +18,14 @@ export async function runHourly(env: Env, now = Date.now()): Promise<void> {
 async function sendReport(env: Env, date: string, now: number): Promise<void> {
   const chats = await chatIds(env.DB);
   if (!env.ZALO_BOT_TOKEN || chats.length === 0) return;
-  // Giữ chỗ trước khi gửi (`sent_at = 0`) để hai lần cron chồng nhau không gửi đôi.
+  // Giữ chỗ trước khi gửi (`sent_at` âm = giờ giữ chỗ) để hai lần cron chồng nhau không gửi đôi.
+  // Chỗ giữ quá 10 phút là lần chạy đã chết giữa chừng, được giữ lại.
   const claim = await env.DB.prepare(
-    `INSERT INTO report_deliveries (business_date, attempts, sent_at) VALUES (?1, 1, 0)
-     ON CONFLICT(business_date) DO UPDATE SET attempts = attempts + 1, sent_at = 0
-     WHERE sent_at IS NULL AND attempts < ?2`,
+    `INSERT INTO report_deliveries (business_date, attempts, sent_at) VALUES (?1, 1, -?3)
+     ON CONFLICT(business_date) DO UPDATE SET attempts = attempts + 1, sent_at = -?3
+     WHERE (sent_at IS NULL OR (sent_at < 0 AND -sent_at < ?3 - 600000)) AND attempts < ?2`,
   )
-    .bind(date, MAX_ATTEMPTS)
+    .bind(date, MAX_ATTEMPTS, now)
     .run();
   if (!claim.meta.changes) return;
   const shop = await getSetting(env.DB, 'shop', { name: 'Hana Coffee' });
