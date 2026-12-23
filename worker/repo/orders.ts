@@ -29,7 +29,7 @@ interface LineRow {
  * Hai câu lệnh đọc đơn và dòng món; ghép bằng `toOrders`.
  * `where` là hằng trong code, không bao giờ ghép từ dữ liệu người dùng.
  */
-export function orderStatements(db: D1Database, where: string, ...params: (string | number)[]) {
+function orderStatements(db: D1Database, where: string, ...params: (string | number)[]) {
   const from = `FROM orders o
        LEFT JOIN table_sessions s ON s.id = o.session_id
        LEFT JOIN dining_tables t ON t.id = s.table_id
@@ -61,7 +61,7 @@ export async function selectOrders(
   return toOrders(orders, lines);
 }
 
-export function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
+function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
   const rows = (orders?.results ?? []) as OrderRow[];
   const byOrder = new Map<string, OrderLine[]>();
   for (const l of (lines?.results ?? []) as LineRow[]) {

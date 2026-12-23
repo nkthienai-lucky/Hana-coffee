@@ -87,6 +87,26 @@ describe('gọi món', () => {
     expect(other.body.error?.code).toBe('HC-ORD-308');
   });
 
+  it('phản hồi tạo đơn khớp với đơn đọc lại từ D1', async () => {
+    const cookie = await guestCookie();
+    const created = await call('/guest/orders', {
+      cookie,
+      key: crypto.randomUUID(),
+      json: {
+        items: [
+          { ...cart.items[0], quantity: 2, note: 'ít đá' },
+          { itemId: 'itm_den', optionIds: [], quantity: 1 },
+        ],
+        note: 'mang ra sau',
+        nickname: 'An',
+        expectedTotal: 104000,
+      },
+    });
+    expect(created.status).toBe(201);
+    const stored = (await call('/guest/orders', { cookie })).body as unknown as { orders: Order[] };
+    expect(stored.orders[0]).toEqual(created.body.order);
+  });
+
   it('TC-12: hai lần Nhận cùng lúc chỉ một lần thành công', async () => {
     const created = await call('/guest/orders', {
       cookie: await guestCookie(),

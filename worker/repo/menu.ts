@@ -12,45 +12,53 @@ export async function getMenu(db: D1Database): Promise<Menu> {
   return (await loadMenu(db)).menu;
 }
 
-export function menuStatements(db: D1Database): D1PreparedStatement[] {
-  return [
-    db.prepare('SELECT id, name FROM categories WHERE active = 1 ORDER BY sort_order, id'),
-    db.prepare(
-      `SELECT id, category_id, name, description, image_path, base_price, sold_out
-       FROM items WHERE active = 1 ORDER BY sort_order, id`,
-    ),
-    db.prepare('SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id'),
-    db.prepare('SELECT id, name, min_select, max_select FROM option_groups'),
-    db.prepare(
-      `SELECT id, group_id, name, price_delta, is_default, sold_out
-       FROM options ORDER BY sort_order, id`,
-    ),
-    db.prepare(
-      `SELECT key, value FROM settings WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')`,
-    ),
-  ];
-}
+type Row = Record<string, unknown>;
 
-/** Thực đơn kèm cài đặt cần khi tạo đơn, gói trong một lượt gọi D1. */
+/**
+ * Cả thực đơn trong một giá trị JSON: SQLite gom hàng, Worker chỉ phải xử lý một kết quả
+ * nên tốn ít CPU hơn (ADR-008). Truy vấn con giữ thứ tự hiển thị.
+ */
+export const MENU_JSON = `json_object(
+  'categories', (SELECT json_group_array(json_object('id', id, 'name', name)) FROM
+    (SELECT id, name FROM categories WHERE active = 1 ORDER BY sort_order, id)),
+  'items', (SELECT json_group_array(json_object('id', id, 'category_id', category_id,
+      'name', name, 'description', description, 'image_path', image_path,
+      'base_price', base_price, 'sold_out', sold_out)) FROM
+    (SELECT * FROM items WHERE active = 1 ORDER BY sort_order, id)),
+  'links', (SELECT json_group_array(json_object('item_id', item_id, 'group_id', group_id)) FROM
+    (SELECT item_id, group_id FROM item_option_groups ORDER BY sort_order, group_id)),
+  'groups', (SELECT json_group_array(json_object('id', id, 'name', name,
+      'min_select', min_select, 'max_select', max_select)) FROM option_groups),
+  'options', (SELECT json_group_array(json_object('id', id, 'group_id', group_id, 'name', name,
+      'price_delta', price_delta, 'is_default', is_default, 'sold_out', sold_out)) FROM
+    (SELECT * FROM options ORDER BY sort_order, id)),
+  'settings', (SELECT json_group_array(json_object('key', key, 'value', value)) FROM settings
+    WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')))`;
+
+/** Thực đơn kèm cài đặt cần khi tạo đơn. */
 export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff: string }> {
-  return parseMenu(await db.batch<Record<string, unknown>>(menuStatements(db)));
+  const doc = await db.prepare(`SELECT ${MENU_JSON} AS doc`).first<string>('doc');
+  return parseMenu(doc ?? '{}');
 }
 
-export function parseMenu(results: D1Result<Record<string, unknown>>[]): {
-  menu: Menu;
-  dayCutoff: string;
-} {
-  const [categories, items, links, groups, options, settings] = results;
+export function parseMenu(doc: string): { menu: Menu; dayCutoff: string } {
+  const {
+    categories = [],
+    items = [],
+    links = [],
+    groups = [],
+    options = [],
+    settings = [],
+  } = JSON.parse(doc) as Partial<
+    Record<'categories' | 'items' | 'links' | 'groups' | 'options' | 'settings', Row[]>
+  >;
 
   const stored = new Map(
-    (settings?.results ?? []).map((s) => [
-      s['key'] as string,
-      JSON.parse(s['value'] as string) as unknown,
-    ]),
+    settings.map((s) => [s['key'] as string, JSON.parse(s['value'] as string) as unknown]),
   );
 
   const groupById = new Map<string, MenuOptionGroup>(
-    (groups?.results ?? []).map((g) => [
+    groups.map((g) => [
       g['id'] as string,
       {
         id: g['id'] as string,
@@ -61,7 +69,7 @@ export function parseMenu(results: D1Result<Record<string, unknown>>[]): {
       },
     ]),
   );
-  for (const o of options?.results ?? []) {
+  for (const o of options) {
     groupById.get(o['group_id'] as string)?.options.push({
       id: o['id'] as string,
       name: o['name'] as string,
@@ -77,7 +85,7 @@ export function parseMenu(results: D1Result<Record<string, unknown>>[]): {
     imagePath: i['image_path'] as string | null,
     basePrice: i['base_price'] as number,
     soldOut: i['sold_out'] === 1,
-    optionGroups: (links?.results ?? [])
+    optionGroups: links
       .filter((l) => l['item_id'] === i['id'])
       .flatMap((l) => groupById.get(l['group_id'] as string) ?? []),
   });
@@ -85,10 +93,10 @@ export function parseMenu(results: D1Result<Record<string, unknown>>[]): {
   const menu: Menu = {
     shop: (stored.get('shop') as Menu['shop'] | undefined) ?? { name: 'Hana Coffee' },
     acceptingOrders: (stored.get('accepting_orders') as boolean | undefined) ?? false,
-    categories: (categories?.results ?? []).map((c) => ({
+    categories: categories.map((c) => ({
       id: c['id'] as string,
       name: c['name'] as string,
-      items: (items?.results ?? []).filter((i) => i['category_id'] === c['id']).map(toItem),
+      items: items.filter((i) => i['category_id'] === c['id']).map(toItem),
     })),
   };
   return { menu, dayCutoff: (stored.get('day_cutoff') as string | undefined) ?? '04:00' };

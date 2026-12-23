@@ -3,8 +3,8 @@ import { businessDate } from '../../shared/businessDate';
 import { AppError } from '../../shared/errors';
 import { orderTotal, unitPrice } from '../../shared/price';
 import type { CreateOrderInput } from '../../shared/schemas';
-import { menuStatements, parseMenu } from '../repo/menu';
-import { orderStatements, selectOrders, toOrders } from '../repo/orders';
+import { MENU_JSON, parseMenu } from '../repo/menu';
+import { selectOrders } from '../repo/orders';
 
 const MAX_PENDING_PER_TABLE = 3; // BR-13
 const MAX_ORDERS_PER_10_MIN = 10; // BR-13
@@ -56,6 +56,12 @@ function priceLines(menu: Menu, input: CreateOrderInput) {
   return found.map((f) => priceLine(f.item, f.line));
 }
 
+interface InsertedRow {
+  order_no: number;
+  payment_status: Order['paymentStatus'];
+  discount: number;
+}
+
 async function findByKey(db: D1Database, key: string, guestId: string): Promise<Order | null> {
   const row = await db
     .prepare('SELECT id, guest_id FROM orders WHERE idempotency_key = ?')
@@ -74,32 +80,39 @@ export async function createGuestOrder(
   input: CreateOrderInput,
   now = Date.now(),
 ): Promise<{ order: Order; created: boolean }> {
-  // Một lượt đọc cho khóa lặp, bàn và thực đơn: mỗi lượt gọi D1 đều tốn CPU (ADR-008).
-  const [previous, tables, ...menuResults] = await db.batch<Record<string, unknown>>([
-    db.prepare('SELECT 1 FROM orders WHERE idempotency_key = ?').bind(key),
-    db
-      .prepare('SELECT id FROM dining_tables WHERE qr_code = ? AND active = 1')
-      .bind(guest.tableCode),
-    ...menuStatements(db),
-  ]);
-  if (previous?.results.length) {
+  // Một câu lệnh cho khóa lặp, bàn và thực đơn: mỗi câu lệnh D1 đều tốn CPU (ADR-008).
+  const read = await db
+    .prepare(
+      `SELECT EXISTS (SELECT 1 FROM orders WHERE idempotency_key = ?1) AS used,
+         (SELECT json_object('id', id, 'name', name) FROM dining_tables
+          WHERE qr_code = ?2 AND active = 1) AS dining_table,
+         ${MENU_JSON} AS menu`,
+    )
+    .bind(key, guest.tableCode)
+    .first<{ used: number; dining_table: string | null; menu: string }>();
+  if (!read) throw new AppError('HC-SYS-901');
+  if (read.used) {
     const existing = await findByKey(db, key, guest.guestId);
     if (existing) return { order: existing, created: false };
   }
-  const tableId = tables?.results[0]?.['id'] as string | undefined;
-  if (!tableId) throw new AppError('HC-TBL-201');
-  const { menu, dayCutoff } = parseMenu(menuResults);
+  if (!read.dining_table) throw new AppError('HC-TBL-201');
+  const table = JSON.parse(read.dining_table) as { id: string; name: string };
+  const { menu, dayCutoff } = parseMenu(read.menu);
   if (!menu.acceptingOrders) throw new AppError('HC-ORD-301');
 
-  const lines = priceLines(menu, input);
+  const lines = priceLines(menu, input).map((l) => ({
+    ...l,
+    lineId: `oit_${crypto.randomUUID()}`,
+    unitPrice: unitPrice(l),
+  }));
   const total = orderTotal(lines);
   if (total !== input.expectedTotal) throw new AppError('HC-ORD-304', { total }); // BR-01
 
   const date = businessDate(now, dayCutoff);
   const id = `ord_${crypto.randomUUID()}`;
-  const limits = [tableId, MAX_PENDING_PER_TABLE, now - 10 * 60_000, MAX_ORDERS_PER_10_MIN];
+  const limits = [table.id, MAX_PENDING_PER_TABLE, now - 10 * 60_000, MAX_ORDERS_PER_10_MIN];
 
-  // Ghi và đọc lại trong một batch. Điều kiện BR-13 được kiểm ngay trong batch nên gửi song song
+  // Ghi trong một batch. Điều kiện BR-13 được kiểm ngay trong batch nên gửi song song
   // không lọt, và đơn bị chặn không tiêu số đơn hay mở phiên bàn.
   const writes = [
     // BR-24: chỉ mục duy nhất giữ tối đa một phiên mở mỗi bàn
@@ -122,7 +135,8 @@ export async function createGuestOrder(
          SELECT ?5, ?6, (SELECT last_no FROM counters WHERE business_date = ?6), 'QR', 'DINE_IN',
            (SELECT id FROM table_sessions WHERE table_id = ?1 AND closed_at IS NULL),
            ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?12
-         WHERE ${WITHIN_LIMITS}`,
+         WHERE ${WITHIN_LIMITS}
+         RETURNING order_no, payment_status, discount`,
       )
       .bind(
         ...limits,
@@ -135,48 +149,60 @@ export async function createGuestOrder(
         key,
         now,
       ),
-    ...lines.map((l) =>
-      db
-        .prepare(
-          `INSERT INTO order_items (id, order_id, item_id, name, options, unit_price, quantity, note)
-             SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
-             WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?2)`,
-        )
-        .bind(
-          `oit_${crypto.randomUUID()}`,
-          id,
-          l.itemId,
-          l.name,
-          JSON.stringify(l.options),
-          unitPrice(l),
-          l.quantity,
-          l.note,
-        ),
-    ),
+    // Một câu lệnh cho mọi dòng món.
+    db
+      .prepare(
+        `INSERT INTO order_items (id, order_id, item_id, name, options, unit_price, quantity, note)
+         SELECT value->>'lineId', ?1, value->>'itemId', value->>'name', value->>'options',
+           value->>'unitPrice', value->>'quantity', value->>'note'
+         FROM json_each(?2) WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?1)`,
+      )
+      .bind(id, JSON.stringify(lines.map((l) => ({ ...l, options: JSON.stringify(l.options) })))),
     db
       .prepare(
         `INSERT INTO order_events (order_id, type, to_value, actor, created_at)
-           SELECT id, 'STATUS', 'PENDING', 'guest', ?2 FROM orders WHERE id = ?1`,
+         SELECT id, 'STATUS', 'PENDING', 'guest', ?2 FROM orders WHERE id = ?1`,
       )
       .bind(id, now),
-    ...orderStatements(db, 'o.id = ?', id),
   ];
 
-  let order: Order | undefined;
+  let row: InsertedRow | undefined;
   try {
-    const results = await db.batch(writes);
-    const [rows, items] = results.slice(-2);
-    [order] = toOrders(rows, items);
+    const results = await db.batch<InsertedRow>(writes);
+    row = results[2]?.results[0];
   } catch (error) {
     // Yêu cầu song song cùng khóa đã thắng: trả đơn của nó (BR-06).
     const winner = await findByKey(db, key, guest.guestId);
     if (winner) return { order: winner, created: false };
     throw error;
   }
-  if (!order) {
+  if (!row) {
     const winner = await findByKey(db, key, guest.guestId);
     if (winner) return { order: winner, created: false };
     throw new AppError('HC-ORD-306');
   }
+  // Dựng phản hồi từ dữ liệu vừa ghi, không đọc lại.
+  const order: Order = {
+    id,
+    orderNo: row.order_no,
+    tableName: table.name,
+    serviceType: 'DINE_IN',
+    status: 'PENDING',
+    paymentStatus: row.payment_status,
+    subtotal: total,
+    discount: row.discount,
+    total,
+    note: input.note ?? null,
+    nickname: input.nickname ?? null,
+    createdAt: now,
+    updatedAt: now,
+    items: lines.map((l) => ({
+      name: l.name,
+      options: l.options,
+      unitPrice: l.unitPrice,
+      quantity: l.quantity,
+      note: l.note,
+    })),
+  };
   return { order, created: true };
 }
