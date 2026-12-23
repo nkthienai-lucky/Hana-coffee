@@ -11,6 +11,7 @@ interface OrderRow {
   payment_status: Order['paymentStatus'];
   subtotal: number;
   discount: number;
+  promotion_name: string | null;
   total: number;
   note: string | null;
   nickname: string | null;
@@ -39,7 +40,7 @@ function orderStatements(db: D1Database, where: string, ...params: (string | num
     db
       .prepare(
         `SELECT o.id, o.order_no, t.name AS table_name, t.id AS table_id, o.service_type, o.status, o.payment_status,
-              o.subtotal, o.discount, o.total, o.note, o.nickname, o.created_at, o.updated_at
+              o.subtotal, o.discount, o.promotion_name, o.total, o.note, o.nickname, o.created_at, o.updated_at
        ${from}`,
       )
       .bind(...params),
@@ -86,6 +87,7 @@ function toOrders(orders?: D1Result, lines?: D1Result): Order[] {
     paymentStatus: o.payment_status,
     subtotal: o.subtotal,
     discount: o.discount,
+    promotionName: o.promotion_name,
     total: o.total,
     note: o.note,
     nickname: o.nickname,

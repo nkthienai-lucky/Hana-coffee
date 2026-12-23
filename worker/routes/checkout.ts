@@ -1,6 +1,14 @@
+import { quoteCart } from '../domain/quote';
 import { Hono, type Context } from 'hono';
 import { AppError } from '../../shared/errors';
-import { confirmSchema, counterOrderSchema, moveSchema, paymentSchema } from '../../shared/schemas';
+import {
+  confirmSchema,
+  counterOrderSchema,
+  moveSchema,
+  paymentSchema,
+  discountSchema,
+  quoteSchema,
+} from '../../shared/schemas';
 import { requireAdmin } from '../auth/access';
 import { createCounterOrder } from '../domain/counterOrder';
 import { body, type App } from '../http';
@@ -97,4 +105,25 @@ checkout.post('/sessions/:id/move', async (c) => {
   if (!done) throw new AppError('HC-TBL-203');
   c.executionCtx.waitUntil(notifyAll(c.env, 'shop.changed'));
   return c.json({ ok: true });
+});
+
+checkout.post('/quote', async (c) =>
+  c.json(await quoteCart(c.env.DB, await body(c, quoteSchema, 'HC-ORD-302'))),
+);
+
+checkout.post('/orders/:id/discount', async (c) => {
+  const who = await requireAdmin(c);
+  const id = c.req.param('id');
+  const { amount, reason } = await body(c, discountSchema);
+  if (!(await repo.discountOrder(c.env.DB, id, amount, reason, who, Date.now()))) {
+    throw new AppError('HC-ORD-309');
+  }
+  await changed(c, [id]);
+  return c.json({ ok: true });
+});
+
+checkout.get('/print/:kind{orders|sessions}/:id', async (c) => {
+  const slip = await repo.slip(c.env.DB, c.req.param('kind'), c.req.param('id'));
+  if (!slip) throw new AppError('HC-SYS-905');
+  return c.json(slip);
 });

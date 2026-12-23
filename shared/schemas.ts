@@ -17,6 +17,7 @@ export const createOrderSchema = z.strictObject({
     .max(20),
   note: z.string().max(200).optional(),
   nickname: z.string().max(20).optional(),
+  promoCode: z.string().max(20).optional(),
   expectedTotal: z.int().min(0),
 });
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
@@ -100,6 +101,7 @@ export const counterOrderSchema = z
     items: orderFields.items,
     note: orderFields.note,
     nickname: orderFields.nickname,
+    promoCode: orderFields.promoCode,
   })
   // Tại bàn phải có bàn, mang đi thì không.
   .refine((o) => (o.serviceType === 'DINE_IN') === (o.tableId !== undefined));
@@ -121,3 +123,34 @@ export const settingsSchema = z.strictObject({
     })
     .nullable(),
 });
+
+const epoch = z.int().min(0).nullable().optional();
+const minuteOfDay = z.int().min(0).max(1440).nullable().optional();
+
+export const promotionSchema = z.strictObject({
+  name,
+  kind: z.enum(['PERCENT', 'AMOUNT']),
+  value: z.int().min(1).max(10_000_000),
+  minTotal: money.optional(),
+  code: z
+    .string()
+    .regex(/^[A-Z0-9]{3,20}$/)
+    .nullable()
+    .optional(),
+  startsAt: epoch,
+  endsAt: epoch,
+  daysMask: z.int().min(1).max(127).optional(),
+  fromMinute: minuteOfDay,
+  toMinute: minuteOfDay,
+  active: z.boolean().optional(),
+});
+
+export const quoteSchema = z.strictObject({
+  items: createOrderSchema.shape.items,
+  promoCode: z.string().max(20).optional(),
+});
+export const discountSchema = z.strictObject({
+  amount: z.int().min(0).max(100_000_000),
+  reason: z.enum(['COMPLAINT', 'REGULAR', 'OTHER']),
+});
+export const callSchema = z.strictObject({ kind: z.enum(['STAFF', 'BILL']) });

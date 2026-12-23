@@ -111,6 +111,8 @@ Quyền "Admin" chấp nhận `hc_owner`, hoặc `hc_device` kèm `hc_admin`; th
 | `counter/orders` | `{serviceType, tableId?, items, note?, nickname?, promoCode?}` và `Idempotency-Key`; `tableId` bắt buộc khi `DINE_IN`, cấm khi `TAKEAWAY` | `{order}` |
 | `GET counter/tables` | — | `{tables: [{id, name, session: {id, openedAt} \| null, orders}], takeaway: orders, payments: [{id, payCode, method, amount, status, vietQr, orderIds}]}` |
 | `counter/sessions/:id/move` | `{tableId, merge?}`; bàn đích có khách mà thiếu `merge` thì `HC-TBL-203` | `{ok}` |
+| `counter/print/*` | — | `{shopName, title, orders}` |
+| `counter/orders/:id/discount` | `{amount, reason: "COMPLAINT" \| "REGULAR" \| "OTHER"}` | `{ok}` |
 | `counter/orders/:id/transition` | `{from, to, reason?}` | `{order}` |
 | `guest/orders/:id/cancel` | không có thân; server ghi `cancel_reason = 'GUEST_CANCELLED'` | `{order}` |
 | `counter/payments` | `{orderIds, method: "CASH" \| "BANK_MANUAL"}` | `201 {payment: {id, payCode, method, amount, status, vietQr}}`; `vietQr` là `null` khi tiền mặt |

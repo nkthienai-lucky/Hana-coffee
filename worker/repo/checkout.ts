@@ -1,5 +1,5 @@
 /** SQL bàn, phiên và thu tiền. Mọi giá trị đều bind; điều kiện nằm ngay trong câu ghi. */
-import type { Checkout, Payment } from '../../shared/api';
+import type { Checkout, Payment, Slip } from '../../shared/api';
 import type { BankAccount } from '../../shared/api';
 import { buildVietQr } from '../../shared/vietqr';
 import { getSetting } from './menu';
@@ -295,4 +295,49 @@ export async function saveBank(
       )
       .bind(actor, JSON.stringify(detail), now),
   ]);
+}
+
+/** Giảm tay (BR-27): chỉ đơn chưa trả, không nằm trong khoản đang chờ; thay khuyến mãi đang áp. */
+export async function discountOrder(
+  db: D1Database,
+  orderId: string,
+  amount: number,
+  reason: string,
+  actor: string,
+  now: number,
+): Promise<boolean> {
+  const allowed = `id = ?1 AND status <> 'CANCELLED' AND payment_status = 'UNPAID' AND ?2 <= subtotal
+    AND NOT EXISTS (SELECT 1 FROM payment_orders po JOIN payments p ON p.id = po.payment_id
+      WHERE po.order_id = ?1 AND p.status = 'WAITING')`;
+  const [, updated] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO order_events (order_id, type, from_value, to_value, actor, reason, created_at)
+         SELECT id, 'DISCOUNT', discount, ?2, ?3, ?4, ?5 FROM orders WHERE ${allowed}`,
+      )
+      .bind(orderId, amount, actor, reason, now),
+    db
+      .prepare(
+        `UPDATE orders SET discount = ?2, total = subtotal - ?2, promotion_id = NULL,
+           promotion_name = CASE WHEN ?2 > 0 THEN 'Giảm tay' END,
+           payment_status = CASE WHEN subtotal = ?2 THEN 'PAID' ELSE payment_status END,
+           updated_at = ?3
+         WHERE ${allowed}`,
+      )
+      .bind(orderId, amount, now),
+  ]);
+  return Boolean(updated?.meta.changes);
+}
+
+/** Dữ liệu phiếu lấy từ đơn đã lưu, in lại không đổi số (BR-31). */
+export async function slip(db: D1Database, kind: string, id: string): Promise<Slip | null> {
+  const orders = await selectOrders(
+    db,
+    kind === 'sessions' ? "s.id = ? AND o.status <> 'CANCELLED' ORDER BY o.created_at" : 'o.id = ?',
+    id,
+  );
+  const [first] = orders;
+  if (!first) return null;
+  const shop = await getSetting(db, 'shop', { name: 'Hana Coffee' });
+  return { shopName: shop.name, title: first.tableName ?? 'Mang đi', orders };
 }

@@ -2,6 +2,7 @@ import { applyD1Migrations, type D1Migration } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Checkout, Order, Payment } from '../../shared/api';
+import { sign } from '../../worker/session';
 
 const ORIGIN = 'https://hana.test';
 const testEnv = env as unknown as {
@@ -70,12 +71,14 @@ beforeEach(async () => {
   for (const table of [
     'payment_orders',
     'payments',
+    'table_calls',
     'order_events',
     'order_items',
     'orders',
     'table_sessions',
     'counters',
     'audit_log',
+    'promotions',
     'devices',
     'staff',
   ]) {
@@ -208,6 +211,77 @@ describe('hoàn tiền và khoản đã hủy', () => {
       "SELECT count(*) AS n FROM audit_log WHERE action = 'VOID'",
     ).first('n');
     expect(voids).toBe(1);
+  });
+});
+
+describe('khuyến mãi, giảm tay, gọi nhân viên', () => {
+  const promo = (value: number, code: string | null = null) =>
+    testEnv.DB.prepare(
+      `INSERT INTO promotions (id, name, kind, value, code) VALUES (?, 'KM', 'PERCENT', ?, ?)`,
+    )
+      .bind(crypto.randomUUID(), value, code)
+      .run();
+  const guest = async () =>
+    (await call('POST', '/guest/enter', { code: 'dev-table-1-9fK2mQ7x' }, { cookie: '' })).cookie;
+
+  it('TC-32: đơn lưu tiền giảm do server tính; báo giá và mã sai', async () => {
+    await promo(10);
+    const cookie = await guest();
+    const quote = await call('POST', '/guest/quote', { items }, { cookie });
+    expect(quote.body).toMatchObject({ subtotal: 20000, discount: 2000, total: 18000 });
+    const order = await call('POST', '/guest/orders', { items, expectedTotal: 18000 }, { cookie });
+    expect(order.body.order).toMatchObject({ discount: 2000, total: 18000, promotionName: 'KM' });
+    const wrong = await call('POST', '/guest/quote', { items, promoCode: 'SAI' }, { cookie });
+    expect(wrong.body.error?.code).toBe('HC-PRM-601');
+  });
+
+  it('giảm 100% thì đơn 0đ được coi là đã trả', async () => {
+    await promo(100);
+    const order = await dineIn();
+    expect(order).toMatchObject({ total: 0, paymentStatus: 'PAID' });
+  });
+
+  it('TC-33: giảm tay cần mã admin và chỉ cho đơn chưa trả', async () => {
+    const order = await dineIn();
+    const discount = { amount: 5000, reason: 'REGULAR' };
+    const denied = await call('POST', `/counter/orders/${order.id}/discount`, discount);
+    expect(denied.body.error?.code).toBe('HC-AUTH-104');
+
+    const id = await testEnv.DB.prepare('SELECT id FROM devices').first<string>('id');
+    const admin = `${device}; hc_admin=${await sign('test-session-secret', {
+      kind: 'admin',
+      deviceId: id ?? '',
+      exp: Date.now() + 60_000,
+    })}`;
+    const give = (amount: number) =>
+      call(
+        'POST',
+        `/counter/orders/${order.id}/discount`,
+        { amount, reason: 'REGULAR' },
+        { cookie: admin },
+      );
+    expect((await give(50_000)).body.error?.code).toBe('HC-ORD-309');
+    expect((await give(5000)).status).toBe(200);
+    expect((await state()).tables[0]?.orders[0]).toMatchObject({ discount: 5000, total: 15000 });
+    await confirm(((await pay([order])).body.payment as Payment).id);
+    expect((await give(1000)).body.error?.code).toBe('HC-ORD-309');
+    const events = await testEnv.DB.prepare(
+      "SELECT count(*) AS n FROM order_events WHERE type = 'DISCOUNT'",
+    ).first('n');
+    expect(events).toBe(1);
+  });
+
+  it('TC-38: gọi 5 lần vẫn một yêu cầu đang chờ; quầy xử lý thì hết', async () => {
+    const cookie = await guest();
+    for (let i = 0; i < 5; i += 1) {
+      expect((await call('POST', '/guest/calls', { kind: 'STAFF' }, { cookie })).status).toBe(200);
+    }
+    const board = async () =>
+      (await call('GET', '/counter/board')).body as unknown as { calls: { id: string }[] };
+    const calls = (await board()).calls;
+    expect(calls).toHaveLength(1);
+    await call('POST', `/counter/calls/${calls[0]?.id ?? ''}/done`);
+    expect((await board()).calls).toHaveLength(0);
   });
 });
 

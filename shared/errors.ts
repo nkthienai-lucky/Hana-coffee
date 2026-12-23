@@ -27,6 +27,8 @@ export const ERRORS = {
   'HC-ORD-305': { status: 409, message: 'Đơn vừa được cập nhật ở máy khác.' },
   'HC-ORD-306': { status: 429, message: 'Bàn đang có nhiều đơn chờ, đợi quán nhận nhé.' },
   'HC-ORD-308': { status: 409, message: 'Đơn chưa gửi được, hãy thử lại từ giỏ hàng.' },
+  'HC-ORD-309': { status: 409, message: 'Không giảm được đơn này.' },
+  'HC-PRM-601': { status: 409, message: 'Mã giảm giá không dùng được.' },
   'HC-SYS-901': { status: 500, message: 'Có lỗi, vui lòng thử lại.' },
   'HC-SYS-903': { status: 400, message: 'Yêu cầu chưa hợp lệ.' },
   'HC-SYS-904': { status: 403, message: 'Yêu cầu bị từ chối.' },

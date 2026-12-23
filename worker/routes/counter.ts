@@ -1,3 +1,4 @@
+import { finishCall, openCalls } from '../repo/calls';
 import { Hono } from 'hono';
 import type { Board } from '../../shared/api';
 import { AppError } from '../../shared/errors';
@@ -28,10 +29,16 @@ counter.get('/board', async (c) => {
   );
   const board: Board = {
     acceptingOrders: await getSetting(c.env.DB, 'accepting_orders', false),
-    calls: [], // FR-13 thuộc M1
+    calls: await openCalls(c.env.DB),
     orders,
   };
   return c.json(board);
+});
+
+counter.post('/calls/:id/done', async (c) => {
+  await finishCall(c.env.DB, c.req.param('id'), Date.now());
+  c.executionCtx.waitUntil(notify(c.env, 'call.changed', '', null));
+  return c.json({ ok: true });
 });
 
 counter.post('/orders/:id/transition', async (c) => {

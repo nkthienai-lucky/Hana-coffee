@@ -111,5 +111,34 @@ test('TC-18, TC-19: quầy tạo đơn mang đi và thu tiền mặt', async ({ 
     .check();
   await bill.getByRole('button', { name: 'Tiền mặt' }).click();
   await bill.getByRole('button', { name: 'Đã nhận 30.000đ' }).click();
-  await expect(bill.getByText(`Đơn #${orderNo}`)).toBeHidden();
+  await expect(
+    bill.locator('label', { hasText: new RegExp(`Đơn #${orderNo}(?!\\d)`) }),
+  ).toHaveCount(0);
+});
+
+test('TC-37, TC-38: khách gọi nhân viên; quầy xử lý và mở phiếu pha', async ({ browser }) => {
+  const counter = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+
+  await guest.goto('/t/dev-table-3-Hq6tBd3w');
+  await guest.getByRole('button', { name: 'Xin tính tiền' }).click();
+  await expect(guest.getByText('Đã báo quán')).toBeVisible();
+  const call = counter.getByText('Bàn 3: xin tính tiền');
+  await expect(call).toBeVisible({ timeout: 4_000 });
+  await counter.getByRole('button', { name: 'Đã xử lý' }).click();
+  await expect(call).toBeHidden();
+
+  await guest.getByRole('button', { name: 'Thêm Trà chanh' }).click();
+  await guest.getByRole('button', { name: /Gửi đơn/ }).click();
+  const heading = await guest.getByTestId('my-order').first().innerText();
+  const orderNo = /#(\d+)/.exec(heading)?.[1] ?? '';
+  await counter.getByRole('button', { name: `In phiếu pha chế đơn ${orderNo}` }).click();
+  const slip = counter.getByTestId('slip');
+  await expect(slip).toContainText('PHIẾU PHA CHẾ');
+  await expect(slip).toContainText('1 Trà chanh');
+  await expect(slip).not.toContainText('đ ');
 });

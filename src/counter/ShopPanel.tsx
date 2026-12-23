@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Menu } from '../../shared/api';
 import { api, ApiError, errorText } from '../api';
 import MenuAdmin from '../menu/MenuAdmin';
+import PromoAdmin from '../menu/PromoAdmin';
 import TablesAdmin from '../menu/TablesAdmin';
 
 const toggle = (off: boolean) => `rounded border px-3 py-2 ${off ? 'bg-amber-100' : ''}`;
@@ -102,6 +103,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
           </button>
           <MenuAdmin onError={fail} />
           <TablesAdmin onError={fail} />
+          <PromoAdmin onError={fail} />
         </>
       ) : (
         <form
