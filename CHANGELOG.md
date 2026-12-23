@@ -9,6 +9,7 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - Chuẩn hoá tài liệu: trạng thái `DRAFT`, hợp đồng API và schema (`pairing_codes`, `payments.note`), mã lỗi mới, `TC-30`, `TC-31`, chốt ngày bằng cron, cổng `e2e` từ `M0`.
 
 ### Added
+- `validate:docs` kiểm giá trị trạng thái của tài liệu; skill quy trình cho phép tự merge PR đạt luồng, kể cả PR thêm ADR.
 - Bộ tài liệu nền `v1.0`: PRD, quy trình vận hành, UX, kiến trúc, dữ liệu, triển khai, lộ trình, 7 đặc tả, 5 ADR.
 - Báo cáo nghiên cứu khả thi 0đ (`RES-01`).
 - Schema D1 v1 và script kiểm ràng buộc, kiểm chuỗi VietQR mẫu.
