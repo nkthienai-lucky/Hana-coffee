@@ -33,6 +33,8 @@
 | `M2` Tự động hơn | `COMPLETED` | [SPEC-QA-01 §4](specs/qa-and-test-spec.md) |
 | `M3` Mở rộng | `COMPLETED` | Đặc tả riêng khi tới |
 
+Các cột mốc đóng ngày 2026-12-23 theo quyết định của chủ dự án, **không qua đủ cổng nghiệm thu** (phần chưa kiểm ở §1). `FR-12` và `FR-20` không nằm trong phần đã đóng.
+
 ## 4. Trạng thái tính năng
 
 | Mã | Tính năng | Cột mốc | Trạng thái |
@@ -50,12 +52,12 @@ Cột "Mặc định" là giá trị docs đang dùng. Nếu bạn không đổi
 | Mã | Câu hỏi | Mặc định | Hạn chốt |
 | :--- | :--- | :--- | :--- |
 | **OD-01** | Mô hình có đúng là một quán có bàn, kèm mang đi? | Đã chốt 2026-12-22: khách gọi qua QR bàn và nhân viên nhập đơn tại quầy | Đã chốt |
-| **OD-02** | Khách trả trước hay trả sau? | Đã chốt 2026-12-23: `M1` chỉ trả sau (`POSTPAY`); trả trước làm ở `M2` cùng `FR-12` | Đã chốt |
-| **OD-03** | Ngân hàng nhận tiền và cách tự xác nhận? | Xác nhận tay ở `M1`; payOS nếu dùng được KienlongBank hoặc MSB | Trước `M2` |
+| **OD-02** | Khách trả trước hay trả sau? | Đã chốt 2026-12-23: `M1` chỉ trả sau (`POSTPAY`); trả trước làm cùng `FR-12` (đang hoãn) | Đã chốt |
+| **OD-03** | Ngân hàng nhận tiền và cách tự xác nhận? | Xác nhận tay ở `M1`; payOS nếu dùng được KienlongBank hoặc MSB | Khi làm `FR-12` |
 | **OD-04** | Dùng `*.workers.dev` hay tên miền riêng? | `*.workers.dev` | **Trước khi in QR** |
 | **OD-05** | Doanh thu năm có vượt 1 tỷ đồng? | Chưa; app không xuất hóa đơn điện tử | Trước khi chạy thật |
 | **OD-06** | Tên và thương hiệu | Hana Coffee, lấy theo tên repo (2026-12-22) | Xác nhận trước khi in QR |
-| **OD-07** | Giờ chốt ngày kinh doanh | 04:00 | Trước `M1` |
+| **OD-07** | Giờ chốt ngày kinh doanh | 04:00 | Trước khi chạy thật |
 
 ## 6. Số đo
 Chỉ ghi số đã đo trực tiếp, kèm Git SHA và nơi lưu kết quả.
