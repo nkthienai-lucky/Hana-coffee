@@ -10,11 +10,20 @@ const toBase64Url = (bytes: Uint8Array): string =>
 const fromBase64Url = (text: string): Uint8Array =>
   Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 
-const hmacKey = (secret: string): Promise<CryptoKey> =>
-  crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
-    'sign',
-    'verify',
-  ]);
+// Giữ khóa đã nạp trong isolate để không nạp lại ở mỗi request.
+let cached: { secret: string; key: CryptoKey } | undefined;
+
+async function hmacKey(secret: string): Promise<CryptoKey> {
+  if (cached?.secret !== secret) {
+    const algorithm = { name: 'HMAC', hash: 'SHA-256' };
+    const key = await crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, [
+      'sign',
+      'verify',
+    ]);
+    cached = { secret, key };
+  }
+  return cached.key;
+}
 
 export interface GuestSession {
   kind: 'guest';

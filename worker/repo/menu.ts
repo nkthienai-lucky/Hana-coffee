@@ -12,11 +12,8 @@ export async function getMenu(db: D1Database): Promise<Menu> {
   return (await loadMenu(db)).menu;
 }
 
-/** Thực đơn kèm cài đặt cần khi tạo đơn, gói trong một lượt gọi D1. */
-export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff: string }> {
-  const [categories, items, links, groups, options, settings] = await db.batch<
-    Record<string, unknown>
-  >([
+export function menuStatements(db: D1Database): D1PreparedStatement[] {
+  return [
     db.prepare('SELECT id, name FROM categories WHERE active = 1 ORDER BY sort_order, id'),
     db.prepare(
       `SELECT id, category_id, name, description, image_path, base_price, sold_out
@@ -31,7 +28,19 @@ export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff:
     db.prepare(
       `SELECT key, value FROM settings WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')`,
     ),
-  ]);
+  ];
+}
+
+/** Thực đơn kèm cài đặt cần khi tạo đơn, gói trong một lượt gọi D1. */
+export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff: string }> {
+  return parseMenu(await db.batch<Record<string, unknown>>(menuStatements(db)));
+}
+
+export function parseMenu(results: D1Result<Record<string, unknown>>[]): {
+  menu: Menu;
+  dayCutoff: string;
+} {
+  const [categories, items, links, groups, options, settings] = results;
 
   const stored = new Map(
     (settings?.results ?? []).map((s) => [

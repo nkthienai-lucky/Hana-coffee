@@ -10,6 +10,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 - Khung React, Hono, D1, Durable Object `ShopHub`; luồng khách gọi món đến màn quầy.
 - CI: lint, kiểm kiểu, audit, test, cổng bundle, e2e `TC-10`.
 - Số đo staging đầu tiên (`RES-03`).
+- Tạo đơn còn hai lượt gọi D1 (#19).
+- Sửa: đơn bị chặn không còn tiêu số đơn hay mở phiên bàn rỗng (#17).
 - Sửa: thông báo "Đã gửi, chờ quán nhận" tự mất khi đơn đổi trạng thái (#20).
 - Cổng `deploy-staging` chạy khi vào `main`: thiếu secret thì đỏ, deploy xong phải thấy đúng commit ở `/api/health`.
 
