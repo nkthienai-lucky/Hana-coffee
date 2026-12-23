@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DailyReport, Order, Payment, ShiftSummary } from '../../shared/api';
 import { businessDate } from '../../shared/businessDate';
 import { runHourly } from '../../worker/cron';
+import { transitionOrder } from '../../worker/domain/transition';
 import type { Env } from '../../worker/env';
 import { sign } from '../../worker/session';
 
@@ -121,6 +122,21 @@ describe('hủy đơn và hoàn tiền', () => {
     expect(done.body.order?.status).toBe('CANCELLED');
     const again = await call('POST', `/guest/orders/${order.id}/cancel`, undefined, mine);
     expect(again.body.error?.code).toBe('HC-ORD-305');
+
+    // Tiền vừa được thu ngay trước khi câu hủy chạy: đơn không bị hủy.
+    const second = (await call('POST', '/guest/orders', { items, expectedTotal: 20000 }, mine)).body
+      .order as Order;
+    await testEnv.DB.prepare("UPDATE orders SET payment_status = 'PAID' WHERE id = ?")
+      .bind(second.id)
+      .run();
+    await expect(
+      transitionOrder(
+        testEnv.DB,
+        second.id,
+        { from: 'PENDING', to: 'CANCELLED', reason: 'GUEST_CANCELLED' },
+        { role: 'guest', id: 'guest' },
+      ),
+    ).rejects.toMatchObject({ code: 'HC-ORD-305' });
   });
 
   it('TC-23, TC-24, TC-35: hoàn tiền, báo cáo, CSV và ca khớp tính tay', async () => {
@@ -236,5 +252,6 @@ describe('chốt ngày và Zalo', () => {
     await runHourly(zaloEnv, tomorrow());
     expect(sent).toHaveLength(2); // lần lỗi và một lần gửi được
     expect(sent[1]).toContain('Doanh thu: 20.000đ');
+    expect((await call('GET', '/owner/reports/daily?date=2026-02-31')).status).toBe(400);
   });
 });

@@ -43,7 +43,9 @@ ownerReports.get('/reports/daily', async (c) => {
   await requireAdmin(c);
   const cutoff = await getSetting(c.env.DB, 'day_cutoff', '04:00');
   const date = c.req.query('date') ?? businessDate(Date.now(), cutoff);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+  // Ngày không tồn tại (31/02) bị từ chối thay vì trôi sang tháng sau.
+  const parsed = Date.parse(`${date}T00:00:00Z`);
+  if (Number.isNaN(parsed) || new Date(parsed).toISOString().slice(0, 10) !== date) {
     throw new AppError('HC-SYS-903');
   }
   if (c.req.query('format') !== 'csv') return c.json(await dailyReport(c.env.DB, date));
@@ -60,11 +62,12 @@ ownerReports.get('/shifts', async (c) => {
 // Liên kết Zalo chỉ dành cho phiên Google của admin (ADR-006).
 ownerReports.post('/zalo/link-code', async (c) => {
   await requireOwner(c);
+  if (!c.env.ZALO_WEBHOOK_SECRET) throw new AppError('HC-SYS-906');
   const registered = await zaloCall(c.env, 'setWebhook', {
     url: `${new URL(c.req.url).origin}/api/webhooks/zalo`,
     secret_token: c.env.ZALO_WEBHOOK_SECRET,
   });
-  if (!c.env.ZALO_WEBHOOK_SECRET || !registered) throw new AppError('HC-SYS-906');
+  if (!registered) throw new AppError('HC-SYS-906');
   const code = randomCode();
   const expiresAt = Date.now() + LINK_TTL;
   await zalo.saveLinkCode(c.env.DB, await sha256(code), expiresAt);

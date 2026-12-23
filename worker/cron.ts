@@ -18,10 +18,10 @@ export async function runHourly(env: Env, now = Date.now()): Promise<void> {
 async function sendReport(env: Env, date: string, now: number): Promise<void> {
   const chats = await chatIds(env.DB);
   if (!env.ZALO_BOT_TOKEN || chats.length === 0) return;
-  // Giữ chỗ trước khi gửi: đã gửi hoặc quá số lần thử thì thôi.
+  // Giữ chỗ trước khi gửi (`sent_at = 0`) để hai lần cron chồng nhau không gửi đôi.
   const claim = await env.DB.prepare(
-    `INSERT INTO report_deliveries (business_date, attempts) VALUES (?1, 1)
-     ON CONFLICT(business_date) DO UPDATE SET attempts = attempts + 1
+    `INSERT INTO report_deliveries (business_date, attempts, sent_at) VALUES (?1, 1, 0)
+     ON CONFLICT(business_date) DO UPDATE SET attempts = attempts + 1, sent_at = 0
      WHERE sent_at IS NULL AND attempts < ?2`,
   )
     .bind(date, MAX_ATTEMPTS)
@@ -29,14 +29,15 @@ async function sendReport(env: Env, date: string, now: number): Promise<void> {
   if (!claim.meta.changes) return;
   const shop = await getSetting(env.DB, 'shop', { name: 'Hana Coffee' });
   const text = reportText(shop.name, await dailyReport(env.DB, date));
-  let sent = true;
-  for (const chat_id of chats)
-    sent = (await zaloCall(env, 'sendMessage', { chat_id, text })) && sent;
-  if (!sent) {
+  // Chỉ gửi lại khi không ai nhận được: một tài khoản chặn bot không làm người khác nhận lặp.
+  let delivered = 0;
+  for (const chat_id of chats) {
+    if (await zaloCall(env, 'sendMessage', { chat_id, text })) delivered += 1;
+  }
+  if (delivered < chats.length) {
     console.warn(JSON.stringify({ ts: now, route: 'cron', code: 'HC-SYS-906' }));
-    return;
   }
   await env.DB.prepare('UPDATE report_deliveries SET sent_at = ? WHERE business_date = ?')
-    .bind(now, date)
+    .bind(delivered > 0 ? now : null, date)
     .run();
 }
