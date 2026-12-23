@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { DiningTable } from '../../shared/api';
 import { api, errorText } from '../api';
 
@@ -109,45 +110,47 @@ export default function TablesAdmin({ onError }: { onError?: (error: unknown) =>
         In mã QR
       </button>
 
-      {sheet && (
-        <div className="print-sheet fixed inset-0 z-10 overflow-auto bg-white p-4">
-          <p className="mb-4 flex gap-4 print:hidden">
-            <button
-              className="rounded bg-emerald-700 px-4 py-2 text-white"
-              onClick={() => {
-                window.print();
-              }}
-            >
-              In khổ A4
-            </button>
-            <button
-              className="rounded border px-4 py-2"
-              onClick={() => {
-                setSheet(false);
-              }}
-            >
-              Đóng
-            </button>
-          </p>
-          <div className="grid grid-cols-2 gap-4">
-            {active.map((table) => (
-              <figure key={table.id} className="break-inside-avoid border p-4 text-center">
-                <p className="text-xl font-semibold">Hana Coffee</p>
-                <img
-                  className="mx-auto w-48"
-                  src={qrImage(tableUrl(table))}
-                  alt={`Mã QR ${table.name}`}
-                />
-                <figcaption>
-                  <span className="text-lg font-semibold">{table.name}</span>
-                  <br />
-                  Quét để gọi món
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </div>
-      )}
+      {sheet &&
+        createPortal(
+          <div className="print-sheet fixed inset-0 z-10 overflow-auto bg-white p-4">
+            <p className="mb-4 flex gap-4 print:hidden">
+              <button
+                className="rounded bg-emerald-700 px-4 py-2 text-white"
+                onClick={() => {
+                  window.print();
+                }}
+              >
+                In khổ A4
+              </button>
+              <button
+                className="rounded border px-4 py-2"
+                onClick={() => {
+                  setSheet(false);
+                }}
+              >
+                Đóng
+              </button>
+            </p>
+            <div className="grid grid-cols-2 gap-4">
+              {active.map((table) => (
+                <figure key={table.id} className="break-inside-avoid border p-4 text-center">
+                  <p className="text-xl font-semibold">Hana Coffee</p>
+                  <img
+                    className="mx-auto w-48"
+                    src={qrImage(tableUrl(table))}
+                    alt={`Mã QR ${table.name}`}
+                  />
+                  <figcaption>
+                    <span className="text-lg font-semibold">{table.name}</span>
+                    <br />
+                    Quét để gọi món
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

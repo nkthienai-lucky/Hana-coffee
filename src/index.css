@@ -1,17 +1,12 @@
 @import 'tailwindcss';
 
-/* In mã QR: chỉ in tờ mã. */
+/* In mã QR: tờ mã nằm ngoài #root nên chỉ cần ẩn ứng dụng, không sinh trang trắng. */
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  .print-sheet,
-  .print-sheet * {
-    visibility: visible;
+  body:has(.print-sheet) #root {
+    display: none;
   }
   .print-sheet {
-    position: absolute;
+    position: static;
     overflow: visible;
-    height: auto;
   }
 }

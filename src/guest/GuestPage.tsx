@@ -143,7 +143,7 @@ function Ordering({ tableName }: { tableName: string }) {
   if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
 
   return (
-    <main className="mx-auto max-w-md space-y-4 p-4 pb-40">
+    <main className="mx-auto max-w-md space-y-4 p-4 pb-0">
       <header className="flex justify-between text-lg font-semibold">
         <span>{menu.shop.name}</span>
         <span>{tableName}</span>
@@ -192,7 +192,7 @@ function Ordering({ tableName }: { tableName: string }) {
         </section>
       ))}
 
-      <footer className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 border-t bg-white p-4">
+      <footer className="sticky bottom-0 -mx-4 space-y-2 border-t bg-white p-4">
         {notice !== null && <p role="status">{notice}</p>}
         <div className="max-h-[40vh] space-y-2 overflow-auto">
           {cart.map((line, index) => (
@@ -236,7 +236,7 @@ function Ordering({ tableName }: { tableName: string }) {
                 ).map(([step, sign, label]) => (
                   <button
                     key={sign}
-                    className="rounded border px-3 py-1 disabled:opacity-40"
+                    className="min-h-11 min-w-11 rounded border disabled:opacity-40"
                     aria-label={`${label} ${line.item.name}`}
                     disabled={sending || line.quantity + step < 1 || line.quantity + step > 20}
                     onClick={() => {

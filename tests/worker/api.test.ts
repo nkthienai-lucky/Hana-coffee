@@ -342,6 +342,12 @@ describe('bàn và mã QR', () => {
     expect(JSON.stringify(audit.results)).not.toContain(await codeOf(id));
   });
 
+  it('đổi mã bàn không tồn tại trả 404 và không ghi nhật ký', async () => {
+    const cookie = await admin();
+    expect((await send('POST', '/owner/tables/khong-co/rotate-code', cookie)).status).toBe(404);
+    expect(await count("SELECT count(*) AS n FROM audit_log WHERE entity_id = 'khong-co'")).toBe(0);
+  });
+
   it('cần quyền admin; ẩn bàn thì mã hết dùng được', async () => {
     expect((await send('GET', '/owner/tables', await counterCookie())).status).toBe(403);
     const cookie = await admin();

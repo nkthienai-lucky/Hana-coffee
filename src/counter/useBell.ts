@@ -25,13 +25,14 @@ export function useBell(pendingIds: string[] | null) {
   const audio = useRef<AudioContext | null>(null);
   const seen = useRef<Set<string> | null>(null);
   const [on, setOn] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   useEffect(() => {
     if (!pendingIds) return;
     const fresh = seen.current && pendingIds.some((id) => !seen.current?.has(id));
     seen.current = new Set([...(seen.current ?? []), ...pendingIds]);
-    if (fresh && audio.current) beep(audio.current);
-  }, [pendingIds]);
+    if (fresh && audio.current && !muted) beep(audio.current);
+  }, [pendingIds, muted]);
 
   useEffect(() => {
     if (!on) return;
@@ -61,5 +62,9 @@ export function useBell(pendingIds: string[] | null) {
     setOn(true);
   }, []);
 
-  return { on, enable };
+  const toggleMute = useCallback(() => {
+    setMuted((m) => !m);
+  }, []);
+
+  return { on, muted, enable, toggleMute };
 }

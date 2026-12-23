@@ -114,8 +114,17 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
             Bật chuông
           </button>
         )}
+        {bell.on && (
+          <button
+            className={`ml-auto rounded border px-3 font-normal ${bell.muted ? 'bg-amber-200' : ''}`}
+            aria-pressed={bell.muted}
+            onClick={bell.toggleMute}
+          >
+            {bell.muted ? 'Chuông đang tắt' : 'Chuông đang bật'}
+          </button>
+        )}
         <button
-          className={`rounded border px-3 font-normal ${bell.on ? 'ml-auto' : ''}`}
+          className="rounded border px-3 font-normal"
           aria-expanded={panel}
           onClick={() => {
             setPanel((open) => !open);
@@ -190,6 +199,24 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
                           {label}
                         </button>
                       ))}
+                      <form
+                        className="flex w-full gap-2"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const text = new FormData(event.currentTarget).get('other') as string;
+                          void move(order, 'CANCELLED', `OTHER:${text}`);
+                        }}
+                      >
+                        <input
+                          className="grow rounded border px-2"
+                          name="other"
+                          aria-label="Lý do khác"
+                          placeholder="Lý do khác"
+                          required
+                          maxLength={200}
+                        />
+                        <button className="rounded border border-red-600 px-3 py-2">Hủy đơn</button>
+                      </form>
                     </div>
                   )}
                 </article>
