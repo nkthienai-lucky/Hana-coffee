@@ -9,7 +9,14 @@ export async function getSetting<T>(db: D1Database, key: string, fallback: T): P
 }
 
 export async function getMenu(db: D1Database): Promise<Menu> {
-  const [categories, items, links, groups, options] = await db.batch<Record<string, unknown>>([
+  return (await loadMenu(db)).menu;
+}
+
+/** Thực đơn kèm cài đặt cần khi tạo đơn, gói trong một lượt gọi D1. */
+export async function loadMenu(db: D1Database): Promise<{ menu: Menu; dayCutoff: string }> {
+  const [categories, items, links, groups, options, settings] = await db.batch<
+    Record<string, unknown>
+  >([
     db.prepare('SELECT id, name FROM categories WHERE active = 1 ORDER BY sort_order, id'),
     db.prepare(
       `SELECT id, category_id, name, description, image_path, base_price, sold_out
@@ -21,7 +28,17 @@ export async function getMenu(db: D1Database): Promise<Menu> {
       `SELECT id, group_id, name, price_delta, is_default, sold_out
        FROM options ORDER BY sort_order, id`,
     ),
+    db.prepare(
+      `SELECT key, value FROM settings WHERE key IN ('shop', 'accepting_orders', 'day_cutoff')`,
+    ),
   ]);
+
+  const stored = new Map(
+    (settings?.results ?? []).map((s) => [
+      s['key'] as string,
+      JSON.parse(s['value'] as string) as unknown,
+    ]),
+  );
 
   const groupById = new Map<string, MenuOptionGroup>(
     (groups?.results ?? []).map((g) => [
@@ -56,13 +73,14 @@ export async function getMenu(db: D1Database): Promise<Menu> {
       .flatMap((l) => groupById.get(l['group_id'] as string) ?? []),
   });
 
-  return {
-    shop: await getSetting(db, 'shop', { name: 'Hana Coffee' }),
-    acceptingOrders: await getSetting(db, 'accepting_orders', false),
+  const menu: Menu = {
+    shop: (stored.get('shop') as Menu['shop'] | undefined) ?? { name: 'Hana Coffee' },
+    acceptingOrders: (stored.get('accepting_orders') as boolean | undefined) ?? false,
     categories: (categories?.results ?? []).map((c) => ({
       id: c['id'] as string,
       name: c['name'] as string,
       items: (items?.results ?? []).filter((i) => i['category_id'] === c['id']).map(toItem),
     })),
   };
+  return { menu, dayCutoff: (stored.get('day_cutoff') as string | undefined) ?? '04:00' };
 }
