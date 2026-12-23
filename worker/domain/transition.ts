@@ -7,7 +7,7 @@ export async function transitionOrder(
   db: D1Database,
   orderId: string,
   change: { from: OrderStatus; to: OrderStatus; reason?: string | undefined },
-  actor: { role: 'guest' | 'counter'; id: string },
+  actor: { role: 'guest' | 'counter' | 'admin'; id: string },
   now = Date.now(),
 ): Promise<{ order: Order; guestId: string | null }> {
   const { from, to, reason } = change;

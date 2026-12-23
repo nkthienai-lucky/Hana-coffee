@@ -154,3 +154,6 @@ export const discountSchema = z.strictObject({
   reason: z.enum(['COMPLAINT', 'REGULAR', 'OTHER']),
 });
 export const callSchema = z.strictObject({ kind: z.enum(['STAFF', 'BILL']) });
+
+export const openShiftSchema = z.strictObject({ openingCash: z.int().min(0).max(1_000_000_000) });
+export const closeShiftSchema = z.strictObject({ countedCash: z.int().min(0).max(1_000_000_000) });

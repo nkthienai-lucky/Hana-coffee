@@ -1,3 +1,4 @@
+import { transitionOrder } from '../domain/transition';
 import { createCall } from '../repo/calls';
 import { quoteCart } from '../domain/quote';
 import { Hono } from 'hono';
@@ -39,6 +40,27 @@ async function session(secret: string, token: string | undefined) {
   if (!current) throw new AppError('HC-AUTH-107');
   return current;
 }
+
+/** Khách chỉ hủy được đơn của mình khi còn chờ và chưa trả tiền (BR-09, BR-25). */
+guest.post('/orders/:id/cancel', async (c) => {
+  const { guestId } = await session(c.env.SESSION_SECRET, getCookie(c, 'hc_guest'));
+  const id = c.req.param('id');
+  const own = await c.env.DB.prepare(
+    'SELECT payment_status AS paid FROM orders WHERE id = ? AND guest_id = ?',
+  )
+    .bind(id, guestId)
+    .first<{ paid: string }>();
+  if (!own) throw new AppError('HC-ORD-307');
+  if (own.paid !== 'UNPAID') throw new AppError('HC-ORD-305');
+  const { order } = await transitionOrder(
+    c.env.DB,
+    id,
+    { from: 'PENDING', to: 'CANCELLED', reason: 'GUEST_CANCELLED' },
+    { role: 'guest', id: 'guest' },
+  );
+  c.executionCtx.waitUntil(notify(c.env, 'order.changed', order.id, guestId));
+  return c.json({ order });
+});
 
 guest.get('/orders', async (c) => {
   const { guestId } = await session(c.env.SESSION_SECRET, getCookie(c, 'hc_guest'));

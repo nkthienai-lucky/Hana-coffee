@@ -16,6 +16,7 @@ export default defineConfig({
                 SESSION_SECRET: 'test-session-secret',
                 PIN_PEPPER: 'test-pin-pepper',
                 COUNTER_DEV_TOKEN: 'test-counter-token',
+                ZALO_WEBHOOK_SECRET: 'test-zalo-secret',
                 GOOGLE_CLIENT_ID: 'test-client',
                 GOOGLE_CLIENT_SECRET: 'test-secret',
                 OWNER_EMAILS: 'chu@example.com',

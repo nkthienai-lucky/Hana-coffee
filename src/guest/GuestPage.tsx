@@ -167,6 +167,23 @@ function Ordering({ tableName }: { tableName: string }) {
             Đơn #{order.orderNo}: {STATUS[order.status]}
           </p>
           <p>{money(order.total)}</p>
+          {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (
+            <button
+              className="min-h-11 underline"
+              onClick={() => {
+                if (!confirm(`Hủy đơn #${String(order.orderNo)}?`)) return;
+                api(`/guest/orders/${order.id}/cancel`, { method: 'POST' }).then(
+                  () => orders.refresh(),
+                  (error: unknown) => {
+                    setMessage(errorText(error));
+                    void orders.refresh();
+                  },
+                );
+              }}
+            >
+              Hủy đơn
+            </button>
+          )}
         </section>
       ))}
 

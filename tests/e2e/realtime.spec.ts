@@ -142,3 +142,23 @@ test('TC-37, TC-38: khách gọi nhân viên; quầy xử lý và mở phiếu p
   await expect(slip).toContainText('1 Trà chanh');
   await expect(slip).not.toContainText('đ ');
 });
+
+test('TC-22: khách tự hủy đơn đang chờ, quầy bỏ thẻ đơn', async ({ browser }) => {
+  const counter = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  guest.on('dialog', (dialog) => void dialog.accept());
+  await counter.goto('/quay');
+  await counter.getByLabel('Token quầy').fill('local-counter');
+  await counter.getByRole('button', { name: 'Vào quầy' }).click();
+  await expect(counter.getByText('Đang kết nối')).toBeVisible();
+  await guest.goto('/t/dev-table-2-Lp4sVn8c');
+  await guest.getByRole('button', { name: 'Thêm Cà phê đen' }).click();
+  await guest.getByRole('button', { name: /Gửi đơn/ }).click();
+  const mine = guest.getByTestId('my-order').first();
+  const orderNo = /#(\d+)/.exec(await mine.innerText())?.[1] ?? '';
+  const card = counter.getByRole('article').filter({ hasText: `#${orderNo} ` });
+  await expect(card).toBeVisible({ timeout: 4_000 });
+  await mine.getByRole('button', { name: 'Hủy đơn' }).click();
+  await expect(mine).toContainText('Đã hủy');
+  await expect(card).toBeHidden({ timeout: 4_000 });
+});

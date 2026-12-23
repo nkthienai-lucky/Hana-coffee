@@ -1,3 +1,5 @@
+import { runHourly } from './cron';
+import { ownerReports, webhooks } from './routes/reports';
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
 import { routePath } from 'hono/route';
@@ -5,6 +7,7 @@ import { AppError, ERRORS } from '../shared/errors';
 import { loginSchema } from '../shared/schemas';
 import { requireDevice, setDeviceCookie } from './auth/access';
 import { randomToken, sha256 } from './auth/crypto';
+import type { Env } from './env';
 import { body, type App } from './http';
 import { createDevDevice } from './repo/auth';
 import { getMenu } from './repo/menu';
@@ -22,7 +25,9 @@ const app = new Hono<App>().basePath('/api');
 app.use(async (c, next) => {
   // Yêu cầu ghi và WebSocket phải cùng nguồn (SPEC-API-01 §1)
   const isSocket = c.req.header('Upgrade') === 'websocket';
-  if (isSocket || !['GET', 'HEAD'].includes(c.req.method)) {
+  // Webhook do máy chủ bên ngoài gọi, được bảo vệ bằng khóa bí mật riêng.
+  const isWebhook = c.req.path.startsWith('/api/webhooks/');
+  if (!isWebhook && (isSocket || !['GET', 'HEAD'].includes(c.req.method))) {
     if (c.req.header('Origin') !== new URL(c.req.url).origin) throw new AppError('HC-SYS-904');
   }
   await next();
@@ -86,6 +91,8 @@ app.route('/guest', guest);
 app.route('/counter', counter);
 app.route('/owner', owner);
 app.route('/owner', menuAdmin);
+app.route('/owner', ownerReports);
+app.route('/webhooks', webhooks);
 app.route('/device', device);
 app.route('/admin', admin);
 app.route('/auth/google', google);
@@ -113,4 +120,9 @@ app.onError((error, c) => {
   );
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(runHourly(env));
+  },
+};

@@ -1,9 +1,10 @@
+import { counterShifts } from './reports';
 import { finishCall, openCalls } from '../repo/calls';
 import { Hono } from 'hono';
 import type { Board } from '../../shared/api';
 import { AppError } from '../../shared/errors';
 import { acceptingSchema, soldOutSchema, transitionSchema } from '../../shared/schemas';
-import { requireDevice } from '../auth/access';
+import { requireDevice, requireAdmin } from '../auth/access';
 import { transitionOrder } from '../domain/transition';
 import { body, type App } from '../http';
 import { notify, notifyAll } from '../notify';
@@ -21,6 +22,7 @@ counter.use(async (c, next) => {
 });
 
 counter.route('/', checkout);
+counter.route('/', counterShifts);
 
 counter.get('/board', async (c) => {
   const orders = await selectOrders(
@@ -43,8 +45,11 @@ counter.post('/calls/:id/done', async (c) => {
 
 counter.post('/orders/:id/transition', async (c) => {
   const change = await body(c, transitionSchema);
+  // BR-09: từ PREPARING trở đi chỉ admin được hủy.
+  const needsAdmin = change.to === 'CANCELLED' && ['PREPARING', 'READY'].includes(change.from);
+  if (needsAdmin) await requireAdmin(c);
   const { order, guestId } = await transitionOrder(c.env.DB, c.req.param('id'), change, {
-    role: 'counter',
+    role: needsAdmin ? 'admin' : 'counter',
     id: `device:${c.get('deviceId')}`,
   });
   c.executionCtx.waitUntil(notify(c.env, 'order.changed', order.id, guestId));
