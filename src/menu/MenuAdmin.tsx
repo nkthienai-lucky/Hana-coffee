@@ -47,16 +47,16 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
   const [editing, setEditing] = useState<Editing | null>(null);
   const { busy, error, setError, fail, run, toast } = useAction(onError);
 
-  const load = useCallback(() => {
-    api<AdminMenu>('/owner/menu').then(setMenu, fail);
-  }, [fail]);
-  useEffect(load, [load]);
+  const load = useCallback(() => api<AdminMenu>('/owner/menu').then(setMenu, fail), [fail]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const save: Save = async (path, method, json, done) => {
     let result: { id?: string } = {};
     const ok = await run(async () => {
       result = await api(`/owner/${path}`, { method, json });
-      load();
+      await load();
     }, done);
     return ok ? result : null;
   };
@@ -305,7 +305,7 @@ export default function MenuAdmin({ onError }: { onError?: (error: unknown) => v
             busy={busy}
             error={error}
             save={save}
-            onPhoto={load}
+            onPhoto={() => void load()}
             onCreated={(id) => {
               setEditing({ kind: 'item', id });
             }}

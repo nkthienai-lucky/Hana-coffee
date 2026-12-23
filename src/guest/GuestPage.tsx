@@ -23,6 +23,8 @@ interface Saved {
   cart: CartLine[];
   promoCode: string;
   key: string;
+  /** Đã bấm gửi mà chưa biết server nhận hay chưa (mất mạng, tải lại trang). */
+  unsure?: boolean;
 }
 const storageKey = (code: string) => `hc_cart:${code}`;
 function restore(code: string): Saved {
@@ -103,6 +105,7 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
   const [key, setKey] = useState(saved.key);
   const [open, setOpen] = useState<Open | null>(null);
   const [failedSend, setFailedSend] = useState(false);
+  const [unsure, setUnsure] = useState(saved.unsure ?? false);
   const [removed, setRemoved] = useState<{ line: CartLine; index: number } | null>(null);
   const [called, setCalled] = useState<('STAFF' | 'BILL')[]>([]);
   const [announce, setAnnounce] = useState('');
@@ -173,11 +176,11 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
   const total = current?.quote?.total ?? orderTotal(cart.map(priced));
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey(code), JSON.stringify({ cart, promoCode, key }));
+      sessionStorage.setItem(storageKey(code), JSON.stringify({ cart, promoCode, key, unsure }));
     } catch {
       // Trình duyệt chặn lưu: giỏ chỉ sống trong trang này.
     }
-  }, [code, cart, promoCode, key]);
+  }, [code, cart, promoCode, key, unsure]);
   useEffect(() => {
     if (!removed) return;
     const timer = window.setTimeout(() => {
@@ -196,16 +199,6 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
       window.clearTimeout(timer);
     };
   }, [celebrate]);
-  // Nhân viên đã được gọi thì 30 giây sau mới gọi lại được.
-  useEffect(() => {
-    if (called.length === 0) return;
-    const timer = window.setTimeout(() => {
-      setCalled((current) => current.slice(1));
-    }, 30_000);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [called]);
 
   const changeCart = (next: CartLine[]) => {
     setCart(next);
@@ -226,6 +219,7 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
 
   const send = async () => {
     setSending(true);
+    setUnsure(true);
     setFailedSend(false);
     setRemoved(null);
     setMessage(null);
@@ -239,6 +233,17 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
           expectedTotal: total,
         },
       });
+      // Đơn trả về không còn chờ nhận nghĩa là lần gửi trước đã tới nơi từ lâu.
+      if (order.status !== 'PENDING') {
+        setKey(crypto.randomUUID());
+        setUnsure(false);
+        setMessage(
+          `Đơn #${String(order.orderNo)} đã được gửi từ trước. Bấm gửi lần nữa nếu muốn gọi thêm.`,
+        );
+        await orders.refresh();
+        return;
+      }
+      setUnsure(false);
       changeCart([]);
       setPromoCode('');
       setOpen(null);
@@ -247,6 +252,10 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
       window.scrollTo({ top: 0 }); // thẻ đơn nằm đầu trang
       await orders.refresh();
     } catch (error) {
+      // Server đã trả lời thì biết chắc đơn chưa được tạo.
+      if (error instanceof ApiError) setUnsure(false);
+      // Khóa đã thuộc về phiên khác (cookie hết hạn): đổi khóa để gửi được.
+      if (error instanceof ApiError && error.code === 'HC-ORD-308') setKey(crypto.randomUUID());
       setMessage(errorText(error));
       setOpen({ kind: 'cart' }); // lỗi phải hiện ngay chỗ khách đang xem
       setFailedSend(true);
@@ -475,6 +484,10 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
           called={called}
           onCalled={(kind) => {
             setCalled((list) => [...list, kind]);
+            // Mỗi loại lời gọi có đồng hồ riêng: 30 giây sau mới gọi lại được.
+            window.setTimeout(() => {
+              setCalled((list) => list.filter((k) => k !== kind));
+            }, 30_000);
           }}
           onClose={closeSheet}
         />
@@ -535,6 +548,11 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
               >
                 Hoàn tác
               </button>
+            </p>
+          )}
+          {unsure && !sending && (
+            <p className="rounded-2xl bg-amber-100 p-3 text-sm font-semibold">
+              Lần gửi trước chưa rõ kết quả. Xem đơn của bạn ở đầu trang trước khi gửi lại.
             </p>
           )}
           <GuestCart

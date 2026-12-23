@@ -50,7 +50,8 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
-  header :focus-visible {
+  .bg-hero :focus-visible,
+  .bg-brand-deep :focus-visible {
     outline-color: var(--color-cream);
   }
 }

@@ -76,12 +76,13 @@ export default function ShopPanel({
     <div
       className="fixed inset-0 z-[8] flex justify-end bg-black/45"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Đang quản lý thì chỉ đóng bằng nút, để không mất nội dung đang nhập.
+        if (event.target === event.currentTarget && !admin) onClose();
       }}
       onKeyDown={(event) => {
         // Escape trong bảng con thì chỉ đóng bảng con.
         const nested = event.target instanceof Element && event.target.closest('dialog');
-        if (event.key === 'Escape' && !nested) onClose();
+        if (event.key === 'Escape' && !nested && !admin) onClose();
       }}
     >
       <section
