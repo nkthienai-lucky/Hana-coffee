@@ -155,3 +155,28 @@ describe('gọi món', () => {
     expect((await call('/counter/board', { cookie })).status).toBe(401);
   });
 });
+
+describe('danh sách đơn', () => {
+  it('quầy xếp cũ trước, khách xếp mới trước, mỗi đơn đúng dòng món của nó', async () => {
+    const cookie = await guestCookie();
+    for (const [quantity, expectedTotal] of [
+      [1, 42000],
+      [2, 84000],
+    ]) {
+      await call('/guest/orders', {
+        cookie,
+        key: crypto.randomUUID(),
+        json: { items: [{ ...cart.items[0], quantity }], expectedTotal },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    const quantities = async (path: string, session: string) => {
+      const { body } = await call(path, { cookie: session });
+      return (body as unknown as { orders: Order[] }).orders.map((o) =>
+        o.items.map((i) => i.quantity),
+      );
+    };
+    expect(await quantities('/counter/board', await counterCookie())).toEqual([[1], [2]]);
+    expect(await quantities('/guest/orders', cookie)).toEqual([[2], [1]]);
+  });
+});

@@ -31,27 +31,29 @@ export async function selectOrders(
   where: string,
   ...params: (string | number)[]
 ): Promise<Order[]> {
-  const orders = await db
-    .prepare(
-      `SELECT o.id, o.order_no, t.name AS table_name, o.service_type, o.status, o.payment_status,
-              o.subtotal, o.discount, o.total, o.note, o.nickname, o.created_at, o.updated_at
-       FROM orders o
+  const from = `FROM orders o
        LEFT JOIN table_sessions s ON s.id = o.session_id
        LEFT JOIN dining_tables t ON t.id = s.table_id
-       WHERE ${where}`,
-    )
-    .bind(...params)
-    .all<OrderRow>();
-  if (orders.results.length === 0) return [];
-  const lines = await db
-    .prepare(
-      `SELECT order_id, name, options, unit_price, quantity, note FROM order_items
-       WHERE order_id IN (SELECT value FROM json_each(?))`,
-    )
-    .bind(JSON.stringify(orders.results.map((o) => o.id)))
-    .all<LineRow>();
+       WHERE ${where}`;
+  // Một batch cho cả đơn và dòng món: ít lượt gọi D1 hơn, và hai kết quả cùng một thời điểm.
+  const [orders, lines] = await db.batch([
+    db
+      .prepare(
+        `SELECT o.id, o.order_no, t.name AS table_name, o.service_type, o.status, o.payment_status,
+              o.subtotal, o.discount, o.total, o.note, o.nickname, o.created_at, o.updated_at
+       ${from}`,
+      )
+      .bind(...params),
+    db
+      .prepare(
+        `SELECT order_id, name, options, unit_price, quantity, note FROM order_items
+       WHERE order_id IN (SELECT o.id ${from})`,
+      )
+      .bind(...params),
+  ]);
+  const rows = (orders?.results ?? []) as OrderRow[];
   const byOrder = new Map<string, OrderLine[]>();
-  for (const l of lines.results) {
+  for (const l of (lines?.results ?? []) as LineRow[]) {
     const list = byOrder.get(l.order_id) ?? [];
     list.push({
       name: l.name,
@@ -62,7 +64,7 @@ export async function selectOrders(
     });
     byOrder.set(l.order_id, list);
   }
-  return orders.results.map((o) => ({
+  return rows.map((o) => ({
     id: o.id,
     orderNo: o.order_no,
     tableName: o.table_name,

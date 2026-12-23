@@ -3,7 +3,7 @@ import { businessDate } from '../../shared/businessDate';
 import { AppError } from '../../shared/errors';
 import { orderTotal, unitPrice } from '../../shared/price';
 import type { CreateOrderInput } from '../../shared/schemas';
-import { getMenu, getSetting } from '../repo/menu';
+import { loadMenu } from '../repo/menu';
 import { selectOrders } from '../repo/orders';
 
 const MAX_PENDING_PER_TABLE = 3; // BR-13
@@ -76,14 +76,14 @@ export async function createGuestOrder(
     .bind(guest.tableCode)
     .first<{ id: string }>();
   if (!table) throw new AppError('HC-TBL-201');
-  const menu = await getMenu(db);
+  const { menu, dayCutoff } = await loadMenu(db);
   if (!menu.acceptingOrders) throw new AppError('HC-ORD-301');
 
   const lines = priceLines(menu, input);
   const total = orderTotal(lines);
   if (total !== input.expectedTotal) throw new AppError('HC-ORD-304', { total }); // BR-01
 
-  const date = businessDate(now, await getSetting(db, 'day_cutoff', '04:00'));
+  const date = businessDate(now, dayCutoff);
   const orderNo = await db
     .prepare(
       `INSERT INTO counters VALUES (?, 1)
