@@ -5,6 +5,7 @@ import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
 import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
 import { useLive } from '../useLive';
+import OrderQr from './OrderQr';
 
 const STATUS: Record<OrderStatus, string> = {
   PENDING: 'Đã gửi, chờ quán nhận',
@@ -169,6 +170,12 @@ function Ordering({ tableName }: { tableName: string }) {
             Đơn #{order.orderNo}: {STATUS[order.status]}
           </p>
           <p>{money(order.total)}</p>
+          {order.status !== 'SERVED' && order.status !== 'CANCELLED' && (
+            <details>
+              <summary className="min-h-11 py-2 underline">Mã nhận món</summary>
+              <OrderQr orderId={order.id} />
+            </details>
+          )}
           {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (
             <button
               className="min-h-11 underline"

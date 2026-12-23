@@ -46,6 +46,7 @@
 | **BR-32** | Mỗi bàn tối đa một yêu cầu đang chờ cho mỗi loại (gọi nhân viên, tính tiền). | Chống bấm liên tục |
 | **BR-33** | Kho trừ theo định lượng của món và tùy chọn đúng một lần khi đơn chuyển sang `PREPARING`; hủy sau đó không cộng lại (nguyên liệu đã dùng), admin đếm lại nếu cần. | Số tồn sát thực tế |
 | **BR-34** | Kho không bao giờ chặn bán hàng, số tồn được phép âm; tới ngưỡng báo thì quầy hiện cảnh báo. Chỉ admin sửa nguyên liệu, định lượng và nhập kho; mọi thay đổi ghi `audit_log` hoặc `stock_moves`. | Sai số kho không làm mất khách |
+| **BR-35** | QR nhận món chỉ chứa mã đơn. Quét không đổi trạng thái hay tiền; nhân viên phải bấm xác nhận giao, và chỉ đơn `READY` mới giao được. | Không giao nhầm, không tin máy khách |
 
 ## 2. Máy trạng thái
 
@@ -149,3 +150,8 @@ Tiền: `UNPAID → PAID → REFUND_DUE → REFUNDED`. Hủy đơn chưa trả g
 ### UC-17: Quản lý kho nguyên liệu (`M2`)
 - **Luồng chính**: admin khai nguyên liệu và định lượng mỗi ly → nhập kho → đơn bắt đầu pha thì kho tự trừ → quầy thấy cảnh báo sắp hết → cuối kỳ admin đếm và nhập số thực.
 - **Quy tắc**: `BR-33`, `BR-34`.
+
+### UC-18: Quét QR nhận món (`M3`)
+- **Luồng chính**: khách mở "Mã nhận món" → quầy bấm "Quét QR giao đơn" → thấy số đơn, bàn, món → bấm "Đã giao".
+- **Ngoại lệ**: máy không quét được hoặc khách không có mã thì tìm theo số đơn như thường.
+- **Quy tắc**: `BR-35`.

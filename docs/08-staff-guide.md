@@ -19,6 +19,7 @@ In trang này và để cạnh máy quầy.
 - Đơn mới kêu chuông: bấm **Nhận**, hoặc **Từ chối** và chọn lý do.
 - Đi tiếp theo nút xanh trên thẻ đơn cho tới khi giao.
 - **In phiếu pha** nếu cần giấy cho người pha.
+- Giao món: có thể bấm **Quét QR giao đơn** rồi quét **Mã nhận món** trên máy khách.
 - Khách gọi: làm xong bấm **Đã xử lý**.
 - **Hủy đơn**: luôn chọn lý do. Đơn đã bắt đầu pha cần **mã admin**.
 

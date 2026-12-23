@@ -5,6 +5,7 @@ import { api, ApiError, errorText, money } from '../api';
 import { useLive } from '../useLive';
 import CheckoutPanel from './CheckoutPanel';
 import NewOrder from './NewOrder';
+import ScanDelivery from './ScanDelivery';
 import PrintSlip, { type PrintRequest } from './PrintSlip';
 import ShopPanel from './ShopPanel';
 import { useBell } from './useBell';
@@ -212,6 +213,9 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
       )}
       {tab === 'new' && <NewOrder version={version} />}
       {tab === 'checkout' && <CheckoutPanel version={version} />}
+      {tab === 'orders' && board.data && (
+        <ScanDelivery orders={board.data.orders} onServe={(o) => void move(o, 'SERVED')} />
+      )}
       <div className={`gap-3 md:grid-cols-4 ${tab === 'orders' ? 'grid' : 'hidden'}`}>
         {COLUMNS.map((column) => (
           <section key={column.status} aria-label={column.title} className="space-y-2">
