@@ -12,9 +12,11 @@ require_env() {
 }
 
 release_version() {
-  local sha
-  sha="${GITHUB_SHA:-$(git rev-parse HEAD)}"
-  printf '%s+%s' "$(node -p 'require("./package.json").version')" "${sha:0:7}"
+  # `set -e` không có tác dụng trong `$(...)` nên từng bước phải tự dừng.
+  local version sha
+  version="$(node -p 'require("./package.json").version')" || return 1
+  sha="$(git rev-parse HEAD)" || return 1
+  printf '%s+%s' "$version" "${sha:0:7}"
 }
 
 # Ghi vào file secret của lần deploy. SESSION_SECRET chỉ tạo một lần để phiên đang mở không bị mất.
@@ -29,7 +31,9 @@ add_session_secret() { # <env|""> <file>
     existing=""
   fi
   if ! grep -q SESSION_SECRET <<<"$existing"; then
-    printf 'SESSION_SECRET=%s\n' "$(openssl rand -hex 32)" >>"$2"
+    local key
+    key="$(openssl rand -hex 32)" || return 1
+    printf 'SESSION_SECRET=%s\n' "$key" >>"$2"
   fi
 }
 
@@ -38,6 +42,9 @@ deploy_and_verify() { # <secretsFile>
   local version output url
   version="$(release_version)"
   output="$(npx wrangler deploy --var "VERSION:$version" --secrets-file "$1" | tee /dev/stderr)"
-  url="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$output" | head -1)"
+  url="$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' <<<"$output" | head -1)" || {
+    echo "::error::Deploy xong nhưng không thấy địa chỉ workers.dev để kiểm /api/health."
+    return 1
+  }
   node scripts/check-health.mjs "$url" "$version"
 }

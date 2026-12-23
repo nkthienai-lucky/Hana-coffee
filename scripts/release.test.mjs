@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { checkHealth } from './check-health.mjs';
 
@@ -37,4 +40,16 @@ test('deploy staging thiếu secret thì đỏ', () => {
   });
   assert.equal(run.status, 1);
   assert.match(run.stdout + run.stderr, /::error::.*CLOUDFLARE_ACCOUNT_ID COUNTER_DEV_TOKEN/);
+});
+
+test('không đọc được commit thì release_version thất bại', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hc-'));
+  writeFileSync(join(dir, 'package.json'), '{"version":"0.1.0"}');
+  const lib = resolve('scripts/deploy-lib.sh');
+  const run = spawnSync('bash', ['-c', 'source "$1"; v="$(release_version)"', 'bash', lib], {
+    cwd: dir,
+    env: { PATH: process.env.PATH },
+  });
+  rmSync(dir, { recursive: true, force: true });
+  assert.notEqual(run.status, 0);
 });
