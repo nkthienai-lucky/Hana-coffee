@@ -7,7 +7,7 @@ if (!existsSync('.dev.vars')) {
     '.dev.vars',
     'ENVIRONMENT=local\nSESSION_SECRET=local-only-session-secret\nCOUNTER_DEV_TOKEN=local-counter\n',
   );
-}// Tệp cũ có thể thiếu ENVIRONMENT; mặc định trong wrangler.jsonc là production.
+} // Tệp cũ có thể thiếu ENVIRONMENT; mặc định trong wrangler.jsonc là production.
 if (!/^ENVIRONMENT=/m.test(readFileSync('.dev.vars', 'utf8'))) {
   appendFileSync('.dev.vars', '\nENVIRONMENT=local\n');
 }

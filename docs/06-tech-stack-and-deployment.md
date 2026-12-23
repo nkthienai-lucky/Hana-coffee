@@ -64,6 +64,14 @@ npx wrangler secret put ZALO_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 
+**Staging** deploy tự động từ CI. Đặt ba secret ở GitHub (Settings → Secrets and variables → Actions):
+
+| Secret | Giá trị |
+| :--- | :--- |
+| `CLOUDFLARE_API_TOKEN` | Token có quyền *Workers Scripts: Edit* và *D1: Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | ID tài khoản Cloudflare |
+| `STAGING_COUNTER_DEV_TOKEN` | Chuỗi ngẫu nhiên dài, dùng để vào màn quầy staging |
+
 - URI chuyển hướng Google: `https://<host>/api/auth/google/callback`.
 - Tạo thêm `hana-coffee-staging` với D1 (`--location apac`) và secret riêng. Không thử nghiệm trên dữ liệu thật.
 - Chọn vùng D1 gần Việt Nam (`--location apac`) khi tạo; không đổi được về sau.
