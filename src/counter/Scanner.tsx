@@ -26,6 +26,7 @@ export default function Scanner({ onFound }: { onFound: (value: string) => void 
     const scan = async () => {
       if (stopped || !video.current) return;
       const [code] = await detector.detect(video.current).catch(() => []);
+      if (stopped) return; // đã đóng trong lúc đang đọc: bỏ kết quả
       if (code) found.current(code.rawValue);
       else timer = window.setTimeout(() => void scan(), 300);
     };
@@ -44,6 +45,9 @@ export default function Scanner({ onFound }: { onFound: (value: string) => void 
         void scan();
       })
       .catch(() => {
+        stream?.getTracks().forEach((t) => {
+          t.stop();
+        });
         setFailed(true);
       });
     return () => {

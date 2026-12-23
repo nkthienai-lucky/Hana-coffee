@@ -1,12 +1,12 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState } from 'react';
 import type { Menu, Order, Quote } from '../../shared/api';
 import type { OrderStatus } from '../../shared/order';
 import { orderTotal, orderable } from '../../shared/price';
 import { api, ApiError, errorText, money } from '../api';
 import { CartLines, defaultOptions, priced, type CartLine, syncCart } from '../cart';
 import { useLive } from '../useLive';
+import OrderQr from './OrderQr';
 
-const OrderQr = lazy(() => import('./OrderQr'));
 const STATUS: Record<OrderStatus, string> = {
   PENDING: 'Đã gửi, chờ quán nhận',
   CONFIRMED: 'Quán đã nhận',
@@ -41,7 +41,6 @@ function Ordering({ tableName }: { tableName: string }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [qrFor, setQrFor] = useState<string | null>(null);
   const [sentId, setSentId] = useState<string | null>(null);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const orders = useLive({
@@ -172,17 +171,9 @@ function Ordering({ tableName }: { tableName: string }) {
           </p>
           <p>{money(order.total)}</p>
           {order.status !== 'SERVED' && order.status !== 'CANCELLED' && (
-            <details
-              onToggle={(event) => {
-                if (event.currentTarget.open) setQrFor(order.id);
-              }}
-            >
+            <details>
               <summary className="min-h-11 py-2 underline">Mã nhận món</summary>
-              {qrFor === order.id && (
-                <Suspense fallback={<p>Đang tạo mã…</p>}>
-                  <OrderQr orderId={order.id} />
-                </Suspense>
-              )}
+              <OrderQr orderId={order.id} />
             </details>
           )}
           {order.status === 'PENDING' && order.paymentStatus === 'UNPAID' && (

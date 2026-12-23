@@ -43,7 +43,7 @@ export default function ScanDelivery({
   return (
     <section className="space-y-2 rounded border p-3" aria-label="Quét QR giao đơn">
       {code === null && <Scanner onFound={found} />}
-      {code !== null && !order && <p role="alert">Đơn này không còn chờ giao.</p>}
+      {code !== null && !order && <p role="alert">Không thấy mã này trong các đơn đang làm.</p>}
       {order && (
         <div className="space-y-2">
           <p className="text-lg font-semibold">
