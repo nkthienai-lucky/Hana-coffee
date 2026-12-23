@@ -18,6 +18,7 @@ interface CartLine {
   item: MenuItem;
   optionIds: string[];
   quantity: number;
+  note: string;
 }
 
 const priced = (line: CartLine) => ({
@@ -117,6 +118,7 @@ function Ordering({ tableName }: { tableName: string }) {
             itemId: l.item.id,
             optionIds: l.optionIds,
             quantity: l.quantity,
+            note: l.note.trim() || undefined,
           })),
           expectedTotal: total,
         },
@@ -141,7 +143,7 @@ function Ordering({ tableName }: { tableName: string }) {
   if (!menu) return <p className="p-6 text-center">{menuError ?? message ?? 'Đang tải…'}</p>;
 
   return (
-    <main className="mx-auto max-w-md space-y-4 p-4 pb-40">
+    <main className="mx-auto max-w-md space-y-4 p-4 pb-0">
       <header className="flex justify-between text-lg font-semibold">
         <span>{menu.shop.name}</span>
         <span>{tableName}</span>
@@ -176,7 +178,10 @@ function Ordering({ tableName }: { tableName: string }) {
                   disabled={!orderable(item) || sending}
                   aria-label={`Thêm ${item.name}`}
                   onClick={() => {
-                    changeCart([...cart, { item, optionIds: defaultOptions(item), quantity: 1 }]);
+                    changeCart([
+                      ...cart,
+                      { item, optionIds: defaultOptions(item), quantity: 1, note: '' },
+                    ]);
                   }}
                 >
                   {orderable(item) ? '+' : 'Tạm hết'}
@@ -187,49 +192,91 @@ function Ordering({ tableName }: { tableName: string }) {
         </section>
       ))}
 
-      <footer className="fixed inset-x-0 bottom-0 mx-auto max-w-md space-y-2 border-t bg-white p-4">
+      <footer className="sticky bottom-0 -mx-4 space-y-2 border-t bg-white p-4">
         {notice !== null && <p role="status">{notice}</p>}
-        {cart.map((line, index) => (
-          <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="grow">
-              {line.item.name} · {money(unitPrice(priced(line)))}
-            </span>
-            {line.item.optionGroups.map((group) =>
-              group.options.map((option) => {
-                const on = line.optionIds.includes(option.id);
-                return (
+        <div className="max-h-[40vh] space-y-2 overflow-auto">
+          {cart.map((line, index) => (
+            <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="grow">
+                {line.item.name} · {money(unitPrice(priced(line)))}
+              </span>
+              {line.item.optionGroups.map((group) =>
+                group.options.map((option) => {
+                  const on = line.optionIds.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      disabled={sending || (option.soldOut && !on)}
+                      aria-pressed={on}
+                      className={`rounded border px-2 py-1 ${on ? 'bg-emerald-100' : ''}`}
+                      onClick={() => {
+                        const inGroup = new Set(group.options.map((o) => o.id));
+                        const others =
+                          group.maxSelect === 1
+                            ? line.optionIds.filter((id) => !inGroup.has(id))
+                            : line.optionIds.filter((id) => id !== option.id);
+                        const removes = on && (group.maxSelect > 1 || group.minSelect === 0);
+                        const next = removes ? others : [...others, option.id];
+                        changeCart(
+                          cart.map((l, i) => (i === index ? { ...l, optionIds: next } : l)),
+                        );
+                      }}
+                    >
+                      {option.name}
+                    </button>
+                  );
+                }),
+              )}
+              <span className="flex items-center gap-2">
+                {(
+                  [
+                    [-1, '−', 'Bớt'],
+                    [1, '+', 'Tăng'],
+                  ] as const
+                ).map(([step, sign, label]) => (
                   <button
-                    key={option.id}
-                    disabled={sending || (option.soldOut && !on)}
-                    aria-pressed={on}
-                    className={`rounded border px-2 py-1 ${on ? 'bg-emerald-100' : ''}`}
+                    key={sign}
+                    className="min-h-11 min-w-11 rounded border disabled:opacity-40"
+                    aria-label={`${label} ${line.item.name}`}
+                    disabled={sending || line.quantity + step < 1 || line.quantity + step > 20}
                     onClick={() => {
-                      const inGroup = new Set(group.options.map((o) => o.id));
-                      const others =
-                        group.maxSelect === 1
-                          ? line.optionIds.filter((id) => !inGroup.has(id))
-                          : line.optionIds.filter((id) => id !== option.id);
-                      const removes = on && (group.maxSelect > 1 || group.minSelect === 0);
-                      const next = removes ? others : [...others, option.id];
-                      changeCart(cart.map((l, i) => (i === index ? { ...l, optionIds: next } : l)));
+                      changeCart(
+                        cart.map((l, i) =>
+                          i === index ? { ...l, quantity: l.quantity + step } : l,
+                        ),
+                      );
                     }}
                   >
-                    {option.name}
+                    {sign}
                   </button>
-                );
-              }),
-            )}
-            <button
-              aria-label={`Bỏ ${line.item.name}`}
-              disabled={sending}
-              onClick={() => {
-                changeCart(cart.filter((_, i) => i !== index));
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        ))}
+                ))}
+                <span aria-label={`Số ly ${line.item.name}`}>{line.quantity}</span>
+              </span>
+              <button
+                aria-label={`Bỏ ${line.item.name}`}
+                disabled={sending}
+                onClick={() => {
+                  changeCart(cart.filter((_, i) => i !== index));
+                }}
+              >
+                ✕
+              </button>
+              <input
+                className="w-full rounded border px-2 py-1"
+                aria-label={`Ghi chú ${line.item.name}`}
+                placeholder="Ghi chú (ít đá…)"
+                maxLength={100}
+                disabled={sending}
+                value={line.note}
+                onChange={(e) => {
+                  changeCart(
+                    cart.map((l, i) => (i === index ? { ...l, note: e.target.value } : l)),
+                  );
+                }}
+              />
+            </div>
+          ))}
+        </div>
         <button
           className="w-full rounded bg-emerald-700 py-3 text-white disabled:bg-gray-400"
           disabled={sending || cart.length === 0 || !menu.acceptingOrders}

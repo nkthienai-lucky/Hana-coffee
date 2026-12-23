@@ -48,6 +48,8 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
 
   await guest.goto('/t/dev-table-2-Lp4sVn8c');
   await guest.getByRole('button', { name: 'Thêm Bạc xỉu' }).click();
+  await guest.getByRole('button', { name: 'Tăng Bạc xỉu' }).click();
+  await guest.getByLabel('Ghi chú Bạc xỉu').fill('ít đá');
   await guest.getByRole('button', { name: /Gửi đơn/ }).click();
   const heading = await guest.getByTestId('my-order').first().innerText();
   const orderNo = /#(\d+)/.exec(heading)?.[1] ?? '';
@@ -55,7 +57,11 @@ test('WebSocket đẩy đơn mới tới quầy ngay', async ({ browser }) => {
   // Khi còn kết nối, quầy chỉ hỏi lại mỗi 60 giây nên đây là đường WebSocket.
   const card = counter.getByRole('article').filter({ hasText: `#${orderNo} ` });
   await expect(card).toBeVisible({ timeout: 4_000 });
+  await expect(card).toContainText('2 Bạc xỉu');
+  await expect(card).toContainText('Ghi chú: ít đá');
   await card.getByRole('button', { name: 'Từ chối' }).click();
+  await card.getByRole('button', { name: 'Không có khách' }).click();
+  await expect(guest.getByText('Đã hủy')).toBeVisible();
 });
 
 test('TC-07, TC-09: báo hết món và tạm ngừng nhận đơn hiện ngay trên máy khách', async ({

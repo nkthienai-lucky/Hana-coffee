@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, errorText } from '../api';
 import MenuAdmin from '../menu/MenuAdmin';
+import TablesAdmin from '../menu/TablesAdmin';
 
 interface Device {
   id: string;
@@ -125,6 +126,13 @@ export default function OwnerPage() {
         <summary className="font-semibold">Thực đơn</summary>
         <div className="pt-3">
           <MenuAdmin />
+        </div>
+      </details>
+
+      <details>
+        <summary className="font-semibold">Bàn và mã QR</summary>
+        <div className="pt-3">
+          <TablesAdmin />
         </div>
       </details>
 

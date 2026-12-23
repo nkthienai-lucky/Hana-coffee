@@ -290,3 +290,70 @@ describe('quản lý thực đơn', () => {
     await patch('/owner/items/itm_sua', admin, { active: true });
   });
 });
+
+describe('bàn và mã QR', () => {
+  const send = async (method: string, path: string, cookie: string, json?: unknown) => {
+    const worker = (exports as unknown as { default: Fetcher }).default;
+    const response = await worker.fetch(`${ORIGIN}/api${path}`, {
+      method,
+      headers: { Origin: ORIGIN, Cookie: cookie },
+      ...(json === undefined ? {} : { body: JSON.stringify(json) }),
+    });
+    return { status: response.status, body: await response.json<Record<string, unknown>>() };
+  };
+  const admin = async () => {
+    await testEnv.DB.prepare('DELETE FROM devices').run();
+    const device = await counterCookie();
+    const id = await testEnv.DB.prepare('SELECT id FROM devices').first<string>('id');
+    const session = await sign('test-session-secret', {
+      kind: 'admin',
+      deviceId: id ?? '',
+      exp: Date.now() + 60_000,
+    });
+    return `${device}; hc_admin=${session}`;
+  };
+  const codeOf = async (id: string) =>
+    (await testEnv.DB.prepare('SELECT qr_code FROM dining_tables WHERE id = ?')
+      .bind(id)
+      .first<string>('qr_code')) ?? '';
+
+  it('TC-04: đổi mã thì mã cũ và phiên khách đã mở không đặt được đơn', async () => {
+    const cookie = await admin();
+    const created = await send('POST', '/owner/tables', cookie, { name: 'Bàn sân' });
+    expect(created.status).toBe(201);
+    const id = created.body['id'] as string;
+    const code = await codeOf(id);
+    expect(code).toMatch(/^[2-9A-Z]{16}$/);
+
+    const entered = await call('/guest/enter', { json: { code } });
+    const guest = entered.cookie;
+    expect(entered.status).toBe(200);
+
+    expect((await send('POST', `/owner/tables/${id}/rotate-code`, cookie)).status).toBe(200);
+    expect(await codeOf(id)).not.toBe(code);
+    const order = await call('/guest/orders', {
+      cookie: guest,
+      key: crypto.randomUUID(),
+      json: cart,
+    });
+    expect(order.body).toMatchObject({ error: { code: 'HC-TBL-201' } });
+    // BR-04: mã bàn không nằm trong nhật ký
+    const audit = await testEnv.DB.prepare('SELECT detail FROM audit_log').all();
+    expect(JSON.stringify(audit.results)).not.toContain(await codeOf(id));
+  });
+
+  it('đổi mã bàn không tồn tại trả 404 và không ghi nhật ký', async () => {
+    const cookie = await admin();
+    expect((await send('POST', '/owner/tables/khong-co/rotate-code', cookie)).status).toBe(404);
+    expect(await count("SELECT count(*) AS n FROM audit_log WHERE entity_id = 'khong-co'")).toBe(0);
+  });
+
+  it('cần quyền admin; ẩn bàn thì mã hết dùng được', async () => {
+    expect((await send('GET', '/owner/tables', await counterCookie())).status).toBe(403);
+    const cookie = await admin();
+    const created = await send('POST', '/owner/tables', cookie, { name: 'Bàn ẩn' });
+    const id = created.body['id'] as string;
+    await send('PATCH', `/owner/tables/${id}`, cookie, { active: false });
+    expect((await call('/guest/enter', { json: { code: await codeOf(id) } })).status).not.toBe(200);
+  });
+});

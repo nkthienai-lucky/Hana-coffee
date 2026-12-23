@@ -1,5 +1,5 @@
 /** SQL quản lý thực đơn. Tên bảng và cột chỉ lấy từ hằng trong file này; mọi giá trị đều bind. */
-import type { AdminMenu } from '../../shared/api';
+import type { AdminMenu, DiningTable } from '../../shared/api';
 
 const RESOURCES = {
   categories: {
@@ -41,6 +41,12 @@ const RESOURCES = {
       soldOut: 'sold_out',
       sortOrder: 'sort_order',
     },
+  },
+  tables: {
+    table: 'dining_tables',
+    prefix: 'tbl',
+    entity: 'table',
+    columns: { name: 'name', sortOrder: 'sort_order', active: 'active' },
   },
 } as const;
 
@@ -202,4 +208,50 @@ export async function adminMenu(db: D1Database): Promise<AdminMenu> {
     optionGroups: groups?.results ?? [],
     options: (options?.results ?? []).map(flags),
   } as AdminMenu;
+}
+
+export async function listTables(db: D1Database): Promise<DiningTable[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, name, qr_code AS qrCode, active, sort_order AS sortOrder
+       FROM dining_tables ORDER BY sort_order, name`,
+    )
+    .all<Omit<DiningTable, 'active'> & { active: number }>();
+  return results.map((t) => ({ ...t, active: t.active === 1 }));
+}
+
+/** Mã bàn không bao giờ vào nhật ký. */
+export async function createTable(
+  db: D1Database,
+  fields: Fields,
+  qrCode: string,
+  actor: string,
+  now: number,
+): Promise<string> {
+  const id = `tbl_${crypto.randomUUID()}`;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO dining_tables (id, name, qr_code, active, sort_order)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .bind(id, fields['name'], qrCode, Number(fields['active'] ?? true), fields['sortOrder'] ?? 0),
+    audit(db, actor, 'CREATE', 'table', id, fields, now),
+  ]);
+  return id;
+}
+
+/** BR-04: mã cũ hết hiệu lực ngay khi mã mới được ghi. */
+export async function rotateTableCode(
+  db: D1Database,
+  id: string,
+  qrCode: string,
+  actor: string,
+  now: number,
+): Promise<boolean> {
+  const [updated] = await db.batch([
+    db.prepare('UPDATE dining_tables SET qr_code = ? WHERE id = ?').bind(qrCode, id),
+    audit(db, actor, 'ROTATE_CODE', 'table', id, {}, now),
+  ]);
+  return (updated?.meta.changes ?? 0) > 0;
 }

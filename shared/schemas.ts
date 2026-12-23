@@ -84,3 +84,9 @@ export const optionSchema = z.strictObject({
 
 export const soldOutSchema = z.strictObject({ soldOut: z.boolean() });
 export const acceptingSchema = z.strictObject({ accepting: z.boolean() });
+
+export const tableSchema = z.strictObject({
+  name,
+  sortOrder: order.optional(),
+  active: z.boolean().optional(),
+});

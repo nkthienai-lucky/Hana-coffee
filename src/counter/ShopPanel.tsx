@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Menu } from '../../shared/api';
 import { api, ApiError, errorText } from '../api';
 import MenuAdmin from '../menu/MenuAdmin';
+import TablesAdmin from '../menu/TablesAdmin';
 
 const toggle = (off: boolean) => `rounded border px-3 py-2 ${off ? 'bg-amber-100' : ''}`;
 
@@ -100,6 +101,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
             Khóa quyền admin
           </button>
           <MenuAdmin onError={fail} />
+          <TablesAdmin onError={fail} />
         </>
       ) : (
         <form
@@ -126,7 +128,7 @@ export default function ShopPanel({ accepting, version }: { accepting: boolean; 
               setCode(e.target.value);
             }}
           />
-          <button className="rounded border px-4 py-2">Sửa thực đơn</button>
+          <button className="rounded border px-4 py-2">Sửa thực đơn và bàn</button>
         </form>
       )}
     </section>
