@@ -4,6 +4,8 @@ Theo [Keep a Changelog](https://keepachangelog.com/) và [SemVer](https://semver
 
 ## [Unreleased]
 
+- Làm lại giao diện theo phương án A: trang khách dạng lưới món, lọc theo nhóm, giỏ trượt từ dưới lên; mô tả món; ly minh họa khi chưa có ảnh; quầy và trang chủ quán cùng phong cách.
+
 - Chủ quán tải bản sao lưu ở `/chu`; workflow `Monitor` báo khi app sập (cần biến `PRODUCTION_URL`).
 
 - Ảnh món: admin tải lên từ màn quản lý, khách thấy trong thực đơn (migration `0004`).

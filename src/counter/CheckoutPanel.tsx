@@ -90,24 +90,24 @@ export default function CheckoutPanel({ version }: { version: number }) {
       <div className="md:col-span-2">
         <ShiftBar />
       </div>
-      <ul className="space-y-2">
+      <ul className="grid grid-cols-2 content-start gap-3">
         {data.tables.map((t) => (
           <li key={t.id}>
             <button
-              className={`flex w-full justify-between rounded-xl border p-3 ${t.session ? 'bg-amber-100' : ''} ${selected === t.id ? 'border-2 border-brand' : ''}`}
+              className={`shadow-card flex min-h-28 w-full flex-col items-center justify-center rounded-3xl border-2 p-3 ${t.session ? 'bg-hero text-cream' : 'bg-white'} ${selected === t.id ? 'border-amber-400' : 'border-transparent'}`}
               onClick={() => {
                 setSelected(t.id);
                 setMessage(null);
               }}
             >
-              <span>{t.name}</span>
-              <span>{tableState(t)}</span>
+              <span className="font-display text-2xl font-bold">{t.name}</span>
+              <span className="text-sm font-semibold">{tableState(t)}</span>
             </button>
           </li>
         ))}
-        <li>
+        <li className="col-span-2">
           <button
-            className={`flex w-full justify-between rounded-xl border p-3 ${selected === TAKEAWAY ? 'border-2 border-brand' : ''}`}
+            className={`shadow-card flex min-h-14 w-full items-center justify-between rounded-2xl border-2 bg-white px-4 font-semibold ${selected === TAKEAWAY ? 'border-amber-400' : 'border-transparent'}`}
             onClick={() => {
               setSelected(TAKEAWAY);
               setMessage(null);
@@ -121,7 +121,11 @@ export default function CheckoutPanel({ version }: { version: number }) {
 
       <div className="space-y-3">
         {message && <p role="alert">{message}</p>}
-        {selected === null && <p>Chọn một bàn để xem phiếu tính tiền.</p>}
+        {selected === null && (
+          <p className="rounded-3xl border-2 border-dashed p-10 text-center text-gray-600">
+            Chọn một bàn để xem phiếu tính tiền.
+          </p>
+        )}
         {selected !== null && (
           <Bill
             key={`bill-${selected}`}
@@ -228,8 +232,8 @@ function Bill({
     void run('payments', { orderIds: chosen.map((o) => o.id), method });
 
   return (
-    <div className="space-y-2 rounded-xl border bg-white p-3">
-      <h2 className="font-semibold">{title}</h2>
+    <div className="shadow-card space-y-3 rounded-3xl bg-white p-5">
+      <h2 className="font-display text-2xl font-bold text-brand">{title}</h2>
       <p className="text-sm">Phiếu tạm tính — không phải hóa đơn</p>
       {orders.length === 0 && <p>Chưa có đơn.</p>}
       {orders.map((order) => (
@@ -270,10 +274,12 @@ function Bill({
 
       {chosen.length > 0 && (
         <div className="space-y-2 border-t pt-2">
-          <p className="text-lg font-semibold">Cần thu {money(total)}</p>
+          <p className="flex items-baseline justify-between text-lg font-semibold">
+            Cần thu <span className="text-3xl font-extrabold text-brand">{money(total)}</span>
+          </p>
           <div className="flex gap-2">
             <button
-              className="grow rounded-xl border py-3"
+              className="bg-hero min-h-14 grow rounded-2xl text-lg font-extrabold text-cream disabled:opacity-50"
               disabled={busy}
               onClick={() => {
                 pay('CASH');
@@ -282,7 +288,7 @@ function Bill({
               Tiền mặt
             </button>
             <button
-              className="grow rounded-xl border py-3"
+              className="bg-hero min-h-14 grow rounded-2xl text-lg font-extrabold text-cream disabled:opacity-50"
               disabled={busy}
               onClick={() => {
                 pay('BANK_MANUAL');

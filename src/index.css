@@ -1,7 +1,15 @@
 @import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/800.css';
+@import '@fontsource/playfair-display/700.css';
 
 /* Màu lấy từ logo của quán (SPEC-UX-01 §2). */
 @theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --shadow-card: 0 6px 18px rgb(74 7 14 / 0.08);
+  --color-brand-deep: #4a070e;
   --color-brand: #6e0d16;
   --color-brand-soft: #f6e7e4;
   --color-cream: #ffffdf;
@@ -36,6 +44,15 @@
   header :focus-visible {
     outline-color: var(--color-cream);
   }
+}
+
+/* Nền đỏ có chiều sâu cho phần đầu trang. */
+@utility bg-hero {
+  background: radial-gradient(120% 140% at 85% 0%, #a3202b, #6e0d16 55%, #4a070e);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
 }
 
 /* Nút viền có nền trắng để nổi trên nền kem. */
