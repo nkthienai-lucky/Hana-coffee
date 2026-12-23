@@ -181,11 +181,16 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     setMessage(null);
     setCancelError(null);
     let failed: string | null = null;
+    let paid = false;
     try {
       if (adminCode) await api('/admin/elevate', { json: { code: adminCode } });
       let from = order.status;
       for (const to of steps) {
-        await api(`/counter/orders/${order.id}/transition`, { json: { from, to, reason } });
+        const result = await api<{ order: Order }>(`/counter/orders/${order.id}/transition`, {
+          json: { from, to, reason },
+        });
+        // Đơn vừa được trả ở nơi khác: hủy xong phải hoàn tiền, không làm lại đơn chưa trả.
+        paid = result.order.paymentStatus === 'REFUND_DUE';
         from = to;
       }
     } catch (error) {
@@ -193,16 +198,18 @@ function CounterBoard({ onLogin }: { onLogin: () => void }) {
     }
     if (adminCode) await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
     // Sai mã admin thì giữ bảng hủy mở để nhập lại.
+    // Báo cả ở đầu trang, phòng khi bảng hủy đã đóng trong lúc chờ.
+    setMessage(failed);
     if (failed && steps[0] === 'CANCELLED') setCancelError(failed);
     else {
-      setMessage(failed);
       setRejecting(null);
     }
     await board.refresh();
     sending.current.delete(order.id);
     setBusy([...sending.current]);
     setSettling((n) => n + 1);
-    return failed === null;
+    if (paid) setMessage('Đơn đã được trả tiền: hoàn lại cho khách, rồi tạo đơn mới nếu cần.');
+    return failed === null && !paid;
   };
 
   const openBill = (id: string, orderId?: string) => {

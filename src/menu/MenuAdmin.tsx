@@ -742,7 +742,7 @@ function ItemForm({
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return;
                 e.preventDefault(); // Enter ở đây không được lưu cả món
-                void createCategory();
+                if (!e.repeat && !busy) void createCategory();
               }}
             />
             <button

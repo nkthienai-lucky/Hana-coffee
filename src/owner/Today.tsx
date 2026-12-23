@@ -57,7 +57,8 @@ export default function Today({
   // Đã bán được hoặc đã làm hết thì thôi nhắc; tạm ngừng nhận đơn lúc đông không tính là chưa cài.
   const setting =
     !!steps &&
-    steps.some(([, , done], i) => done === false && i < steps.length - 1) &&
+    // Chỉ các bước bắt buộc để bán được: quán, nhóm, món, bàn, máy quầy.
+    [0, 1, 3, 4, 7].some((i) => steps[i]?.[2] === false) &&
     !report?.orderCount;
 
   const low = inventory?.ingredients.filter((i) => i.active && i.stock <= i.lowThreshold) ?? [];

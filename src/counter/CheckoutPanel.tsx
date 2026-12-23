@@ -112,6 +112,10 @@ export default function CheckoutPanel({
     await api('/admin/lock', { method: 'POST' }).catch(() => undefined);
   };
 
+  // Rời màn rồi quay lại thì bỏ các ô đã tick, để không thu gộp nhầm hai khách mang đi.
+  const [visit, setVisit] = useState({ active, n: 0 });
+  if (visit.active !== active) setVisit({ active, n: visit.n + (active ? 1 : 0) });
+
   if (!data) return <p>{message ?? 'Đang tải…'}</p>;
   const table = data.tables.find((t) => t.id === selected || t.name === selected) ?? null;
   const orders = selected === TAKEAWAY ? data.takeaway : (table?.orders ?? []);
@@ -178,7 +182,7 @@ export default function CheckoutPanel({
         {selected === null && <EmptyState>Chọn một bàn để xem phiếu tính tiền.</EmptyState>}
         {selected !== null && (
           <Bill
-            key={`bill-${selected}-${String(focus)}`}
+            key={`bill-${selected}-${String(focus)}-${String(visit.n)}`}
             title={table?.name ?? 'Mang đi cần xử lý'}
             minutes={table?.session ? seated(table.session.openedAt) : null}
             orders={orders}

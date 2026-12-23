@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import type { Checkout, Menu, Order, Quote } from '../../shared/api';
 import { orderable, orderTotal } from '../../shared/price';
 import { api, errorText, money } from '../api';
@@ -70,6 +70,11 @@ export default function NewOrder({
   const [last, setLast] = useState<{ index: number; n: number } | null>(null);
   const [applied, setApplied] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [stash, setStash] = useState<CartLine[] | null>(null);
+  const tableRef = useRef(tableId);
+  useEffect(() => {
+    tableRef.current = tableId;
+  }, [tableId]);
   const [quote, setQuote] = useState<{ body: string; quote: Quote } | null>(null);
   const quoteBody = JSON.stringify({
     items: cart.map((l) => ({ itemId: l.item.id, optionIds: l.optionIds, quantity: l.quantity })),
@@ -105,6 +110,10 @@ export default function NewOrder({
   if (refill && menu && refill.n !== applied) {
     const { lines, missing } = linesOf(refill.order, menu);
     setApplied(refill.n);
+    // Giỏ đang làm dở được giữ lại để lấy lại, mã giảm giá không theo sang đơn làm lại.
+    setStash(cart.length > 0 ? cart : null);
+    setPromoCode('');
+    setPromoOpen(false);
     setCart(lines);
     setKey(crypto.randomUUID());
     setCreated(null);
@@ -128,6 +137,7 @@ export default function NewOrder({
   };
 
   const send = async () => {
+    const sentTo = tableId;
     setSending(true);
     setMessage(null);
     try {
@@ -151,7 +161,8 @@ export default function NewOrder({
       setCreated(order);
       setLast(null);
       setNotice(null);
-      onTable(''); // đơn sau không tự vào bàn cũ
+      // Đơn sau không tự vào bàn cũ; bàn vừa được chọn trong lúc gửi thì giữ.
+      if (tableRef.current === sentTo) onTable('');
     } catch (error) {
       setMessage(errorText(error));
     } finally {
@@ -287,6 +298,18 @@ export default function NewOrder({
                 </button>
               </div>
             </div>
+          )}
+          {stash && (
+            <button
+              className="m-2 min-h-12 rounded-xl border border-brand px-3 font-semibold text-brand"
+              onClick={() => {
+                changeCart(stash);
+                setStash(null);
+                setNotice(null);
+              }}
+            >
+              Lấy lại giỏ đang làm dở ({stash.length} dòng)
+            </button>
           )}
           {notice && (
             <p role="status" className="my-2 rounded-2xl bg-amber-100 p-3 font-semibold">

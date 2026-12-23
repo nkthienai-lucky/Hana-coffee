@@ -232,13 +232,19 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
     }, 30_000);
   };
 
+  // Giỏ mới nhất, để thao tác chờ máy chủ xong không ghi đè món khách vừa thêm.
+  const cartRef = useRef(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
   /** Đưa món của một đơn về giỏ theo giá hiện tại; món không còn thì nói rõ tên. */
-  const reorder = (order: Order) => {
+  const reorder = (order: Order, replace = false) => {
     if (!menu) return;
     const { added, skipped } = reorderLines(order.items, menu);
     setMessage(skipped.length > 0 ? `Không thêm được: ${skipped.join(', ')}.` : null);
     if (added.length === 0) return;
-    changeCart(added.reduce(addLine<CartLine>, cart));
+    changeCart(added.reduce(addLine<CartLine>, replace ? [] : cartRef.current));
     setBumps((n) => n + 1);
     setOpen({ kind: 'cart' });
   };
@@ -360,7 +366,9 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
   const problems = cart.map((l) => lineProblem(l, menu));
   const blocked = problems.some((x) => x !== null);
   const unpaid = myOrders
-    .filter((o) => o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED')
+    .filter(
+      (o) => o.tableName === tableName && o.paymentStatus === 'UNPAID' && o.status !== 'CANCELLED',
+    )
     .reduce((sum, o) => sum + o.total, 0);
   const finished = myOrders.filter((o) => o.status === 'SERVED' || o.status === 'CANCELLED');
   const older = finished.slice(1);
@@ -377,11 +385,17 @@ function Ordering({ code, tableName }: { code: string; tableName: string }) {
         if (confirm(`Hủy đơn #${String(order.orderNo)}?`)) void cancel(order);
       }}
       onRedo={() => {
-        const { skipped } = reorderLines(order.items, menu);
+        const { added, skipped } = reorderLines(order.items, menu);
+        // Không lấy lại được món nào thì không hủy, kẻo khách mất đơn mà giỏ vẫn trống.
+        if (added.length === 0) {
+          setMessage('Các món trong đơn này đã hết hoặc đổi, không sửa được. Đơn vẫn giữ nguyên.');
+          return;
+        }
         const lost = skipped.length > 0 ? ` Không lấy lại được: ${skipped.join(', ')}.` : '';
         if (!confirm(`Hủy đơn #${String(order.orderNo)} và đưa món về giỏ để sửa?${lost}`)) return;
         void cancel(order).then((done) => {
-          if (done) reorder(order);
+          // Lần gửi trước chưa rõ kết quả thì giỏ đang giữ chính các món này: thay, không cộng.
+          if (done) reorder(order, unsure);
         });
       }}
     />
