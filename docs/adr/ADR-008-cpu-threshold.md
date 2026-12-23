@@ -1,0 +1,22 @@
+# ADR-008: Ngưỡng CPU mỗi request của M0
+
+| Thuộc tính | Giá trị |
+| :--- | :--- |
+| **Doc ID** | `ADR-008` |
+| **Phiên bản** | `v1.0` |
+| **Trạng thái** | `DRAFT` |
+| **Cập nhật lần cuối** | `2026-12-23` |
+| **Tài liệu liên quan** | [số đo](../research/2026-12-23-m0-staging-measurements.md) · [SPEC-P0-M0](../superpowers/specs/2026-12-22-phase-0-m0-foundation-design.md) |
+
+## 1. Bối cảnh
+M0 yêu cầu p99 CPU dưới 8 ms; gói Free giới hạn 10 ms. Sau khi giảm lượt gọi D1 khi tạo đơn, p99 đo bằng GraphQL Analytics là 8,1 ms, trước đó 10,5 ms (241 và 240 request, một lượt mỗi bên, issue #19). Theo mẫu `wrangler tail`, route duy nhất lên tới 8 ms trở lên là tạo đơn (cao nhất 9 ms). Chưa thấy request lỗi.
+
+## 2. Phương án (chờ chủ dự án chốt)
+| Phương án | Đánh đổi |
+| :--- | :--- |
+| **A (đề xuất):** đổi ngưỡng thành p99 dưới 10 ms, đo lại ở cổng `M1` | Không tốn công; dư địa mỏng, `M1` thêm khuyến mãi vào đường tạo đơn |
+| **B:** tối ưu tiếp, ví dụ giữ thực đơn trong bộ nhớ Worker | Giữ được ngưỡng; thêm việc làm mới cache, dễ bán món đã hết |
+| **C:** Workers Paid | Trái `BR-21`, loại |
+
+## 3. Hệ quả
+Chưa chốt thì ngưỡng 8 ms còn hiệu lực và `M0` chưa đạt mục CPU.
