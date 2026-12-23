@@ -8,7 +8,7 @@ import { useLive } from '../useLive';
 import Cup from '../Cup';
 import Thumb from '../Thumb';
 import OrderQr from './OrderQr';
-import Sheet from './Sheet';
+import Sheet from '../Sheet';
 
 const STATUS: Record<OrderStatus, string> = {
   PENDING: 'Đã gửi, chờ quán nhận',
