@@ -14,7 +14,7 @@
 | :--- | :--- | :--- | :--- |
 | Cục bộ | `wrangler dev` | SQLite cục bộ | Phát triển |
 | Staging | `hana-coffee-staging` | `hana-coffee-staging` | Mỗi lần vào `main` |
-| Production | `hana-coffee` | `hana-coffee` | Chạy tay từ tag |
+| Production | `hana-coffee` | `hana-coffee` | Chạy tay workflow `Release` |
 
 ## 2. Phiên bản
 SemVer, Conventional Commits. `0.1.0` là bản `M0`, `1.0.0` là ngày đầu bán thật sau cổng `M1`.
@@ -41,6 +41,8 @@ Token Cloudflare dùng cho CI chỉ có quyền Workers và D1 của dự án n�
 4. Đặt một đơn thử từ QR thật, rồi hủy với lý do "Đơn thử".
 
 Trước lần đầu: tạo D1 `hana-coffee` và điền `database_id` vào `wrangler.jsonc` (`DOC-06` §4).
+
+Nếu deploy xong mà job `GitHub Release` đỏ: bấm "Re-run failed jobs" (không chạy workflow mới, vì lượt mới sẽ lấy commit mới hơn). Vẫn đỏ thì tự đẩy tag vào đúng commit đã deploy theo lệnh in trong log, rồi "Re-run failed jobs".
 
 ## 5. Rollback
 - **Code**: `npx wrangler rollback`. Vì migration chỉ thêm nên bản cũ vẫn chạy với schema mới.

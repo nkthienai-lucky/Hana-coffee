@@ -85,9 +85,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - env:
+      - uses: actions/checkout@v7
+      - run: bash scripts/release-publish.sh
+        env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
           SHA: ${{ needs.check.outputs.sha }}
           NOTES: ${{ needs.check.outputs.notes }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" --notes "$NOTES"

@@ -166,3 +166,46 @@ test('tag sai dạng thì dừng, không in gì ra output', () => {
   assert.notEqual(run.status, 0);
   assert.equal(run.stdout, '');
 });
+
+function publish({ tagAt, ghStatus = 0 }) {
+  const dir = mkdtempSync(join(tmpdir(), 'hc-'));
+  const git = (...args) =>
+    spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+      cwd: dir,
+      encoding: 'utf8',
+    }).stdout.trim();
+  git('init', '-q');
+  git('commit', '-qm', 'a', '--allow-empty');
+  const other = git('rev-parse', 'HEAD');
+  git('commit', '-qm', 'b', '--allow-empty');
+  const sha = git('rev-parse', 'HEAD');
+  if (tagAt) git('tag', '-a', 'v0.2.0', '-m', 'v0.2.0', tagAt === 'sha' ? sha : other);
+  writeFileSync(join(dir, 'gh'), `#!/bin/sh\necho "gh $*"\nexit ${ghStatus}\n`, { mode: 0o755 });
+  const run = spawnSync('bash', [resolve('scripts/release-publish.sh')], {
+    cwd: dir,
+    env: { PATH: `${dir}:${process.env.PATH}`, TAG: 'v0.2.0', SHA: sha, NOTES: 'n', REMOTE: dir },
+    encoding: 'utf8',
+  });
+  rmSync(dir, { recursive: true, force: true });
+  return { status: run.status, out: run.stdout + run.stderr, sha };
+}
+
+test('chưa có tag, hoặc tag đúng commit, thì tạo release', () => {
+  for (const tagAt of [undefined, 'sha']) {
+    const run = publish({ tagAt });
+    assert.equal(run.status, 0, run.out);
+    assert.match(run.out, new RegExp(`gh release create v0.2.0 .*--target ${run.sha}`));
+  }
+});
+
+test('tag trỏ commit khác thì không tạo release', () => {
+  const run = publish({ tagAt: 'other' });
+  assert.equal(run.status, 1);
+  assert.doesNotMatch(run.out, /gh release create/);
+});
+
+test('tạo release hỏng thì in lệnh khôi phục', () => {
+  const run = publish({ ghStatus: 1 });
+  assert.equal(run.status, 1);
+  assert.match(run.out, new RegExp(`git tag -a v0.2.0 ${run.sha}`));
+});
